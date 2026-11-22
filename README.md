@@ -19,3 +19,8 @@ python3 -m http.server 8000
 
 ## Deploy
 GitHub Pages: go to **Settings → Pages → Source: GitHub Actions**. The workflow in `.github/workflows/pages.yml` deploys on every push.
+
+## Real-estate terminology (ERPNext source in `sterlitee-erp/`)
+- `erpnext/translations/en.csv` relabels about 70 modules, DocTypes and report headings, for example Lead → Enquiry, Sales Order → Booking, Quotation → Cost Sheet, Supplier → Vendor, Item → Unit / Material, Task → Construction Activity, BOM → BOQ, Selling → Sales & Bookings.
+- Sidebar link labels and dock tiles are renamed directly in `erpnext/*/sidebar/*/*.json` and `erpnext/dock/erpnext/erpnext.json`. These are display text only; internal names and routes such as `/app/sales-order` are unchanged.
+- After deploying, run `bench migrate`, then `bench --site all clear-cache`, then hard-reload the browser.

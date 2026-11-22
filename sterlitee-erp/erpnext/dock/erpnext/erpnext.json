@@ -19,7 +19,7 @@
    "icon": "calculator-soft",
    "link_to": "Accounts",
    "link_type": "Sidebar",
-   "title": "Accounts"
+   "title": "Finance & Accounts"
   },
   {
    "added": 0,
@@ -27,7 +27,7 @@
    "icon": "storefront-soft",
    "link_to": "Selling",
    "link_type": "Sidebar",
-   "title": "Selling"
+   "title": "Sales & Bookings"
   },
   {
    "added": 0,
@@ -35,7 +35,7 @@
    "icon": "shopping-cart-soft",
    "link_to": "Buying",
    "link_type": "Sidebar",
-   "title": "Buying"
+   "title": "Procurement"
   },
   {
    "added": 0,
@@ -43,7 +43,7 @@
    "icon": "shelf-rack-soft",
    "link_to": "Stock",
    "link_type": "Sidebar",
-   "title": "Stock"
+   "title": "Site Inventory"
   },
   {
    "added": 0,
@@ -51,7 +51,7 @@
    "icon": "factory-soft",
    "link_to": "Manufacturing",
    "link_type": "Sidebar",
-   "title": "Manufacturing"
+   "title": "Construction"
   },
   {
    "added": 0,
@@ -59,7 +59,7 @@
    "icon": "gantt-chart-soft",
    "link_to": "Projects",
    "link_type": "Sidebar",
-   "title": "Projects"
+   "title": "Projects & Construction"
   },
   {
    "added": 0,
@@ -67,7 +67,7 @@
    "icon": "asset-hand-soft",
    "link_to": "Assets",
    "link_type": "Sidebar",
-   "title": "Assets"
+   "title": "Fixed Assets"
   },
   {
    "added": 0,
@@ -75,7 +75,7 @@
    "icon": "quality-seal-soft",
    "link_to": "Quality",
    "link_type": "Sidebar",
-   "title": "Quality"
+   "title": "Quality & Snagging"
   },
   {
    "added": 0,
@@ -83,7 +83,7 @@
    "icon": "handshake-soft",
    "link_to": "CRM",
    "link_type": "Sidebar",
-   "title": "CRM"
+   "title": "Enquiries & CRM"
   },
   {
    "added": 0,
@@ -91,7 +91,7 @@
    "icon": "headset-soft",
    "link_to": "Support",
    "link_type": "Sidebar",
-   "title": "Support"
+   "title": "Customer Care"
   },
   {
    "added": 0,
@@ -102,7 +102,7 @@
    "title": "Portal"
   }
  ],
- "modified": "2026-10-08 19:00:00.000000",
+ "modified": "2026-11-22 10:00:00.000000",
  "modified_by": "Administrator",
  "name": "erpnext",
  "owner": "Administrator",
