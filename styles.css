@@ -165,3 +165,28 @@ body.logged-out .sidebar { width: 0; padding: 0; }
 .menu button.current { background: var(--gold-soft); }
 .menu .logout { border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; margin-top: 4px; color: var(--red); }
 .whoami { padding: 4px 10px; font-weight: 500; }
+
+/* Roles page */
+.muted { color: var(--muted); }
+body.logged-out .main { max-width: 1200px; margin: 0 auto; }
+.role-link { display: block; text-align: center; margin-top: 14px; padding: 9px; background: var(--gold-soft); border-color: transparent; font-weight: 600; }
+.role-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.role-card { text-align: left; border: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; transition: transform .12s, box-shadow .12s; }
+.role-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15,42,74,.14), 0 0 0 1px var(--gold); }
+.role-card.current { box-shadow: 0 0 0 2px var(--gold); }
+.rc-top { display: flex; gap: 12px; align-items: center; }
+.rc-top b { display: block; font-size: 15px; }
+.rc-top small { color: var(--muted); }
+.rc-ico { width: 40px; height: 40px; border-radius: 10px; background: var(--navy); color: var(--gold); display: grid; place-items: center; font-size: 19px; flex-shrink: 0; }
+.role-card p { margin: 0; color: var(--muted); line-height: 1.45; }
+.rc-mods { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-creds code { font-size: 11.5px; background: var(--gray-bg); padding: 1px 6px; border-radius: 5px; }
+.rc-go { margin-top: auto; color: var(--navy); font-weight: 600; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rc-go { color: var(--gold); } }
+.matrix td, .matrix th { text-align: center; }
+.matrix td:first-child, .matrix th:first-child { text-align: left; }
+.matrix tbody tr { cursor: default; }
+.login-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.login-card { max-width: 100%; }
+.demo-creds { overflow-x: auto; }
+@media (max-width: 480px) { .demo-creds th, .demo-creds td { padding: 6px 4px; font-size: 12px; } .login-card { padding: 18px; } }
