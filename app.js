@@ -20,21 +20,21 @@ const bar = (p) => `<span class="progress"><span style="width:${p}%"></span></sp
 const DT = {
   project: { title: "Projects", label: "Project", rows: D.projects, ico: "🏗️", cols: [["name","Project"],["locality","Location"],["type","Type"],["units","Total Units","num"],["rate","Base Rate / sq.ft","inr"],["progress","Progress","bar"],["status","Status","badge"]], filter: ["status","type"] },
   unit: { title: "Unit Inventory", label: "Unit", rows: D.units, ico: "🏢", cols: [["unit_no","Unit"],["project","Project"],["configuration","Configuration"],["super_area","Super Area (sq.ft)","num"],["facing","Facing"],["rate","Rate / sq.ft","inr"],["value","Unit Value","cr"],["status","Status","badge"]], filter: ["project","status","configuration"] },
-  lead: { title: "Leads", label: "Lead", rows: D.leads, ico: "🎯", cols: [["lead_name","Lead Name"],["mobile","Mobile"],["project","Interested In"],["budget","Budget"],["source","Source"],["sales_person","Owner"],["status","Status","badge"],["created","Created","date"]], filter: ["status","source","project","sales_person"] },
+  lead: { title: "Enquiries", label: "Enquiry", rows: D.leads, ico: "🎯", cols: [["lead_name","Enquirer"],["mobile","Mobile"],["project","Interested In"],["budget","Budget"],["source","Source"],["sales_person","Owner"],["status","Status","badge"],["created","Created","date"]], filter: ["status","source","project","sales_person"] },
   visit: { title: "Site Visits", label: "Site Visit", rows: D.visits, ico: "🚗", cols: [["lead","Prospect"],["project","Project"],["date","Date","date"],["slot","Slot"],["pickup","Pickup"],["executive","Executive"],["outcome","Outcome","badge"]], filter: ["project","outcome","executive"] },
   booking: { title: "Bookings", label: "Booking", rows: D.bookings, ico: "📝", cols: [["customer","Customer"],["project","Project"],["unit","Unit"],["agreement_value","Agreement Value","cr"],["received","Received","inr"],["outstanding","Outstanding","inr"],["loan","Home Loan"],["status","Status","badge"]], filter: ["project","status","loan","channel_partner"] },
   customer: { title: "Customers", label: "Customer", rows: D.customers, ico: "👤", cols: [["customer_name","Customer Name"],["type","Type"],["mobile","Mobile"],["email","Email"],["pan","PAN"],["occupation","Occupation"]], filter: ["type","occupation"] },
-  payment: { title: "Payment Receipts", label: "Payment Entry", rows: D.payments, ico: "💳", cols: [["customer","Customer"],["booking","Booking"],["milestone","Milestone"],["amount","Amount","inr"],["mode","Mode"],["reference","Reference"],["date","Posting Date","date"],["status","Status","badge"]], filter: ["mode","milestone","status"] },
+  payment: { title: "Receipts", label: "Receipt", rows: D.payments, ico: "💳", cols: [["customer","Customer"],["booking","Booking"],["milestone","Milestone"],["amount","Amount","inr"],["mode","Mode"],["reference","Reference"],["date","Posting Date","date"],["status","Status","badge"]], filter: ["mode","milestone","status"] },
   partner: { title: "Channel Partners", label: "Channel Partner", rows: D.partners, ico: "🤝", cols: [["partner","Partner"],["contact","Contact"],["mobile","Mobile"],["rera","RERA Agent No."],["commission","Commission"],["bookings","Bookings","num"]], filter: [] },
-  task: { title: "Construction Tasks", label: "Task", rows: D.tasks, ico: "🧱", cols: [["subject","Subject"],["project","Project"],["contractor","Contractor"],["assigned","Assigned To"],["progress","Progress","bar"],["due","Due","date"],["status","Status","badge"]], filter: ["project","status","contractor"] },
-  po: { title: "Purchase Orders", label: "Purchase Order", rows: D.pos, ico: "📦", cols: [["supplier","Supplier"],["project","Project"],["item","Item"],["qty","Qty"],["net","Net Total","inr"],["gst","GST","inr"],["date","Date","date"],["status","Status","badge"]], filter: ["supplier","project","status"] },
-  supplier: { title: "Suppliers", label: "Supplier", rows: D.vendors, ico: "🏭", cols: [["supplier","Supplier"],["category","Category"],["gstin","GSTIN"],["contact","Contact"],["mobile","Mobile"],["city","City"]], filter: ["category","city"] },
+  task: { title: "Construction Activities", label: "Construction Activity", rows: D.tasks, ico: "🧱", cols: [["subject","Subject"],["project","Project"],["contractor","Contractor"],["assigned","Assigned To"],["progress","Progress","bar"],["due","Due","date"],["status","Status","badge"]], filter: ["project","status","contractor"] },
+  po: { title: "Purchase Orders", label: "Purchase Order", rows: D.pos, ico: "📦", cols: [["supplier","Vendor"],["project","Project"],["item","Item"],["qty","Qty"],["net","Net Total","inr"],["gst","GST","inr"],["date","Date","date"],["status","Status","badge"]], filter: ["supplier","project","status"] },
+  supplier: { title: "Vendors", label: "Vendor", rows: D.vendors, ico: "🏭", cols: [["supplier","Vendor"],["category","Category"],["gstin","GSTIN"],["contact","Contact"],["mobile","Mobile"],["city","City"]], filter: ["category","city"] },
   employee: { title: "Employees", label: "Employee", rows: D.employees, ico: "🧑‍💼", cols: [["employee_name","Name"],["department","Department"],["designation","Designation"],["branch","Branch"],["mobile","Mobile"],["joining","Date of Joining","date"],["status","Status","badge"]], filter: ["department","branch","status"] },
 };
 
 const NAV = [
-  ["Workspaces", [["home","Home","🏠"],["selling","Sales & CRM","📈"],["projects-ws","Projects","🏗️"],["accounts","Accounts","₹"],["buying","Procurement","🛒"],["hr","HR","👥"]]],
-  ["Masters", [["list/project","Projects","🏙️"],["list/unit","Unit Inventory","🏢"],["list/customer","Customers","👤"],["list/partner","Channel Partners","🤝"],["list/supplier","Suppliers","🏭"]]],
+  ["Workspaces", [["home","Home","🏠"],["selling","Sales & Bookings","📈"],["projects-ws","Projects & Construction","🏗️"],["accounts","Finance & Accounts","₹"],["buying","Procurement","🛒"],["hr","People & HR","👥"]]],
+  ["Masters", [["list/project","Projects","🏙️"],["list/unit","Unit Inventory","🏢"],["list/customer","Customers","👤"],["list/partner","Channel Partners","🤝"],["list/supplier","Vendors","🏭"]]],
 ];
 
 function sidebar(route) {
@@ -88,11 +88,11 @@ function home() {
     ${kpi("Collections Received", cr(sum(D.payments, (p) => p.amount)), "▲ 11.2% vs last FY")}
     ${kpi("Outstanding Receivables", cr(sum(D.bookings, (b) => b.outstanding)))}
     ${kpi("Units Sold / Booked", `${sold.length} / ${D.units.length}`)}
-    ${kpi("Open Leads", D.leads.filter((l) => !["Converted", "Lost"].includes(l.status)).length, "▲ 23 this week")}
+    ${kpi("Open Enquiries", D.leads.filter((l) => !["Converted", "Lost"].includes(l.status)).length, "▲ 23 this week")}
   </div>
   <div class="grid charts">
     <div class="card chart-card"><h3>Monthly Collections (₹ Cr)</h3><div class="chart-box"><canvas id="c1"></canvas></div></div>
-    <div class="card chart-card"><h3>Lead Sources</h3><div class="chart-box"><canvas id="c2"></canvas></div></div>
+    <div class="card chart-card"><h3>Enquiry Sources</h3><div class="chart-box"><canvas id="c2"></canvas></div></div>
   </div>
   <div class="card chart-card" style="margin-bottom:14px"><h3>Inventory Status by Project</h3><div class="chart-box"><canvas id="c3"></canvas></div></div>
   <div class="section-title">Your Shortcuts</div>
@@ -112,9 +112,9 @@ function homeCharts() {
 function selling() {
   const funnel = ["New", "Contacted", "Site Visit Scheduled", "Site Visit Done", "Negotiation", "Converted"];
   const c = countBy(D.leads, "status");
-  return head("Sales & CRM", [["home", "Home"]], `<a class="btn primary" href="#/list/lead">+ New Lead</a>`) + `
+  return head("Sales & Bookings", [["home", "Home"]], `<a class="btn primary" href="#/list/lead">+ New Enquiry</a>`) + `
   <div class="grid kpis">
-    ${kpi("Leads (12 months)", D.leads.length)}
+    ${kpi("Enquiries (12 months)", D.leads.length)}
     ${kpi("Site Visits", D.visits.length)}
     ${kpi("Conversion Rate", ((c.Converted || 0) / D.leads.length * 100).toFixed(1) + "%")}
     ${kpi("Bookings", D.bookings.length)}
@@ -122,10 +122,10 @@ function selling() {
   </div>
   <div class="grid shortcuts">${["lead", "visit", "booking", "customer", "partner", "unit"].map((r) => shortcut(r, DT[r].title)).join("")}</div>
   <div class="grid two" style="margin-bottom:14px">
-    <div class="card chart-card"><h3>Lead Funnel</h3><div class="chart-box"><canvas id="s1"></canvas></div></div>
+    <div class="card chart-card"><h3>Enquiry Funnel</h3><div class="chart-box"><canvas id="s1"></canvas></div></div>
     <div class="card chart-card"><h3>Bookings by Sales Person (Leads Converted)</h3><div class="chart-box"><canvas id="s2"></canvas></div></div>
   </div>
-  <div class="section-title">Latest Leads</div>${table("lead", D.leads.slice(0, 10), true)}`;
+  <div class="section-title">Latest Enquiries</div>${table("lead", D.leads.slice(0, 10), true)}`;
 }
 function sellingCharts() {
   const funnel = ["New", "Contacted", "Site Visit Scheduled", "Site Visit Done", "Negotiation", "Converted"];
@@ -136,12 +136,12 @@ function sellingCharts() {
 }
 
 function projectsWs() {
-  return head("Projects", [["home", "Home"]], `<a class="btn" href="#/list/task">Construction Tasks</a>`) + `
+  return head("Projects & Construction", [["home", "Home"]], `<a class="btn" href="#/list/task">Construction Activities</a>`) + `
   <div class="grid kpis">
     ${kpi("Active Projects", D.projects.filter((p) => p.progress < 100).length)}
     ${kpi("Total Land Bank", "73.9 Acres")}
-    ${kpi("Open Tasks", D.tasks.filter((t) => t.status !== "Completed").length)}
-    ${kpi("Overdue Tasks", D.tasks.filter((t) => t.status === "Overdue").length)}
+    ${kpi("Open Activities", D.tasks.filter((t) => t.status !== "Completed").length)}
+    ${kpi("Overdue Activities", D.tasks.filter((t) => t.status === "Overdue").length)}
   </div>
   <div class="grid projects">${D.projects.map((p) => {
     const u = D.units.filter((x) => x.project === p.name), s = u.filter((x) => x.status === "Sold" || x.status === "Booked").length;
@@ -153,7 +153,7 @@ function projectsWs() {
 function projectPage(id) {
   const p = D.projects.find((x) => x.id === id); if (!p) return notFound();
   const u = D.units.filter((x) => x.project === p.name), b = D.bookings.filter((x) => x.project === p.name);
-  return head(p.name, [["home", "Home"], ["projects-ws", "Projects"]], badge(p.status)) + `
+  return head(p.name, [["home", "Home"], ["projects-ws", "Projects & Construction"]], badge(p.status)) + `
   <div class="grid kpis">
     ${kpi("Location", `<span style="font-size:15px">${p.locality}</span>`)}
     ${kpi("RERA No.", `<span style="font-size:11px">${p.rera}</span>`)}
@@ -162,11 +162,11 @@ function projectPage(id) {
     ${kpi("Construction", bar(p.progress))}
   </div>
   <div class="section-title">Unit Inventory</div>${table("unit", u, true)}
-  <div class="section-title" style="margin-top:18px">Construction Tasks</div>${table("task", D.tasks.filter((t) => t.project === p.name), true)}`;
+  <div class="section-title" style="margin-top:18px">Construction Activities</div>${table("task", D.tasks.filter((t) => t.project === p.name), true)}`;
 }
 
 function accounts() {
-  return head("Accounts", [["home", "Home"]]) + `
+  return head("Finance & Accounts", [["home", "Home"]]) + `
   <div class="grid kpis">
     ${kpi("Total Receipts", cr(sum(D.payments, (p) => p.amount)))}
     ${kpi("GST Payable (5% residential)", cr(sum(D.bookings, (b) => b.gst)))}
@@ -185,7 +185,7 @@ function accountsCharts() {
 
 function buying() {
   return head("Procurement", [["home", "Home"]]) + `
-  <div class="grid kpis">${kpi("Purchase Orders", D.pos.length)}${kpi("PO Value (incl. GST)", cr(sum(D.pos, (p) => p.net + p.gst)))}${kpi("Suppliers", D.vendors.length)}${kpi("To Receive", D.pos.filter((p) => p.status.startsWith("To Receive")).length)}</div>
+  <div class="grid kpis">${kpi("Purchase Orders", D.pos.length)}${kpi("PO Value (incl. GST)", cr(sum(D.pos, (p) => p.net + p.gst)))}${kpi("Vendors", D.vendors.length)}${kpi("To Receive", D.pos.filter((p) => p.status.startsWith("To Receive")).length)}</div>
   <div class="grid shortcuts">${["po", "supplier"].map((r) => shortcut(r, DT[r].title)).join("")}</div>
   <div class="section-title">Recent Purchase Orders</div>${table("po", D.pos.slice(0, 12), true)}`;
 }
@@ -207,7 +207,7 @@ function table(dt, rows, compact = false) {
 function listView(dt) {
   const d = DT[dt]; if (!d) return notFound();
   const st = (state[dt] ||= { q: "", f: {}, page: 0, sort: null });
-  const ws = { lead: ["selling", "Sales & CRM"], visit: ["selling", "Sales & CRM"], booking: ["selling", "Sales & CRM"], customer: ["selling", "Sales & CRM"], partner: ["selling", "Sales & CRM"], unit: ["projects-ws", "Projects"], project: ["projects-ws", "Projects"], task: ["projects-ws", "Projects"], payment: ["accounts", "Accounts"], po: ["buying", "Procurement"], supplier: ["buying", "Procurement"], employee: ["hr", "HR"] }[dt];
+  const ws = { lead: ["selling", "Sales & Bookings"], visit: ["selling", "Sales & Bookings"], booking: ["selling", "Sales & Bookings"], customer: ["selling", "Sales & Bookings"], partner: ["selling", "Sales & Bookings"], unit: ["projects-ws", "Projects & Construction"], project: ["projects-ws", "Projects & Construction"], task: ["projects-ws", "Projects & Construction"], payment: ["accounts", "Finance & Accounts"], po: ["buying", "Procurement"], supplier: ["buying", "Procurement"], employee: ["hr", "People & HR"] }[dt];
   return head(d.title, [["home", "Home"], ws], `<button class="btn" onclick="exportCsv('${dt}')">Export</button><button class="btn primary" onclick="alert('Demo mode: records are read-only.')">+ Add ${d.label}</button>`) + `
   <div class="card"><div class="list-toolbar">
     <input placeholder="Search ${d.title}…" value="${esc(st.q)}" oninput="state['${dt}'].q=this.value;state['${dt}'].page=0;renderList('${dt}')" />
