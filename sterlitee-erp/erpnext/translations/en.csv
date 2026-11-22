@@ -1,0 +1,70 @@
+Accounts,Finance & Accounts
+Accounting,Finance & Accounts
+Invoicing,Billing & Collections
+Payments,Receipts & Payments
+Selling,Sales & Bookings
+Buying,Procurement
+Stock,Site Inventory
+Manufacturing,Construction
+Projects,Projects & Construction
+CRM,Enquiries & CRM
+Assets,Fixed Assets
+Quality,Quality & Snagging
+Quality Management,Quality & Snagging
+Support,Customer Care
+Lead,Enquiry
+Opportunity,Qualified Enquiry
+Prospect,Corporate Prospect
+Appointment,Site Visit
+Contract,Agreement
+Quotation,Cost Sheet
+Sales Order,Booking
+Sales Invoice,Milestone Invoice
+Delivery Note,Handover Note
+Payment Entry,Receipt / Payment Entry
+Payment Terms Template,Payment Plan
+Customer Group,Customer Category
+Territory,Micro-Market
+Sales Person,Sales Executive
+Sales Partner,Channel Partner
+Campaign,Marketing Campaign
+Price List,Rate Card
+Item Price,Unit Rate
+Pricing Rule,Offer / Scheme
+Promotional Scheme,Launch Offer
+Item,Unit / Material
+Item Group,Unit / Material Group
+Warehouse,Site Store
+Stock Entry,Material Movement
+Material Request,Material Indent
+Purchase Receipt,Goods Receipt Note
+Supplier,Vendor
+Supplier Group,Vendor Category
+Supplier Quotation,Vendor Quotation
+Subcontracting Order,Contractor Work Order
+Task,Construction Activity
+Project Template,Construction Schedule Template
+Project Update,Site Progress Update
+Warranty Claim,Warranty / Defect Claim
+Maintenance Visit,Service Visit
+Non Conformance,Snag / Non Conformance
+BOM,BOQ
+Work Order,Construction Work Order
+Production Plan,Construction Plan
+Job Card,Site Job Card
+Sales Reports,Sales & Booking Reports
+Sales Team Reports,Channel & Sales Team Reports
+Pricing,Rate Card & Offers
+Stock Reports,Site Inventory Reports
+Item Reports,Unit / Material Reports
+Purchase Reports,Procurement Reports
+Supplier Reports,Vendor Reports
+Subcontracting Reports,Contractor Reports
+Production Reports,Construction Progress Reports
+Asset Reports,Fixed Asset Reports
+Quality Reports,Quality & Snagging Reports
+Sales Orders to Deliver,Bookings Pending Handover
+Sales Orders to Bill,Bookings Pending Billing
+New Sales Invoice,New Milestone Invoice
+New Payment Entry,New Receipt / Payment
+New Item,New Unit / Material
