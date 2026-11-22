@@ -134,3 +134,34 @@ td .id { color: var(--muted); font-size: 12px; }
   .brand-text, .pill.env { display: none; }
   .form { grid-template-columns: 1fr; }
 }
+
+/* Login & user menu */
+body.logged-out .search, body.logged-out .sidebar, body.logged-out .menu-toggle { visibility: hidden; }
+body.logged-out .sidebar { width: 0; padding: 0; }
+.login-wrap { min-height: calc(100vh - 120px); display: grid; place-items: center; }
+.login-card { width: min(460px, 100%); padding: 24px; }
+.login-brand { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
+.login-brand b { display: block; font-size: 18px; }
+.login-brand small { color: var(--muted); }
+.login-card form { display: grid; gap: 12px; }
+.login-card label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.login-card input { height: 36px; border: 1px solid var(--border); border-radius: 7px; padding: 0 10px; background: var(--bg); color: var(--text); font: inherit; }
+.login-card .btn.primary { height: 36px; }
+.login-err { color: var(--red); min-height: 16px; font-size: 12px; }
+.demo-creds { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+.demo-creds small { color: var(--muted); font-weight: 400; }
+.demo-creds th, .demo-creds td { padding: 7px 8px; }
+.demo-creds code { font-size: 12px; background: var(--gray-bg); padding: 1px 6px; border-radius: 5px; }
+.user-menu { position: relative; }
+.user-menu .avatar { border: 0; cursor: pointer; }
+.menu { position: absolute; right: 0; top: 40px; width: 240px; background: var(--card); color: var(--text); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; display: none; z-index: 50; }
+.menu.open { display: block; }
+.menu .um-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.menu .um-head b, .menu button small, .whoami small, .menu .um-head small { display: block; }
+.menu small, .whoami small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.menu .um-label { padding: 6px 10px 2px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 7px; font-weight: 500; }
+.menu button:hover { background: var(--hover); }
+.menu button.current { background: var(--gold-soft); }
+.menu .logout { border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; margin-top: 4px; color: var(--red); }
+.whoami { padding: 4px 10px; font-weight: 500; }

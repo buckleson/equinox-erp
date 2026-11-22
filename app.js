@@ -37,8 +37,65 @@ const NAV = [
   ["Masters", [["list/project","Projects","🏙️"],["list/unit","Unit Inventory","🏢"],["list/customer","Customers","👤"],["list/partner","Channel Partners","🤝"],["list/supplier","Vendors","🏭"]]],
 ];
 
+// ---------- Demo users & roles (UI-level only; this is a static demo, not real security) ----------
+const ALL_WS = ["home", "selling", "projects-ws", "accounts", "buying", "hr"];
+const USERS = [
+  { user: "admin", pass: "admin@123", name: "Sterlitee Admin", role: "Administrator", ws: ALL_WS, dt: Object.keys(DT), landing: "home" },
+  { user: "sales", pass: "sales@123", name: "Ramesh Gowda", role: "Sales Executive", ws: ["selling", "projects-ws"], dt: ["lead", "visit", "booking", "customer", "partner", "unit", "project"], landing: "selling" },
+  { user: "finance", pass: "finance@123", name: "Kavya Iyer", role: "Finance Manager", ws: ["home", "accounts"], dt: ["payment", "booking", "customer", "po", "supplier", "project", "unit"], landing: "accounts" },
+  { user: "engineer", pass: "site@123", name: "Er. Venkatesh M", role: "Site Engineer", ws: ["projects-ws", "buying"], dt: ["project", "task", "unit", "po", "supplier"], landing: "projects-ws" },
+  { user: "procurement", pass: "purchase@123", name: "Shilpa Kulkarni", role: "Procurement Officer", ws: ["buying", "projects-ws"], dt: ["po", "supplier", "task", "project"], landing: "buying" },
+  { user: "hr", pass: "hr@123", name: "Deepa Nair", role: "HR Manager", ws: ["hr"], dt: ["employee"], landing: "hr" },
+];
+const SKEY = "sterlitee-demo-user";
+let ME = null;
+try { ME = USERS.find((u) => u.user === sessionStorage.getItem(SKEY)) || null; } catch (e) {}
+const canWs = (w) => !!ME && ME.ws.includes(w);
+const canDt = (d) => !!ME && ME.dt.includes(d);
+const initials = (n) => n.replace(/^Er\.\s*/, "").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+function setUser(u) {
+  ME = u;
+  try { u ? sessionStorage.setItem(SKEY, u.user) : sessionStorage.removeItem(SKEY); } catch (e) {}
+  $("#userMenu").classList.remove("open");
+  if (location.hash === "#/" + (u && u.landing)) route(); else location.hash = u ? "#/" + u.landing : "#/login";
+}
+function doLogin(ev) {
+  ev.preventDefault();
+  const u = USERS.find((x) => x.user === $("#lu").value.trim().toLowerCase() && x.pass === $("#lp").value);
+  if (!u) { $("#lerr").textContent = "Invalid username or password."; return false; }
+  setUser(u); return false;
+}
+function fillLogin(user) { const u = USERS.find((x) => x.user === user); $("#lu").value = u.user; $("#lp").value = u.pass; $("#lerr").textContent = ""; }
+function loginPage() {
+  return `<div class="login-wrap"><div class="card login-card">
+    <div class="login-brand"><span class="logo-mark">S</span><div><b>Sterlitee ERP</b><small>Sign in to continue</small></div></div>
+    <form onsubmit="return doLogin(event)">
+      <label>Username<input id="lu" autocomplete="username" required /></label>
+      <label>Password<input id="lp" type="password" autocomplete="current-password" required /></label>
+      <div id="lerr" class="login-err"></div>
+      <button class="btn primary" type="submit">Login</button>
+    </form>
+    <div class="demo-creds"><div class="section-title">Demo logins <small>(click to fill)</small></div>
+      <table><thead><tr><th>Role</th><th>Username</th><th>Password</th></tr></thead><tbody>
+      ${USERS.map((u) => `<tr onclick="fillLogin('${u.user}')"><td>${u.role}</td><td><code>${u.user}</code></td><td><code>${u.pass}</code></td></tr>`).join("")}
+      </tbody></table></div>
+  </div></div>`;
+}
+function userMenu() {
+  $("#avatar").textContent = ME ? initials(ME.name) : "?";
+  $("#avatar").title = ME ? `${ME.name} (${ME.role})` : "Not signed in";
+  $("#userMenu").innerHTML = ME ? `<div class="um-head"><b>${esc(ME.name)}</b><small>${esc(ME.role)}</small></div>
+    <div class="um-label">Switch role</div>
+    ${USERS.map((u) => `<button class="${u.user === ME.user ? "current" : ""}" onclick="setUser(USERS.find(x=>x.user==='${u.user}'))">${u.role}<small>${u.name}</small></button>`).join("")}
+    <button class="logout" onclick="setUser(null)">Logout</button>` : "";
+}
+function denied() { return head("Not Permitted") + `<div class="card" style="padding:18px">Your role <b>${esc(ME.role)}</b> does not have access to this page. <a href="#/${ME.landing}" style="color:var(--blue)">Go to your workspace</a></div>`; }
+
 function sidebar(route) {
-  $("#sidebar").innerHTML = NAV.map(([h, items]) => `<h6>${h}</h6>` + items.map(([r, l, i]) => `<a href="#/${r}" class="${route === r ? "active" : ""}"><span class="ico">${i}</span>${l}</a>`).join("")).join("");
+  $("#sidebar").innerHTML = NAV.map(([h, items]) => {
+    const ok = items.filter(([r]) => (r.startsWith("list/") ? canDt(r.slice(5)) : canWs(r)));
+    return ok.length ? `<h6>${h}</h6>` + ok.map(([r, l, i]) => `<a href="#/${r}" class="${route === r ? "active" : ""}"><span class="ico">${i}</span>${l}</a>`).join("") : "";
+  }).join("") + (ME ? `<h6>Signed in</h6><div class="whoami">${esc(ME.name)}<small>${esc(ME.role)}</small></div>` : "");
 }
 
 function fmt(v, kind) {
@@ -66,7 +123,7 @@ function head(title, crumbs = [], actions = "") {
   return `<div class="crumbs">${crumbs.map(([h, l]) => `<a href="#/${h}">${l}</a>`).join(" / ")}</div><div class="page-head"><h1>${title}</h1><div class="head-actions">${actions}</div></div>`;
 }
 const kpi = (label, value, delta = "") => `<div class="card kpi"><div class="label">${label}</div><div class="value">${value}</div>${delta ? `<div class="delta">${delta}</div>` : ""}</div>`;
-const shortcut = (r, l) => `<a class="card shortcut" href="#/list/${r}">${l}<span class="count">${DT[r].rows.length}</span></a>`;
+const shortcut = (r, l) => !canDt(r) ? "" : `<a class="card shortcut" href="#/list/${r}">${l}<span class="count">${DT[r].rows.length}</span></a>`;
 
 function monthly(rows, dateKey, valFn) {
   const m = {};
@@ -161,8 +218,8 @@ function projectPage(id) {
     ${kpi("Collected", cr(sum(D.payments.filter((x) => b.some((y) => y.id === x.booking)), (x) => x.amount)))}
     ${kpi("Construction", bar(p.progress))}
   </div>
-  <div class="section-title">Unit Inventory</div>${table("unit", u, true)}
-  <div class="section-title" style="margin-top:18px">Construction Activities</div>${table("task", D.tasks.filter((t) => t.project === p.name), true)}`;
+  ${canDt("unit") ? `<div class="section-title">Unit Inventory</div>` : ""}${table("unit", u, true)}
+  ${canDt("task") ? `<div class="section-title" style="margin-top:18px">Construction Activities</div>` : ""}${table("task", D.tasks.filter((t) => t.project === p.name), true)}`;
 }
 
 function accounts() {
@@ -198,6 +255,7 @@ function hr() {
 // ---------- List view ----------
 const state = {};
 function table(dt, rows, compact = false) {
+  if (!canDt(dt)) return "";
   const d = DT[dt];
   return `<div class="card"><div class="table-wrap"><table><thead><tr>${d.cols.map(([, l, k]) => `<th class="${k === "num" || k === "inr" || k === "cr" ? "num" : ""}">${l}</th>`).join("")}</tr></thead><tbody>
   ${rows.map((r) => `<tr onclick="openDoc('${dt}','${r.id}')">${d.cols.map(([f, , k], i) => `<td class="${k === "num" || k === "inr" || k === "cr" ? "num" : ""}">${fmt(r[f], k)}${i === 0 ? ` <div class="id">${r.id}</div>` : ""}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${d.cols.length}" style="text-align:center;color:var(--muted);padding:30px">No records</td></tr>`}
@@ -237,6 +295,7 @@ function exportCsv(dt) {
 
 // ---------- Form drawer ----------
 function openDoc(dt, id) {
+  if (!canDt(dt)) return;
   if (dt === "project") { location.hash = `#/project/${id}`; return; }
   const d = DT[dt], r = d.rows.find((x) => x.id === id); if (!r) return;
   const kind = Object.fromEntries(d.cols.map(([f, , k]) => [f, k]));
@@ -254,8 +313,8 @@ $("#globalSearch").addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase(), box = $("#searchResults");
   if (q.length < 2) { box.classList.remove("open"); return; }
   const out = [];
-  Object.entries(DT).forEach(([dt, d]) => { if (d.title.toLowerCase().includes(q)) out.push(`<a href="#/list/${dt}">${d.ico} ${d.title} <small>List</small></a>`); });
-  Object.entries(DT).forEach(([dt, d]) => d.rows.forEach((r) => { if (out.length < 14 && Object.values(r).join(" ").toLowerCase().includes(q)) out.push(`<a href="javascript:void 0" onclick="openDoc('${dt}','${r.id}');$('#searchResults').classList.remove('open')">${esc(r[d.cols[0][0]])}<small>${d.label} · ${r.id}</small></a>`); }));
+  Object.entries(DT).filter(([dt]) => canDt(dt)).forEach(([dt, d]) => { if (d.title.toLowerCase().includes(q)) out.push(`<a href="#/list/${dt}">${d.ico} ${d.title} <small>List</small></a>`); });
+  Object.entries(DT).filter(([dt]) => canDt(dt)).forEach(([dt, d]) => d.rows.forEach((r) => { if (out.length < 14 && Object.values(r).join(" ").toLowerCase().includes(q)) out.push(`<a href="javascript:void 0" onclick="openDoc('${dt}','${r.id}');$('#searchResults').classList.remove('open')">${esc(r[d.cols[0][0]])}<small>${d.label} · ${r.id}</small></a>`); }));
   box.innerHTML = out.join("") || `<a>No results</a>`; box.classList.add("open");
 });
 document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $("#searchResults").classList.remove("open"); });
@@ -265,12 +324,18 @@ function notFound() { return head("Page Not Found") + `<p>Go back <a href="#/hom
 function route() {
   charts.splice(0).forEach((c) => c.destroy());
   closeDoc(); document.body.classList.remove("nav-open");
-  const h = location.hash.replace(/^#\//, "") || "home";
-  const [a, b] = h.split("/");
-  sidebar(a === "list" ? h : a === "project" ? "projects-ws" : a);
   const m = $("#main");
+  userMenu();
+  document.body.classList.toggle("logged-out", !ME);
+  if (!ME) { $("#sidebar").innerHTML = ""; m.innerHTML = loginPage(); document.title = "Login · Sterlitee ERP"; return; }
+  const h = location.hash.replace(/^#\//, "") || ME.landing;
+  const [a, b] = h.split("/");
+  if (a === "login" || a === "") { location.hash = "#/" + ME.landing; return; }
+  sidebar(a === "list" ? h : a === "project" ? "projects-ws" : a);
   const pages = { home: [home, homeCharts], selling: [selling, sellingCharts], "projects-ws": [projectsWs], accounts: [accounts, accountsCharts], buying: [buying], hr: [hr] };
-  if (pages[a]) { m.innerHTML = pages[a][0](); pages[a][1] && pages[a][1](); }
+  const allowed = pages[a] ? canWs(a) : a === "list" ? !DT[b] || canDt(b) : a === "project" ? canDt("project") : true;
+  if (!allowed) m.innerHTML = denied();
+  else if (pages[a]) { m.innerHTML = pages[a][0](); pages[a][1] && pages[a][1](); }
   else if (a === "list") { m.innerHTML = listView(b); DT[b] && renderList(b); }
   else if (a === "project") m.innerHTML = projectPage(b);
   else m.innerHTML = notFound();
@@ -278,4 +343,6 @@ function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
+$("#avatar").onclick = (e) => { e.stopPropagation(); if (ME) $("#userMenu").classList.toggle("open"); };
+document.addEventListener("click", (e) => { if (!e.target.closest(".user-menu")) $("#userMenu").classList.remove("open"); });
 route();
