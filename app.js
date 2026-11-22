@@ -47,6 +47,15 @@ const USERS = [
   { user: "procurement", pass: "purchase@123", name: "Shilpa Kulkarni", role: "Procurement Officer", ws: ["buying", "projects-ws"], dt: ["po", "supplier", "task", "project"], landing: "buying" },
   { user: "hr", pass: "hr@123", name: "Deepa Nair", role: "HR Manager", ws: ["hr"], dt: ["employee"], landing: "hr" },
 ];
+const ROLE_INFO = {
+  admin: { icon: "🛡️", desc: "Full access to every module, setting and record across the Bengaluru portfolio.", perm: Object.fromEntries(Object.keys(DT).map((d) => [d, "RWD"])) },
+  sales: { icon: "📈", desc: "Manages enquiries, site visits and bookings; views unit availability and projects.", perm: { lead: "RW", visit: "RW", booking: "RW", customer: "RW", partner: "R", unit: "R", project: "R" } },
+  finance: { icon: "₹", desc: "Tracks collections, milestone receipts, receivables and vendor payables.", perm: { payment: "RWD", booking: "R", customer: "R", po: "R", supplier: "R", project: "R", unit: "R" } },
+  engineer: { icon: "🧱", desc: "Updates construction activities and site progress; views POs and unit inventory.", perm: { project: "R", task: "RW", unit: "R", po: "R", supplier: "R" } },
+  procurement: { icon: "🛒", desc: "Raises purchase orders, manages vendors and material for site activities.", perm: { po: "RWD", supplier: "RW", task: "R", project: "R" } },
+  hr: { icon: "👥", desc: "Manages employee records across corporate, site and sales offices.", perm: { employee: "RWD" } },
+};
+const perm = (d) => (ME && ROLE_INFO[ME.user].perm[d]) || "";
 const SKEY = "sterlitee-demo-user";
 let ME = null;
 try { ME = USERS.find((u) => u.user === sessionStorage.getItem(SKEY)) || null; } catch (e) {}
@@ -57,13 +66,36 @@ function setUser(u) {
   ME = u;
   try { u ? sessionStorage.setItem(SKEY, u.user) : sessionStorage.removeItem(SKEY); } catch (e) {}
   $("#userMenu").classList.remove("open");
-  if (location.hash === "#/" + (u && u.landing)) route(); else location.hash = u ? "#/" + u.landing : "#/login";
+  const target = u ? "#/" + u.landing : "#/roles";
+  if (location.hash === target) route(); else location.hash = target;
 }
 function doLogin(ev) {
   ev.preventDefault();
   const u = USERS.find((x) => x.user === $("#lu").value.trim().toLowerCase() && x.pass === $("#lp").value);
   if (!u) { $("#lerr").textContent = "Invalid username or password."; return false; }
   setUser(u); return false;
+}
+function enterAs(user) { setUser(USERS.find((x) => x.user === user)); }
+const PERM_LABEL = { R: ["Read", "b-blue"], RW: ["Read · Write", "b-orange"], RWD: ["Full", "b-green"] };
+function roleCards() {
+  return `<div class="grid role-grid">${USERS.map((u) => { const r = ROLE_INFO[u.user];
+    return `<button class="card role-card ${ME && ME.user === u.user ? "current" : ""}" onclick="enterAs('${u.user}')">
+      <div class="rc-top"><span class="rc-ico">${r.icon}</span><div><b>${u.role}</b><small>${u.name}</small></div></div>
+      <p>${r.desc}</p>
+      <div class="rc-mods">${u.ws.map((w) => `<span class="badge b-gray">${(NAV[0][1].find((n) => n[0] === w) || [, w])[1]}</span>`).join("")}</div>
+      <div class="rc-creds"><code>${u.user}</code> / <code>${u.pass}</code></div>
+      <span class="rc-go">${ME && ME.user === u.user ? "Current role ✓" : `Enter as ${u.role} →`}</span>
+    </button>`; }).join("")}</div>`;
+}
+function permMatrix() {
+  return `<div class="card"><div class="table-wrap"><table class="matrix"><thead><tr><th>Document</th>${USERS.map((u) => `<th>${u.role}</th>`).join("")}</tr></thead><tbody>
+  ${Object.entries(DT).map(([d, x]) => `<tr><td>${x.ico} ${x.title}</td>${USERS.map((u) => { const p = ROLE_INFO[u.user].perm[d]; return `<td>${p ? `<span class="badge ${PERM_LABEL[p][1]}">${PERM_LABEL[p][0]}</span>` : `<span class="muted">—</span>`}</td>`; }).join("")}</tr>`).join("")}
+  </tbody></table></div></div>`;
+}
+function rolesPage() {
+  return head("Roles & Permissions", ME ? [[ME.landing, "Home"]] : [], ME ? `<button class="btn" onclick="setUser(null)">Logout</button>` : `<a class="btn" href="#/login">Sign in with password</a>`) +
+    `<p class="muted" style="margin:-8px 0 16px">Demo role-based access control. Click a role to sign in as that user and open their workspace. (Front-end demo only; not real security.)</p>` +
+    roleCards() + `<div class="section-title" style="margin-top:22px">Permission Matrix</div>` + permMatrix();
 }
 function fillLogin(user) { const u = USERS.find((x) => x.user === user); $("#lu").value = u.user; $("#lp").value = u.pass; $("#lerr").textContent = ""; }
 function loginPage() {
@@ -75,6 +107,7 @@ function loginPage() {
       <div id="lerr" class="login-err"></div>
       <button class="btn primary" type="submit">Login</button>
     </form>
+    <a class="btn role-link" href="#/roles">👥 Choose a demo role (one-click login) →</a>
     <div class="demo-creds"><div class="section-title">Demo logins <small>(click to fill)</small></div>
       <table><thead><tr><th>Role</th><th>Username</th><th>Password</th></tr></thead><tbody>
       ${USERS.map((u) => `<tr onclick="fillLogin('${u.user}')"><td>${u.role}</td><td><code>${u.user}</code></td><td><code>${u.pass}</code></td></tr>`).join("")}
@@ -87,6 +120,7 @@ function userMenu() {
   $("#userMenu").innerHTML = ME ? `<div class="um-head"><b>${esc(ME.name)}</b><small>${esc(ME.role)}</small></div>
     <div class="um-label">Switch role</div>
     ${USERS.map((u) => `<button class="${u.user === ME.user ? "current" : ""}" onclick="setUser(USERS.find(x=>x.user==='${u.user}'))">${u.role}<small>${u.name}</small></button>`).join("")}
+    <button onclick="location.hash='#/roles';$('#userMenu').classList.remove('open')">👥 Roles &amp; Permissions</button>
     <button class="logout" onclick="setUser(null)">Logout</button>` : "";
 }
 function denied() { return head("Not Permitted") + `<div class="card" style="padding:18px">Your role <b>${esc(ME.role)}</b> does not have access to this page. <a href="#/${ME.landing}" style="color:var(--blue)">Go to your workspace</a></div>`; }
@@ -95,7 +129,7 @@ function sidebar(route) {
   $("#sidebar").innerHTML = NAV.map(([h, items]) => {
     const ok = items.filter(([r]) => (r.startsWith("list/") ? canDt(r.slice(5)) : canWs(r)));
     return ok.length ? `<h6>${h}</h6>` + ok.map(([r, l, i]) => `<a href="#/${r}" class="${route === r ? "active" : ""}"><span class="ico">${i}</span>${l}</a>`).join("") : "";
-  }).join("") + (ME ? `<h6>Signed in</h6><div class="whoami">${esc(ME.name)}<small>${esc(ME.role)}</small></div>` : "");
+  }).join("") + (ME ? `<h6>Signed in</h6><div class="whoami">${esc(ME.name)}<small>${esc(ME.role)}</small></div><a href="#/roles" class="${route === "roles" ? "active" : ""}"><span class="ico">👥</span>Switch Role</a>` : "");
 }
 
 function fmt(v, kind) {
@@ -247,7 +281,7 @@ function buying() {
   <div class="section-title">Recent Purchase Orders</div>${table("po", D.pos.slice(0, 12), true)}`;
 }
 function hr() {
-  return head("HR", [["home", "Home"]]) + `
+  return head("People & HR", [["home", "Home"]]) + `
   <div class="grid kpis">${kpi("Employees", D.employees.length)}${kpi("Departments", new Set(D.employees.map((e) => e.department)).size)}${kpi("On Leave Today", D.employees.filter((e) => e.status === "On Leave").length)}</div>
   ${table("employee", D.employees, true)}`;
 }
@@ -266,7 +300,7 @@ function listView(dt) {
   const d = DT[dt]; if (!d) return notFound();
   const st = (state[dt] ||= { q: "", f: {}, page: 0, sort: null });
   const ws = { lead: ["selling", "Sales & Bookings"], visit: ["selling", "Sales & Bookings"], booking: ["selling", "Sales & Bookings"], customer: ["selling", "Sales & Bookings"], partner: ["selling", "Sales & Bookings"], unit: ["projects-ws", "Projects & Construction"], project: ["projects-ws", "Projects & Construction"], task: ["projects-ws", "Projects & Construction"], payment: ["accounts", "Finance & Accounts"], po: ["buying", "Procurement"], supplier: ["buying", "Procurement"], employee: ["hr", "People & HR"] }[dt];
-  return head(d.title, [["home", "Home"], ws], `<button class="btn" onclick="exportCsv('${dt}')">Export</button><button class="btn primary" onclick="alert('Demo mode: records are read-only.')">+ Add ${d.label}</button>`) + `
+  return head(d.title, [["home", "Home"], ws], `<button class="btn" onclick="exportCsv('${dt}')">Export</button>${perm(dt).includes("W") ? `<button class="btn primary" onclick="alert('Demo mode: records are read-only.')">+ Add ${d.label}</button>` : `<span class="badge b-blue" title="Your role has read-only access">Read only</span>`}`) + `
   <div class="card"><div class="list-toolbar">
     <input placeholder="Search ${d.title}…" value="${esc(st.q)}" oninput="state['${dt}'].q=this.value;state['${dt}'].page=0;renderList('${dt}')" />
     ${d.filter.map((f) => `<select onchange="state['${dt}'].f['${f}']=this.value;state['${dt}'].page=0;renderList('${dt}')"><option value="">${(d.cols.find((c) => c[0] === f) || [, f.replace("_", " ")])[1]}: All</option>${[...new Set(d.rows.map((r) => r[f]))].sort().map((v) => `<option ${st.f[f] === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`).join("")}
@@ -327,6 +361,9 @@ function route() {
   const m = $("#main");
   userMenu();
   document.body.classList.toggle("logged-out", !ME);
+  const raw = location.hash.replace(/^#\//, "");
+  if (raw === "roles") { if (ME) sidebar("roles"); else $("#sidebar").innerHTML = ""; m.innerHTML = rolesPage(); document.title = "Roles & Permissions · Sterlitee ERP"; window.scrollTo(0, 0); return; }
+  if (!ME && raw !== "login") { location.hash = "#/roles"; return; }
   if (!ME) { $("#sidebar").innerHTML = ""; m.innerHTML = loginPage(); document.title = "Login · Sterlitee ERP"; return; }
   const h = location.hash.replace(/^#\//, "") || ME.landing;
   const [a, b] = h.split("/");
