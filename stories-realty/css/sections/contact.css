@@ -37,6 +37,7 @@
     line-height: var(--lh-tight);
     color: var(--color-error);
   }
+  .field--wide { margin-bottom: var(--space-md); }
   .field--wide .field__error { display: none; }
 
   .contact__submit { display: grid; gap: var(--space-sm); justify-items: start; margin-top: var(--space-md); }
