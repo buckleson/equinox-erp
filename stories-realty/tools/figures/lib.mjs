@@ -76,10 +76,10 @@ export class Scene {
 
   // A turned part on any axis: profile [[s, r], ...] along frame F (lathe), recorded as the same solid.
   turned(F, profile, o = {}) {
-    const { tone = "mid", name, nameBase, inner = "", lines = "", ground = false, crease = "faint", smooth } = o;
-    const paths = G.solidOf(profile, F, this.P, smooth === undefined ? {} : { smooth });
+    const { tone = "mid", name, nameBase, inner = "", lines = "", ground = false, crease = "faint", smooth, steps, owner } = o;
+    const paths = G.solidOf(profile, F, this.P, { ...(smooth === undefined ? {} : { smooth }), ...(steps ? { steps } : {}) });
     const svg = k.solidSvg(paths, { tone, crease, inner }) + lines;
-    const shape = A.solid(F, profile, { name: name ?? this.R.nameFor(nameBase ?? "turned"), ground });
+    const shape = A.solid(F, profile, { name: name ?? this.R.nameFor(nameBase ?? "turned"), ground, ...(owner ? { owner } : {}) });
     const mid = G.pointOf(F, (profile[0][0] + profile[profile.length - 1][0]) / 2, 0, 0);
     return this.add({ svg, shapes: [shape], at: mid, bias: o.bias ?? 0, name: shape.name, ...pick(o) });
   }
