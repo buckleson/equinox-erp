@@ -1,7 +1,10 @@
 name: Deploy to GitHub Pages
+# One Pages site serves both projects:
+#   /          -> Sterlitee ERP demo   (branch claude/tender-ritchie-7ncuj0)
+#   /stories/  -> STORIES Realty site  (branch claude/stories-realty-site)
 on:
   push:
-    branches: [main, claude/tender-ritchie-7ncuj0]
+    branches: [main, claude/tender-ritchie-7ncuj0, claude/stories-realty-site]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,13 +21,29 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: claude/tender-ritchie-7ncuj0
+          path: erp
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/stories-realty-site
+          path: stories
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Stage static site (exclude ERPNext source)
+      - name: Stage combined static site
         run: |
-          mkdir _site
-          cp -r index.html app.js data.js styles.css vendor .nojekyll _site/
+          mkdir -p _site/stories
+          (cd erp && cp -r index.html app.js data.js styles.css vendor .nojekyll ../_site/)
+          cd stories/stories-realty
+          if [ -f build.mjs ]; then node build.mjs; fi
+          if [ ! -f index.html ]; then echo "Stories site not built yet; skipping"; exit 0; fi
+          cp -r index.html assets ../../_site/stories/
+          for f in css js; do [ -d "$f" ] && cp -r "$f" ../../_site/stories/; done
+          ls -R ../../_site | head -50
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
