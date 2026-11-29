@@ -20,11 +20,16 @@ const setState = (state) => {
 const matches = (query) => window.matchMedia(query).matches;
 
 // A throwaway canvas: tells us whether WebGL works and how large a texture may be (the snapshot is the whole page).
-function probeWebGL() {
+function probeWebGL(forced) {
   try {
     const gl = document.createElement('canvas').getContext('webgl');
     if (!gl) return null;
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
+    // A software rasteriser (SwiftShader, llvmpipe) runs the 13 x 13 blur shader at seconds per draw and blocks the
+    // main thread while it does; the CSS glass is the right answer there. ?liquid=on still forces it for testing.
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || '') : '';
+    if (!forced && /swiftshader|llvmpipe|softpipe|software/i.test(renderer)) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return null; }
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return { max };
   } catch (err) {
@@ -119,10 +124,23 @@ function gateRenders() {
     window.addEventListener = function (type, fn, opts) {
       if (type !== 'scroll') return add.call(this, type, fn, opts);
       let queued = false;
+      // The panels scroll with the page, so the picture behind them never moves relative to them: the shader input
+      // (position plus scroll offset) is constant while scrolling. Redraw only when it really changes (a resize, a layout shift).
+      let last = '';
+      const signature = () => {
+        const p = self.getPosition();
+        return `${Math.round(p.x)}|${Math.round(p.y + (window.pageYOffset || root.scrollTop || 0))}|${self.canvas.width}x${self.canvas.height}`;
+      };
       const coalesced = () => {
         if (queued || self.__liquidVisible === false) return;
         queued = true;
-        requestAnimationFrame(() => { queued = false; fn(); });
+        requestAnimationFrame(() => {
+          queued = false;
+          const now = signature();
+          if (now === last) return;
+          last = now;
+          fn();
+        });
       };
       return add.call(this, type, coalesced, opts);
     };
@@ -234,7 +252,7 @@ export default async function init({ env } = {}) {
   try {
     const panels = Array.from(document.querySelectorAll('[data-liquid]')).slice(0, MAX_PANELS);
     if (!panels.length || !deviceAllows(params)) return;
-    const gl = probeWebGL();
+    const gl = probeWebGL(params.get('liquid') === 'on');
     if (!gl) return;
 
     setState('pending');
