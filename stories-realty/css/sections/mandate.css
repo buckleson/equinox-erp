@@ -10,8 +10,8 @@
   /* Phones: captions are bezel cards sliding under the sticky stage. */
   @media (max-width: 47.99rem) {
     .mandate .story__step {
-      margin-block: var(--space-xs);
-      padding: var(--space-md) var(--space-md);
+      margin-block: var(--space-2xs);
+      padding: var(--space-sm) var(--space-md);
       border: 1px solid var(--color-ink-a06);
       border-radius: var(--radius-lg);
       background: var(--color-surface);

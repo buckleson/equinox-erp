@@ -16,7 +16,7 @@
   }
 
   .nri__split { display: grid; gap: var(--space-2xl); }
-  .nri__visual, .nri__side { display: grid; gap: var(--space-xl); align-content: start; min-width: 0; }
+  .nri__visual, .nri__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); align-content: start; min-width: 0; }
   @media (min-width: 64rem) {
     .nri__split { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
     .nri__visual { grid-column: 1 / 7; }
