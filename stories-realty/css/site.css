@@ -1110,22 +1110,32 @@
       column-gap: var(--gap);
       align-items: center;
     }
-    .hero__copy { grid-column: 1 / 7; }
+    .hero__copy { grid-column: 1 / 6; }
     .hero__lead { max-width: 40ch; }
     .hero__title { font-size: var(--text-display-s); }
+    .hero__visual { grid-column: 6 / -1; }
+    .hero .tower { --tower-max-h: min(56svh, 32rem); }
+  }
+  /* From 80rem the panel floats over the tower's lower left. */
+  @media (min-width: 80rem) {
+    .hero__title { font-size: var(--text-display); }
+    .hero__copy { grid-column: 1 / 7; }
     .hero__visual { grid-column: 7 / -1; display: block; }
-    .hero .tower { --tower-max-h: min(70svh, 40rem); }
+    .hero .tower {
+      --tower-max-h: min(60svh, 38rem);
+      width: auto;
+      max-width: 100%;
+      height: var(--tower-max-h);
+      margin-inline: auto 0;
+    }
     .hero__panel {
       position: absolute;
       z-index: var(--z-base);
-      left: -14%;
+      left: -10%;
       bottom: 6%;
-      width: min(20rem, 62%);
+      width: min(20rem, 56%);
     }
     .hero__visual.has-photo .hero__photo { max-height: min(70svh, 40rem); }
-  }
-  @media (min-width: 80rem) {
-    .hero__title { font-size: var(--text-display); }
   }
   @media (orientation: landscape) and (max-height: 30rem) and (max-width: 63.99rem) {
     .hero { padding-block-start: calc(var(--header-h) + var(--space-md)); }
@@ -1808,7 +1818,6 @@
   @media (min-width: 64rem) {
     .cases__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .case--featured { grid-column: span 2; }
-    .case--featured .case__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-lg); }
     .cases__grid[data-filter="signature"] .case--featured { grid-column: 1 / -1; }
   }
 
@@ -2362,6 +2371,7 @@
     line-height: var(--lh-tight);
     color: var(--color-error);
   }
+  .field--wide { margin-bottom: var(--space-md); }
   .field--wide .field__error { display: none; }
 
   .contact__submit { display: grid; gap: var(--space-sm); justify-items: start; margin-top: var(--space-md); }
@@ -2536,12 +2546,14 @@
     display: block;
     border-radius: inherit;
   }
+  /* The shader's antialiased rim writes unpremultiplied pixels (dark and coloured specks); trim two pixels off. */
   .liquid-layer canvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     border-radius: inherit;
+    clip-path: inset(2px round var(--radius-lg));
   }
   /* A faint tint keeps text contrast steady over whatever the refraction shows. */
   .liquid-layer::after {
