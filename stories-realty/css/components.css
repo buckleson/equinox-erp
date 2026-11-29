@@ -1,0 +1,256 @@
+@layer components {
+  /* ---- Icon ---- */
+  .icon {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.25em;
+  }
+  .icon--lg { width: 1.5rem; height: 1.5rem; }
+
+  /* ---- Buttons ---- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: var(--tap);
+    padding-inline: var(--space-lg);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: var(--weight-strong);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      color var(--dur-short) var(--ease-out),
+      transform var(--dur-short) var(--ease-out);
+  }
+  .btn .icon--arrow { transition: transform var(--dur-short) var(--ease-out); }
+  .btn:active { transform: translateY(1px) scale(0.985); }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+  .btn--primary { background-color: var(--color-ink); color: var(--color-surface); }
+  .btn--secondary {
+    background-color: transparent;
+    border-color: var(--color-ink-a24);
+    color: var(--color-ink);
+  }
+  [data-ground="navy"] .btn--secondary {
+    border-color: var(--color-on-navy-a20);
+    color: var(--color-on-navy);
+  }
+
+  @media (hover: hover) {
+    .btn--primary:hover:not(:disabled) {
+      background-color: var(--color-ink-hover);
+      transform: translateY(-1px);
+    }
+    .btn--primary:hover:not(:disabled):active { transform: translateY(1px) scale(0.985); }
+    .btn--secondary:hover:not(:disabled) { background-color: var(--color-paper-2); }
+    [data-ground="navy"] .btn--secondary:hover:not(:disabled) { background-color: var(--color-navy-2); }
+    .btn:hover:not(:disabled) .icon--arrow { transform: translateX(3px); }
+  }
+
+  /* ---- Text link: underline draws in peacock on hover, transform-free ---- */
+  .link {
+    --link-line: var(--color-peacock);
+    --link-rule: var(--color-rule);
+    padding-bottom: var(--space-3xs);
+    color: var(--color-ink);
+    text-decoration: none;
+    background:
+      linear-gradient(var(--link-line), var(--link-line)) left bottom / 0% 1px no-repeat,
+      linear-gradient(var(--link-rule), var(--link-rule)) left bottom / 100% 1px no-repeat;
+    transition: background-size var(--dur-short) var(--ease-out);
+  }
+  [data-ground="navy"] .link {
+    --link-line: var(--color-marigold);
+    --link-rule: var(--color-on-navy-rule);
+    color: var(--color-on-navy);
+  }
+  @media (hover: hover) {
+    .link:hover { background-size: 100% 1px, 100% 1px; }
+  }
+
+  /* ---- Chip ---- */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-peacock-soft);
+    color: var(--color-peacock-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+  }
+  .chip--live { background-color: var(--color-marigold-soft); color: var(--color-ink); }
+
+  /* ---- Glass ---- */
+  .glass {
+    position: relative;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-glass);
+  }
+  .glass--strong { background: var(--glass-bg-strong); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass, .glass--strong { background: var(--glass-bg-fallback); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass, .glass--strong {
+      background: var(--color-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  /* The liquid layer paints the refraction; the panel keeps its border and highlight. */
+  .glass.is-liquid {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .glass.is-liquid > :not(.liquid-layer) { position: relative; z-index: 1; }
+
+  /* ---- Panel and card ---- */
+  .panel {
+    padding: var(--space-lg);
+    border-radius: var(--radius-lg);
+  }
+  @media (min-width: 48rem) { .panel { padding: var(--space-xl); } }
+
+  .card {
+    padding: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-1);
+  }
+  a.card { transition: box-shadow var(--dur-short) var(--ease-out); }
+  @media (hover: hover) { a.card:hover { box-shadow: var(--shadow-2); } }
+
+  /* ---- Figures ---- */
+  [data-count] { display: inline-block; font-variant-numeric: tabular-nums; }
+  .stat { display: flex; flex-direction: column; gap: var(--space-2xs); max-width: none; }
+  .stat__value { display: block; }
+  .stat__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    color: var(--color-muted);
+  }
+  /* Sibling stats: top hairline when stacked, vertical hairline from 48rem. */
+  .stat + .stat {
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-rule);
+  }
+  @media (min-width: 48rem) {
+    .stat + .stat {
+      padding-top: 0;
+      padding-left: var(--gap);
+      border-top: 0;
+      border-left: 1px solid var(--color-rule);
+    }
+  }
+
+  /* ---- Skip link ---- */
+  .skip-link {
+    position: fixed;
+    top: var(--space-xs);
+    left: var(--space-xs);
+    z-index: var(--z-skip);
+    padding: var(--space-sm) var(--space-lg);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+    font-weight: var(--weight-strong);
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible { transform: translateY(0); }
+
+  /* ---- The Storeys tower (hero and #model). Size it with --tower-max-h. ---- */
+  .tower {
+    --tower-max-h: 22rem;
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: var(--tower-max-h);
+    margin-inline: auto;
+  }
+  @media (min-width: 64rem) { .tower { --tower-max-h: min(70svh, 40rem); } }
+
+  .tower__ground { stroke: var(--color-ink-a16); stroke-width: 1.5; }
+  .tower__floor { transition: opacity var(--dur-long) var(--ease-out); }
+  .tower__slab {
+    fill: var(--color-surface);
+    stroke: var(--color-ink-a16);
+    stroke-width: 1.5;
+    transition: fill var(--dur-long) var(--ease-out), stroke var(--dur-long) var(--ease-out);
+  }
+  .tower__mullions {
+    fill: none;
+    stroke: var(--color-peacock-a35);
+    stroke-width: 16;
+    stroke-dasharray: 2 14;
+    transition: stroke var(--dur-long) var(--ease-out);
+  }
+  .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower__label {
+    display: none;
+    fill: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: var(--weight-strong);
+    transition: fill var(--dur-long) var(--ease-out);
+  }
+  .tower__num { fill: var(--color-peacock); }
+  .tower__crown { transform-box: fill-box; transform-origin: center; }
+  @media (min-width: 48rem) { .tower__label { display: inline; } }
+
+  /* States, set by #model: todo is dim, active is sealed in marigold. */
+  .tower__floor[data-state="todo"] { opacity: 0.35; }
+  .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-marigold); stroke-width: 2.5; }
+  .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower__floor[data-state="active"] .tower__label { fill: var(--color-ink); }
+
+  /* Navy variant: wrap the include in .tower--navy. */
+  .tower--navy .tower__ground { stroke: var(--color-on-navy-a20); }
+  .tower--navy .tower__slab { fill: var(--color-navy-2); stroke: var(--color-on-navy-a20); }
+  .tower--navy .tower__mullions { stroke: var(--color-on-navy-a20); }
+  .tower--navy .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower--navy .tower__label { fill: var(--color-on-navy); }
+  .tower--navy .tower__num { fill: var(--color-marigold); }
+  .tower--navy .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-marigold); }
+  .tower--navy .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower--navy .tower__floor[data-state="active"] .tower__label { fill: var(--color-on-navy); }
+
+  /* Reduced motion: colour and opacity only, no movement. */
+  @media (prefers-reduced-motion: reduce) {
+    .btn { transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+    .btn .icon--arrow { transition: none; }
+    .btn:active, .btn--primary:hover:not(:disabled) { transform: none; }
+    .btn:hover:not(:disabled) .icon--arrow { transform: none; }
+  }
+}

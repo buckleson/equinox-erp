@@ -1,0 +1,103 @@
+@layer layout {
+  html {
+    scroll-padding-top: calc(var(--header-h) + var(--space-md));
+    scroll-padding-bottom: calc(var(--dock-h) + var(--space-lg));
+  }
+
+  /* The dock floats over the bottom edge under 64rem: keep the last line clear of it. */
+  body {
+    padding-bottom: calc(var(--dock-h) + var(--space-xs) + env(safe-area-inset-bottom) + var(--space-lg));
+  }
+
+  @media (min-width: 64rem) {
+    html { scroll-padding-bottom: var(--space-lg); }
+    body { padding-bottom: 0; }
+  }
+
+  .container {
+    width: min(100% - 2 * var(--gutter), var(--container));
+    margin-inline: auto;
+  }
+
+  .grid {
+    --cols: 4;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--gap);
+  }
+  @media (min-width: 48rem) { .grid { --cols: 6; } }
+  @media (min-width: 64rem) { .grid { --cols: 12; } }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-gap, var(--space-md));
+  }
+
+  /* Section shell: the section owns ground and block padding, .container owns width. */
+  .section {
+    position: relative;
+    padding-block: var(--section-pad);
+  }
+  .section--tight { padding-block: var(--section-pad-tight); }
+  .section--band { padding-block: 0; }
+  .section--sheet {
+    margin-inline: var(--sheet-inset);
+    margin-block: var(--space-lg);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Grounds */
+  [data-ground="paper"] { background-color: var(--color-paper); color: var(--color-ink); }
+  [data-ground="paper-2"] { background-color: var(--color-paper-2); color: var(--color-ink); }
+  [data-ground="marigold-soft"] { background-color: var(--color-marigold-soft); color: var(--color-ink); }
+  [data-ground="navy"] {
+    background-color: var(--color-navy);
+    color: var(--color-on-navy);
+    --color-focus: var(--color-marigold);
+    --color-rule: var(--color-on-navy-rule);
+    --color-ink-2: var(--color-on-navy-muted);
+    --color-muted: var(--color-on-navy-muted);
+  }
+  [data-ground="navy"] a:not([class]) { color: var(--color-marigold); }
+  [data-ground="mesh"] {
+    color: var(--color-ink);
+    background:
+      radial-gradient(48% 56% at 86% 18%, var(--color-bloom-peacock) 0%, var(--color-bloom-peacock-0) 70%),
+      radial-gradient(40% 46% at 8% 92%, var(--color-bloom-marigold) 0%, var(--color-bloom-marigold-0) 72%),
+      var(--color-paper);
+  }
+  /* Contact band mirrors the hero: peacock bottom right, marigold top left. */
+  [data-ground="mesh"][data-mesh="mirror"] {
+    background:
+      radial-gradient(48% 56% at 86% 88%, var(--color-bloom-peacock) 0%, var(--color-bloom-peacock-0) 70%),
+      radial-gradient(40% 46% at 8% 12%, var(--color-bloom-marigold) 0%, var(--color-bloom-marigold-0) 72%),
+      var(--color-paper);
+  }
+
+  /* Section head: h2 with an optional lead. Default is a single column up to 48rem wide. */
+  .section-head {
+    display: grid;
+    gap: var(--space-lg);
+    margin-bottom: var(--head-gap);
+    max-width: 48rem;
+  }
+  .section-head > * { min-width: 0; }
+  .section-head__lead {
+    max-width: var(--measure-lead);
+    font-size: var(--text-lead);
+    line-height: var(--lh-tight);
+    color: var(--color-ink-2);
+  }
+  /* Title left, lead right on the baseline. */
+  @media (min-width: 64rem) {
+    .section-head--split {
+      max-width: none;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gap);
+      align-items: end;
+    }
+    .section-head--split > .section-head__title { grid-column: 1 / 7; }
+    .section-head--split > .section-head__lead { grid-column: 8 / -1; }
+  }
+}

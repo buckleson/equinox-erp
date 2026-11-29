@@ -1,0 +1,115 @@
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  * { margin: 0; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  img, svg, video, canvas { display: block; max-width: 100%; }
+  img, video { height: auto; }
+  ul, ol { padding: 0; list-style: none; }
+  button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  button { cursor: pointer; }
+  table { border-collapse: collapse; }
+  summary { cursor: pointer; }
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    caret-color: var(--color-peacock);
+    scrollbar-color: var(--color-paper-3) var(--color-paper);
+    scroll-behavior: auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+
+  body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: var(--weight-body);
+    line-height: var(--lh-body);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection { background: var(--color-selection); color: var(--color-ink); }
+
+  /* Headings */
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  h1, h2 {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+  }
+  h1 {
+    max-width: 14ch;
+    font-size: var(--text-display);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-display);
+  }
+  h2 {
+    max-width: 22ch;
+    font-size: var(--text-section);
+    line-height: var(--lh-section);
+    letter-spacing: var(--track-section);
+  }
+  h3 {
+    font-family: var(--font-body);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-title);
+    line-height: var(--lh-title);
+  }
+
+  /* Text */
+  p { max-width: var(--measure); text-wrap: pretty; overflow-wrap: break-word; }
+  .lead {
+    max-width: var(--measure-lead);
+    font-size: var(--text-lead);
+    line-height: var(--lh-tight);
+    color: var(--color-ink-2);
+  }
+  small, .label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    color: var(--color-muted);
+  }
+  .figure {
+    font-family: var(--font-display);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-section);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-section);
+    font-variant-numeric: tabular-nums;
+  }
+  strong, b { font-weight: var(--weight-strong); }
+  address { font-style: normal; }
+
+  /* Links: components style .link; plain prose links are peacock and underlined */
+  a { color: inherit; text-decoration: none; }
+  a:not([class]) {
+    color: var(--color-peacock);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  a:not([class]):hover { color: var(--color-peacock-strong); }
+
+  /* Focus: instant, never animated, never restyled elsewhere */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Hero pre-entrance hold (the inline head script adds .enter, removed by hero.js or after 1.6s) */
+  html.enter [data-enter] { opacity: 0; }
+}
