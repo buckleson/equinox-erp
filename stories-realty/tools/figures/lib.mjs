@@ -150,7 +150,7 @@ export class Scene {
     for (const it of this.ordered ?? this.settle()) {
       if (!keep(it)) continue;
       const a = it.attrs;
-      const raw = standalone && a.litAt === finalStep ? it.svg.replace(/<g class="iso-solid/g, '<g data-lit class="iso-solid') : it.svg;
+      const raw = standalone && litSet(a.litAt).has(finalStep) ? it.svg.replace(/<g class="iso-solid/g, '<g data-lit class="iso-solid') : it.svg;
       const svg = compactSvg(raw);
       if (run && attrKey(run.attrs) === attrKey(a) && !a.litAt) run.svg += svg;
       else { flush(); run = { attrs: a, svg }; }
@@ -159,6 +159,8 @@ export class Scene {
     return out.join("");
   }
 }
+
+const litSet = (v) => new Set(String(v ?? "").split(/\s+/).filter(Boolean).map(Number));
 
 function pick(o) {
   const { step, enter, m, exit, litAt, flow, cls, crane, ride } = o;
@@ -172,7 +174,7 @@ function wrap(a, svg, finalStep, standalone) {
   if (a.enter) at.push(`data-enter="${a.enter}"`);
   if (a.m) at.push(`data-m="${r1(a.m[0])} ${r1(a.m[1])}"`);
   if (a.exit !== undefined) at.push(`data-exit="${a.exit}"`);
-  if (a.litAt !== undefined) at.push(`data-lit-at="${a.litAt}"${a.litAt === finalStep ? " data-lit" : ""}`);
+  if (a.litAt !== undefined) at.push(`data-lit-at="${a.litAt}"${litSet(a.litAt).has(finalStep) ? " data-lit" : ""}`);
   if (a.flow !== undefined) at.push(`data-flow-at="${a.flow}"`);
   if (a.ride) at.push(`data-ride="${a.ride}"`);
   return `<g ${at.join(" ")}>${svg}</g>`;
@@ -221,3 +223,37 @@ export const haloStack = (P, plan, z, h) => [8, 0].map((g) => `<path class="iso-
 
 export const byDepth = (pts, P) => [...pts].sort((a, b) => k.depthOf([a[0], a[1], 0], P) - k.depthOf([b[0], b[1], 0], P));
 export const rad = (deg) => (deg * Math.PI) / 180;
+
+// The visible half of a great circle of a sphere (normal n), ending on the sphere's limb: meridians and equators.
+export function greatCircle(c, r, n, P, steps = 28) {
+  const nn = G.unit3(n);
+  const u = G.unit3(G.cross3(nn, Math.abs(nn[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]));
+  const v = G.cross3(nn, u);
+  const V = G.viewOf(P);
+  const pts = [];
+  for (let i = 0; i <= steps * 2; i++) {
+    const t = (i / (steps * 2)) * Math.PI * 2;
+    const p = [c[0] + r * (Math.cos(t) * u[0] + Math.sin(t) * v[0]), c[1] + r * (Math.cos(t) * u[1] + Math.sin(t) * v[1]), c[2] + r * (Math.cos(t) * u[2] + Math.sin(t) * v[2])];
+    pts.push({ p, vis: G.dot3(G.sub3(p, c), V) >= -1e-6 });
+  }
+  // longest visible run (circular), screen points
+  const flags = pts.slice(0, -1).map((q) => q.vis);
+  let best = [], run = [];
+  const n2 = flags.length;
+  const start = flags.findIndex((f, i) => f && !flags[(i + n2 - 1) % n2]);
+  if (start < 0) return flags.every(Boolean) ? k.pathOf(pts.slice(0, -1).map((q) => k.iso(q.p, P)), true) : "";
+  for (let j = 0; j < n2; j++) {
+    const q = pts[(start + j) % n2];
+    if (q.vis) run.push(k.iso(q.p, P));
+    else { if (run.length > best.length) best = run; run = []; }
+  }
+  if (run.length > best.length) best = run;
+  return k.pathOf(best);
+}
+
+// Matrix that lays a plane's local (x, y) coordinates on screen: x along world +x, y along world +y at height z.
+export function planeMatrix(P, at, z) {
+  const o = k.iso([at[0], at[1], z], P), a = k.iso([at[0] + 1, at[1], z], P), b = k.iso([at[0], at[1] + 1, z], P);
+  const f = (n) => Math.round(n * 1000) / 1000;
+  return `matrix(${f(a[0] - o[0])} ${f(a[1] - o[1])} ${f(b[0] - o[0])} ${f(b[1] - o[1])} ${Math.round(o[0] * 100) / 100} ${Math.round(o[1] * 100) / 100})`;
+}

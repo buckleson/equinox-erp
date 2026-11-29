@@ -47,6 +47,7 @@ export const EXTRA_CSS = [
   ".fig-part[data-lit] .iso-fill{fill:var(--anatomy-face)}.fig-part[data-lit] .iso-top{fill:var(--anatomy-lit-top)}.fig-part[data-lit] .iso-shade{fill:var(--anatomy-lit-shade)}.fig-part[data-lit] .iso-edge{stroke:var(--anatomy-lit)}",
   ".fig-part[data-lit] .iso-seal>.iso-top,.fig-part[data-lit] .iso-seal>.iso-shade{fill:var(--anatomy-seal)}",
   ".iso-needle{stroke-width:1.1}",
+  ".iso-pivot{fill:none;stroke:none}",
   ".iso-star{fill:var(--anatomy-seal);stroke:var(--anatomy-seal);stroke-width:.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}",
   ".iso-star-in{fill:var(--anatomy-paper);stroke:var(--anatomy-hi);stroke-width:.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}",
   ".fig-part[data-lit] .iso-star{stroke:var(--anatomy-lit);stroke-width:1.1}",

@@ -16,7 +16,7 @@
     isolation: isolate;
     display: block;
     min-width: 0;
-    padding: 2px;
+    padding: var(--space-3xs);
     border-radius: var(--radius-lg);
     background-color: var(--color-rule);
     color: var(--color-ink);
@@ -137,7 +137,7 @@
   .services__steps li, .services__node { z-index: 1; }
 
   .services__stat { gap: var(--space-3xs); }
-  .services__stat .stat__value { font-size: var(--text-numeral); line-height: var(--lh-display); letter-spacing: var(--track-display); color: var(--color-ink); }
+  .services__stat .stat__value { font-variant-numeric: tabular-nums; font-size: var(--text-numeral); line-height: var(--lh-display); letter-spacing: var(--track-display); color: var(--color-ink); }
   .services__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   .services__chips .chip { background-color: var(--color-steel-soft); }
 
