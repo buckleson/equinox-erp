@@ -79,7 +79,7 @@ export function buildMandate(P) {
   S.add({ svg: `<g transform="${planeMatrix(P, [0, 0], TZ + 3.3)}"><g data-needle data-angles="${needleAngles.join(" ")}" transform="rotate(${needleAngles[6]})"><circle class="iso-pivot" r="31"/><path class="iso-line iso-needle" data-tone="lit" data-free="" d="M0 4L0 -31"/></g></g>${k.dotsSvg([k.iso([0, 0, TZ + 3.3], P)], { size: 1.3, tone: "hi" })}`,
     shapes: [A.ball([0, 0, TZ + 3.6], 0.6, { name: "table.hub" })], at: [0, 0, TZ + 3.5], after: top, name: "table.needle", step: 0 });
   // six ports on the table plinth (the other end of every conduit)
-  for (const s of ST) port(S, P, s.tab, "tab" + s.n, { step: 0 });
+  for (const s of ST) port(S, P, s.tab, "tab" + s.n, { step: 0, owner: `conduit${s.n}` });
 
   // ===================================================================================================== stations
   S1(S, P, ST[0]);
@@ -97,15 +97,14 @@ export function buildMandate(P) {
 function port(S, P, at, name, o) {
   const dir = AX[at[2]];
   const F = G.frameOf([at[0], at[1], PZ], dir, [0, 0, 1], G.cross3(dir, [0, 0, 1]));
-  S.turned(F, [[0, 0], [0, 3], [3, 3], [3, 0]], { tone: "lo", nameBase: name, ...o, owner: undefined });
+  S.turned(F, [[0, 0], [0, 3], [3, 3], [3, 0]], { tone: "lo", nameBase: name, steps: 20, ...o });
 }
 
 function conduit(S, P, s) {
   const dir = AX[s.port[2]];
   const p0 = [s.port[0] + dir[0] * 3, s.port[1] + dir[1] * 3, PZ];            // the port's end face
-  const edir = AX[s.tab[2]];
-  const p1 = [s.end[0] + edir[0] * 3, s.end[1] + edir[1] * 3, PZ];
-  port(S, P, [s.port[0], s.port[1], s.port[2]], `port${s.n}`, { step: s.n, enter: "drop", m: screenOf(P, [0, 0, 40]) });
+  const p1 = [s.end[0], s.end[1], PZ];                                         // the table port's end face
+  port(S, P, [s.port[0], s.port[1], s.port[2]], `port${s.n}`, { step: s.n, enter: "drop", m: screenOf(P, [0, 0, 40]), owner: `conduit${s.n}` });
   const pts = [p0, ...s.via.map(([x, y]) => [x, y, PZ]), p1];
   // the run leaves the port straight, turns once (filleted), and meets the table port straight
   const route = G.fillet(pts, 7, 6, { P, tube: PIPE });
@@ -151,7 +150,7 @@ function S2(S, P, s) {
     lines: polys(P, [[[sx + 3, sy + 2, sz + 2], [sx + 3, sy + 34, sz + 2], [sx + 3, sy + 34, sz + 20], [sx + 3, sy + 2, sz + 20]]], "iso-glass") + polys(P, bars, "iso-lamp") });
   // antenna mast with a dish (a shallow turned bowl), a speaker cabinet with a driver ring
   S.cyl(cx + 18, cy - 14, 1.4, z0, 36, { tone: "mid", steps: 10, name: "s2.mast", ...a });
-  S.turned(G.frameOf([cx + 18, cy - 14, z0 + 36], [0, 0, 1], [1, 0, 0], [0, 1, 0]), [[0, 0], [0.6, 5], [2.2, 8.4], [3.4, 8.8], [3.4, 6.8], [1.6, 6.4], [0, 0]].slice(0, 4).concat([[3.4, 0]]), { tone: "hi", nameBase: "s2.dish", ...a, smooth: false });
+  S.turned(G.frameOf([cx + 18, cy - 14, z0 + 36], [0, 0, 1], [1, 0, 0], [0, 1, 0]), [[0, 0.4], [0.7, 4.6], [2.2, 7.6], [3.8, 8.8]], { tone: "hi", nameBase: "s2.dish", ...a });
   S.box(cx + 8, cy + 6, 14, 12, z0, 20, { tone: "mid", r: 0.4, name: "s2.speaker", ...a,
     lines: k.lineSvg(k.sideRing([cx + 22, cy + 12, z0 + 8], 4.6, "x", P, 20), { tone: "lo" }) + k.lineSvg(k.sideRing([cx + 22, cy + 12, z0 + 8], 1.6, "x", P, 12), { tone: "lo" }) + k.lineSvg(k.sideRing([cx + 22, cy + 12, z0 + 16], 1.4, "x", P, 12), { tone: "lo" }) });
 }
@@ -161,7 +160,7 @@ function S3(S, P, s) {
   const [cx, cy] = s.c, a = A_(S, 3), z0 = DAIS;
   base(S, s.c, s.w, s.d, 3);
   const tab = S.slab({ x: cx - 16, y: cy - 16, w: 32, d: 32, r: 1.5 }, z0, 8, { tone: "hi", steps: 2, bevel: 0.6, name: "s3.table", litAt: 3, ...a });
-  [[11, 11, 14], [8, 8, 22], [5, 5, 30]].forEach(([w, d, h], i) => S.box(cx - w / 2 + (i ? 0 : 0), cy - d / 2, w, d, z0 + 8 + (i ? [0, 14, 22][i] - 14 + 0 : 0) - (i ? 0 : 0), i ? 8 : 14, { tone: "hi", r: 0, name: `s3.tower${i}`, ...a }));
+  [[11, 12, 8], [8, 10, 20], [5, 8, 30]].forEach(([w, h, z], i) => S.box(cx - w / 2, cy - w / 2, w, w, z0 + z, h, { tone: "hi", r: 0, name: `s3.tower${i}`, ...a }));
   for (const [dx, dy] of [[-24, -22], [-24, 22], [22, -22], [24, 22]]) S.cyl(cx + dx * 0.9, cy + dy * 0.85, 3.2, z0, 5, { tone: "lo", steps: 12, name: "s3.chair", ...a });
   S.box(cx + 18, cy - 4, 9, 8, z0, 15, { tone: "mid", r: 0.4, name: "s3.lectern", ...a });
   S.slab({ x: cx + 16.5, y: cy - 5.5, w: 12, d: 11, r: 0.4 }, z0 + 15, 2, { tone: "hi", steps: 1, name: "s3.lectern.top", ...a });
@@ -179,13 +178,13 @@ function S4(S, P, s) {
     S.turned(F, [[0, 0], [0, 2], [2.4, 2], [2.4, 0]], { tone: "lo", nameBase: "s4.port", ...a });
   }));
   // two cables from ports to connectors on the plate's +x edge (tube.mjs)
-  const CX = 186;
+  const CX = 174;
   [[cy - 5, pz[0]], [cy + 5, pz[1]]].forEach(([y, z], i) => {
     S.slab({ x: CX, y: y - 3, w: 6, d: 6, r: 0.4 }, 0, z + 3, { tone: "mid", steps: 1, ground: true, name: `s4.conn${i}`, ...A_(S, 4) });
-    S.route(`s4.cable${i}`, [[cx + 15.4, y, z], [CX, y, z]], 0.7, { maxLength: 40, tone: "mid", step: 4, enter: "fade", limp: true, owner: `s4.cable${i}` });
+    S.route(`s4.cable${i}`, [[cx + 15, y, z], [CX, y, z]], 0.7, { maxLength: 40, tone: "mid", step: 4, enter: "fade", limp: true, owner: `s4.cable${i}` });
   });
   // globe on a stand: base, post, ball with meridian and equator ribs
-  const gx = cx - 22, gy = cy + 17, gz = z0 + 6 + 8;
+  const gx = cx - 22, gy = cy + 17, gz = z0 + 10 + 7.8;
   S.cyl(gx, gy, 5, z0, 2, { tone: "lo", steps: 14, name: "s4.globe.base", ...a });
   S.cyl(gx, gy, 1.2, z0 + 2, 8, { tone: "mid", steps: 10, name: "s4.globe.post", ...a });
   const ribs = [[0, 0, 1], [1, 0, 0], [0.7, 0.7, 0]].map((n) => k.lineSvg(greatCircle([gx, gy, gz], 8.2, n, P), { tone: "lo" })).join("");
@@ -198,13 +197,12 @@ function S5(S, P, s) {
   base(S, s.c, s.w, s.d, 5);
   const X = cx + 16;                                                   // safe's +x face
   S.slab({ x: cx - 16, y: cy - 24, w: 32, d: 24, r: 0.8 }, z0, 34, { tone: "hi", steps: 1, bevel: 0.6, name: "s5.safe", litAt: 5, ...a,
-    lines: k.lineSvg(k.planOutline({ x: cx - 16, y: cy - 24, w: 32, d: 24, r: 0 }, z0 + 17, P, 1), { tone: "faint" }).slice(0, 0)
-      + poly(P, [[X, cy - 21, z0 + 4], [X, cy - 3, z0 + 4], [X, cy - 3, z0 + 30], [X, cy - 21, z0 + 30]], "iso-glass") });
+    lines: poly(P, [[X, cy - 21, z0 + 4], [X, cy - 3, z0 + 4], [X, cy - 3, z0 + 30], [X, cy - 21, z0 + 30]], "iso-glass") });
   const F = G.frameOf([X, cy - 12, z0 + 17], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
-  S.turned(F, [[0, 0], [0, 5], [2.4, 5], [2.4, 0]], { tone: "mid", nameBase: "s5.dial", steps: 28, ...a,
-    lines: G.spokesOf(F, 2.4, 3.6, 4.8, 12, P, {}) ? k.lineSvg(String(G.spokesOf(F, 2.4, 3.6, 4.8, 12, P, {})), { tone: "lo" }) : "" });
+  const sp = G.spokesOf(F, 2.4, 3.6, 4.8, 12, P, {});
+  S.turned(F, [[0, 0], [0, 5], [2.4, 5], [2.4, 0]], { tone: "mid", nameBase: "s5.dial", steps: 28, ...a, lines: k.lineSvg(Array.isArray(sp) ? sp.join("") : String(sp), { tone: "lo" }) });
   S.slab({ x: X, y: cy - 11, w: 3, d: 7, r: 0.4 }, z0 + 8, 1.6, { tone: "mid", steps: 1, name: "s5.handle", ...a });
-  [z0 + 8, z0 + 26].forEach((z, i) => S.cyl(X + 0.2, cy - 22.6, 1, z, 5, { tone: "lo", steps: 8, name: "s5.hinge", ...a }));
+  [z0 + 8, z0 + 26].forEach((z, i) => S.cyl(X + 1.05, cy - 22.6, 1, z, 5, { tone: "lo", steps: 8, name: "s5.hinge", ...a }));
   // document tray rack: a case with three drawers, each with a pull and a card holder
   const RX = cx - 12, RY = cy + 4;
   S.slab({ x: RX, y: RY, w: 20, d: 22, r: 0.8 }, z0, 24, { tone: "mid", steps: 1, bevel: 0.5, name: "s5.rack", ...a });
