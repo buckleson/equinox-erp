@@ -55,13 +55,13 @@ function entrance(root, motion, finish) {
     tl.from(split.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 0)
       .from(floors, { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.06 }, 0.1)
       .from([lead, ...actions.children], { y: 12, autoAlpha: 0, duration: 0.52, stagger: 0.06 }, 0.35)
-      .from(panel, { y: 12, autoAlpha: 0, duration: 0.5 }, 0.75)
-      .from(crown, { scale: 0.9, autoAlpha: 0, duration: 0.4, ease: 'expo.out' }, 0.8);
-    if (stat) tl.call(() => motion.countUp(stat, { duration: 1 }), null, 0.75);
+      .from(panel, { y: 12, autoAlpha: 0, duration: 0.5 }, 0.7)
+      .from(crown, { scale: 0.9, autoAlpha: 0, duration: 0.4, ease: 'expo.out' }, 0.75);
+    if (stat) tl.call(() => motion.countUp(stat, { duration: 1 }), null, 0.7);
   };
 
   // Fonts are preloaded; wait briefly so the line split uses final metrics, never longer.
-  const wait = document.fonts ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 120))]) : Promise.resolve();
+  const wait = document.fonts && document.fonts.status !== 'loaded' ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 120))]) : Promise.resolve();
   wait.then(run);
 
   return () => {
