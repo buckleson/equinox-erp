@@ -1,3 +1,85 @@
-/* about section styles. Keep every rule inside this layer. */
+/* about: founder, quote, associations */
 @layer sections {
+  .about__grid {
+    display: grid;
+    gap: var(--space-xl);
+  }
+  .about__grid > * { min-width: 0; }
+
+  .about__portrait {
+    position: relative;
+    overflow: hidden;
+    max-height: 20rem;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-xl);
+    background-color: var(--color-navy);
+    color: var(--color-marigold);
+  }
+  .about__plate {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+  }
+  .about__mark { width: 4rem; height: 4rem; }
+  .about__mono {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-display-s);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-display);
+  }
+  .about__portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .about__portrait.has-photo .about__plate { display: none; }
+
+  .about__body { display: grid; gap: var(--space-lg); align-content: start; }
+  .about__quote { display: grid; gap: var(--space-md); }
+  .about__quote p {
+    max-width: 28ch;
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-title);
+    line-height: var(--lh-tight);
+    text-indent: -0.45em;
+  }
+  .about__quote p::before { content: "\201C"; color: var(--color-peacock); }
+  .about__quote p::after { content: "\201D"; color: var(--color-peacock); }
+  .about__quote cite {
+    font-style: normal;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    color: var(--color-muted);
+  }
+  .about__career { display: grid; gap: var(--space-sm); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
+  .about__career h3 { font-size: var(--text-md); }
+  .about__assoc {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-xs) var(--space-md);
+    color: var(--color-ink-2);
+  }
+
+  @media (min-width: 48rem) {
+    .about__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap); }
+    .about__portrait { grid-column: 1 / 3; aspect-ratio: 4 / 5; max-height: none; align-self: start; }
+    .about__body { grid-column: 3 / -1; }
+    .about__mark { width: 3rem; height: 3rem; }
+    .about__mono { font-size: var(--text-section); }
+    .about__assoc { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64rem) {
+    .about__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .about__portrait { grid-column: 1 / 6; max-width: 36rem; }
+    .about__body { grid-column: 7 / -1; gap: var(--space-xl); }
+    .about__mark { width: 6rem; height: 6rem; }
+    .about__mono { font-size: var(--text-display); }
+    .about__quote p { font-size: var(--text-title); max-width: 30ch; }
+    .about__assoc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 80rem) {
+    .about__assoc { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
 }
