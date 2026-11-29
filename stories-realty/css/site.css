@@ -1720,7 +1720,7 @@
     padding: var(--space-md) var(--space-lg);
     border-radius: var(--radius-lg);
   }
-  .hero__stat .figure { font-size: var(--text-figure-s); }
+  .hero__stat .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
   .hero__stat-label {
     max-width: 20ch;
     font-size: var(--text-sm);
@@ -1984,7 +1984,7 @@
   }
   .about__figure:nth-child(2n + 1)::before { display: none; }
   .about__figure:nth-child(2n + 1) { padding-left: 0; }
-  .about__figure .figure { font-size: var(--text-figure-s); }
+  .about__figure .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
   .about__figure-label {
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
@@ -2016,7 +2016,7 @@
     .about__figure:nth-child(2n + 1) { padding-left: var(--space-md); }
     .about__figure:nth-child(4n + 1)::before { display: none; }
     .about__figure:nth-child(4n + 1) { padding-left: 0; }
-    .about__figure .figure { font-size: var(--text-figure-s); }
+    .about__figure .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
     .about__diff-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
   }
 
@@ -2063,7 +2063,7 @@
 
   /* Phones: the stack's cards are opaque, with room to scale back under the next one. */
   @media (max-width: 47.99rem) {
-    .about__figure .figure { font-size: var(--text-figure-s); }
+    .about__figure .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -3268,98 +3268,69 @@
     .nri__side { grid-column: 7 / 13; padding-inline-start: var(--space-lg); }
   }
 
-  /* Corridor diagram: a schematic, not a map. */
-  .corridor {
-    width: 100%;
-    height: auto;
-    overflow: visible;
-    padding: var(--space-md);
-    border-radius: var(--radius-lg);
-    background-color: var(--color-surface);
-    box-shadow: var(--shadow-1);
+  /* Corridor diagram: a schematic in a bezel, over a mesh; the labels are HTML glass plates positioned in % so they stay 14 px+ */
+  .nri__diagram { --bezel-pad: var(--space-xs); }
+  .nri__diagram .bezel__inner { padding: var(--space-xs); }
+  .corridor__wrap {
+    position: relative;
+    aspect-ratio: 600 / 420;
+    overflow: hidden;
+    border-radius: calc(var(--radius-xl) - var(--radius-bezel) - var(--space-xs));
   }
-  .corridor__arc {
-    fill: none;
-    stroke: var(--color-peacock);
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-  }
-  .corridor__arc--desk { stroke: var(--color-marigold); stroke-width: 2.5; }
+  .corridor { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .corridor__arc { fill: none; stroke: var(--color-steel); stroke-width: 2.5; stroke-linecap: round; opacity: 0.75; }
+  .corridor__arc--desk { stroke: var(--color-champagne-deep); stroke-width: 3.5; opacity: 1; }
   .corridor__hub { fill: var(--color-ink); }
-  .corridor__pulse { fill: var(--color-peacock-soft); }
-  .corridor__dot { fill: var(--color-peacock); }
-  .corridor__ring { fill: var(--color-marigold-soft); stroke: var(--color-marigold-deep); stroke-width: 1.5; }
-  .corridor__node--desk .corridor__dot { fill: var(--color-marigold-deep); }
-  .corridor__label {
-    display: none;
-    fill: var(--color-ink);
-    font-family: var(--font-body);
-    font-size: 18px;
+  .corridor__pulse { fill: var(--color-steel-a35); }
+  .corridor__dot { fill: var(--color-steel); }
+  .corridor__ring { fill: var(--color-champagne-soft); stroke: var(--color-champagne); stroke-width: 3; }
+  .corridor__node { transform-box: fill-box; transform-origin: 50% 50%; }
+  .corridor__node--desk .corridor__dot { fill: var(--color-champagne-deep); }
+  .corridor__plates { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; pointer-events: none; }
+  .corridor__plate { position: absolute; left: var(--x); top: var(--y); }
+  .corridor__plate[data-pos="t"] { transform: translate(-50%, calc(-100% - 0.75rem)); }
+  .corridor__plate[data-pos="b"] { transform: translate(-50%, 0.75rem); }
+  .corridor__plate[data-pos="l"] { transform: translate(calc(-100% - 0.875rem), -50%); }
+  .corridor__plate[data-pos="r"] { transform: translate(0.875rem, -50%); }
+  .corridor__tag {
+    display: block;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--radius-xs);
+    font-size: var(--text-sm);
     font-weight: var(--weight-strong);
+    line-height: 1.25;
+    white-space: nowrap;
+    color: var(--color-ink);
   }
-  .corridor__label--desk { fill: var(--color-marigold-deep); }
-  @media (min-width: 30rem) { .corridor__label { display: block; } }
+  .corridor__tag--desk { display: grid; padding: 0.3125rem 0.75rem; box-shadow: inset 0 0 0 1px var(--color-champagne), inset 0 1px 0 var(--color-white-a85); }
+  .corridor__tag--desk span { font-size: var(--text-xs); font-weight: var(--weight-body); color: var(--color-champagne-deep); }
+  .corridor__plate--hub .corridor__tag { background-color: var(--color-ink); color: var(--color-on-navy); }
 
   /* Method bar: three months to prepare, one to execute. */
   .nri__method { display: grid; gap: var(--space-xs); }
-  .method__bar {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-3xs);
-    height: 1rem;
-    transform-origin: left center;
-  }
-  .method__seg { background-color: var(--color-peacock-soft); }
+  .method__bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2xs); height: 1rem; }
+  .method__seg { background-color: var(--color-steel-soft); transform-origin: left center; }
   .method__seg:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
-  .method__seg--go { background-color: var(--color-peacock); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
-  .method__labels {
-    display: grid;
-    grid-template-columns: 3fr 1fr;
-    gap: var(--space-3xs);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-strong);
-    line-height: var(--lh-tight);
-  }
-  .method__prep { color: var(--color-peacock-strong); }
-  .method__go { color: var(--color-ink); padding-left: var(--space-xs); }
+  .method__seg:nth-child(2) { background-color: var(--color-steel-a35); }
+  .method__seg:nth-child(3) { background-color: var(--color-steel-a45); }
+  .method__seg--go { background-color: var(--color-champagne); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+  .method__labels { display: grid; grid-template-columns: 3fr 1fr; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); }
+  .method__prep { color: var(--color-steel-strong); }
+  .method__go { color: var(--color-champagne-deep); padding-left: var(--space-xs); }
 
-  /* Tabs */
+  /* Tabs: chip pills on one rail; the shared indicator (P11) is the filled pill */
   .tabs { display: grid; gap: var(--space-lg); }
   .tabs__list {
-    position: relative;
-    display: flex;
-    gap: var(--space-lg);
-    border-bottom: 1px solid var(--color-rule);
+    display: inline-flex;
+    justify-self: start;
+    gap: var(--space-2xs);
+    padding: var(--space-2xs);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-2);
   }
   html:not(.js) .tabs__list { display: none; }
-  .tabs__tab {
-    min-height: var(--tap);
-    min-width: var(--tap-min);
-    padding: 0 var(--space-xs);
-    border: 0;
-    background: none;
-    color: var(--color-muted);
-    font-size: var(--text-md);
-    font-weight: var(--weight-strong);
-    white-space: nowrap;
-    transition: color var(--dur-short) var(--ease-out);
-  }
-  .tabs__tab[aria-selected="true"] { color: var(--color-ink); }
-  @media (hover: hover) { .tabs__tab:hover { color: var(--color-ink); } }
-  .tabs__indicator {
-    position: absolute;
-    left: 0;
-    bottom: -1px;
-    width: 1px;
-    height: 0.1875rem;
-    border-radius: var(--radius-pill);
-    background-color: var(--color-peacock);
-    transform: translateX(var(--tx, 0px)) scaleX(var(--sx, 0));
-    transform-origin: left center;
-    pointer-events: none;
-  }
-  .tabs[data-ready] .tabs__indicator { transition: transform var(--dur-short) var(--ease-out); }
+  .tabs__tab { min-height: var(--tap); min-width: 7rem; justify-content: center; font-size: var(--text-md); border-color: transparent; }
   .tabs__label { display: none; margin-bottom: var(--space-xs); font-weight: var(--weight-strong); color: var(--color-muted); }
   html:not(.js) .tabs__label { display: block; }
   html:not(.js) .tabs__panel + .tabs__panel { margin-top: var(--space-lg); }
@@ -3368,18 +3339,14 @@
   .tabs[data-switched] .tabs__panel:not([hidden]) { animation: nri-panel var(--dur-short) var(--ease-out); }
   @keyframes nri-panel { from { opacity: 0; } to { opacity: 1; } }
 
-  /* Offices */
-  .nri__offices { display: grid; gap: var(--gap); }
-  .office { display: grid; gap: var(--space-xs); align-content: start; }
-  .office__city { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
-  .office__city .icon { color: var(--color-peacock); }
+  /* Offices: two bezel cards (a rail on phones) */
+  .nri__offices .rail__track { align-items: stretch; }
+  .office { display: grid; gap: var(--space-sm); align-content: start; min-height: 11rem; }
+  .office__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+  .office__city { font-size: var(--text-title); }
   .office address { color: var(--color-ink-2); }
-  @media (min-width: 48rem) and (max-width: 63.99rem) {
-    .nri__offices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
 
   @media (prefers-reduced-motion: reduce) {
-    .tabs[data-ready] .tabs__indicator { transition: none; }
     .tabs[data-switched] .tabs__panel:not([hidden]) { animation: none; }
   }
 }
@@ -3687,7 +3654,7 @@
   @media (min-width: 64rem) { .why__statement { max-width: 28ch; } }
   .why__lead { margin-top: var(--space-xl); }
 
-  .why__grid { display: grid; gap: var(--space-lg); margin-top: var(--head-gap); }
+  .why__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); margin-top: var(--head-gap); }
 
   /* Phone cards (the rail track and its bar come from components.css) */
   .why__benefit {

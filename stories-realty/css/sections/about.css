@@ -137,7 +137,7 @@
   }
   .about__figure:nth-child(2n + 1)::before { display: none; }
   .about__figure:nth-child(2n + 1) { padding-left: 0; }
-  .about__figure .figure { font-size: var(--text-figure-s); }
+  .about__figure .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
   .about__figure-label {
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
@@ -169,7 +169,7 @@
     .about__figure:nth-child(2n + 1) { padding-left: var(--space-md); }
     .about__figure:nth-child(4n + 1)::before { display: none; }
     .about__figure:nth-child(4n + 1) { padding-left: 0; }
-    .about__figure .figure { font-size: var(--text-figure-s); }
+    .about__figure .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
     .about__diff-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
   }
 
@@ -216,7 +216,7 @@
 
   /* Phones: the stack's cards are opaque, with room to scale back under the next one. */
   @media (max-width: 47.99rem) {
-    .about__figure .figure { font-size: var(--text-figure-s); }
+    .about__figure .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
   }
 
   @media (prefers-reduced-motion: reduce) {

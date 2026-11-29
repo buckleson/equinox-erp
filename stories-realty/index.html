@@ -1216,46 +1216,37 @@
 
     <div class="nri__split">
       <div class="nri__visual">
-        <svg class="corridor" role="img" aria-label="NRI corridors from Bengaluru to the USA, UAE, UK, Canada, Malaysia, Singapore and Australia, with desks in Dubai and Kuala Lumpur" viewBox="0 0 560 360" focusable="false">
-        <path class="corridor__arc" pathLength="1" d="M96 260 Q262 144 512 120"/>
-        <path class="corridor__arc" pathLength="1" d="M96 260 Q238 115 452 48"/>
-        <path class="corridor__arc" pathLength="1" d="M96 260 Q200 126 356 76"/>
-        <path class="corridor__arc corridor__arc--desk" pathLength="1" d="M96 260 Q178 174 300 196"/>
-        <path class="corridor__arc corridor__arc--desk" pathLength="1" d="M96 260 Q194 211 340 288"/>
-        <path class="corridor__arc" pathLength="1" d="M96 260 Q227 223 424 318"/>
-        <path class="corridor__arc" pathLength="1" d="M96 260 Q264 216 516 300"/>
-        <g class="corridor__hubgroup"><circle class="corridor__pulse" cx="96" cy="260" r="14"/><circle class="corridor__hub" cx="96" cy="260" r="8"/><text class="corridor__label corridor__label--hub" x="96" y="296" text-anchor="middle">Bengaluru</text></g>
-        <g class="corridor__node" data-country="USA">
-          <circle class="corridor__dot" cx="512" cy="120" r="5"/>
-          <text class="corridor__label" x="512" y="102" text-anchor="middle">USA</text>
-        </g>
-        <g class="corridor__node" data-country="Canada">
-          <circle class="corridor__dot" cx="452" cy="48" r="5"/>
-          <text class="corridor__label" x="452" y="32" text-anchor="middle">Canada</text>
-        </g>
-        <g class="corridor__node" data-country="UK">
-          <circle class="corridor__dot" cx="356" cy="76" r="5"/>
-          <text class="corridor__label" x="356" y="60" text-anchor="middle">UK</text>
-        </g>
-        <g class="corridor__node corridor__node--desk" data-country="UAE">
-          <circle class="corridor__ring" cx="300" cy="196" r="13"/><circle class="corridor__dot" cx="300" cy="196" r="5"/>
-          <text class="corridor__label" x="320" y="194" text-anchor="start">UAE</text>
-          <text class="corridor__label corridor__label--desk" x="320" y="174" text-anchor="start">Dubai desk</text>
-        </g>
-        <g class="corridor__node corridor__node--desk" data-country="Malaysia">
-          <circle class="corridor__ring" cx="340" cy="288" r="13"/><circle class="corridor__dot" cx="340" cy="288" r="5"/>
-          <text class="corridor__label" x="358" y="322" text-anchor="end">Malaysia</text>
-          <text class="corridor__label corridor__label--desk" x="358" y="342" text-anchor="end">Kuala Lumpur desk</text>
-        </g>
-        <g class="corridor__node" data-country="Singapore">
-          <circle class="corridor__dot" cx="424" cy="318" r="5"/>
-          <text class="corridor__label" x="424" y="350" text-anchor="middle">Singapore</text>
-        </g>
-        <g class="corridor__node" data-country="Australia">
-          <circle class="corridor__dot" cx="516" cy="300" r="5"/>
-          <text class="corridor__label" x="516" y="280" text-anchor="middle">Australia</text>
-        </g>
+        <div class="nri__diagram bezel"><div class="bezel__inner">
+        <div class="corridor__wrap" data-mesh="desk">
+        <svg class="corridor" role="img" aria-label="NRI corridors from Bengaluru to the USA, UAE, UK, Canada, Malaysia, Singapore and Australia, with desks in Dubai and Kuala Lumpur" viewBox="-10 -30 600 420" focusable="false">
+          <path class="corridor__arc" d="M96 260 Q262 144 512 120"/>
+          <path class="corridor__arc" d="M96 260 Q238 115 452 48"/>
+          <path class="corridor__arc" d="M96 260 Q200 126 356 76"/>
+          <path class="corridor__arc corridor__arc--desk" d="M96 260 Q178 174 300 196"/>
+          <path class="corridor__arc corridor__arc--desk" d="M96 260 Q194 211 340 288"/>
+          <path class="corridor__arc" d="M96 260 Q227 223 424 318"/>
+          <path class="corridor__arc" d="M96 260 Q264 216 516 300"/>
+          <g class="corridor__hubgroup"><circle class="corridor__pulse" cx="96" cy="260" r="14"/><circle class="corridor__hub" cx="96" cy="260" r="8"/></g>
+          <g class="corridor__node" data-country="USA"><circle class="corridor__dot" cx="512" cy="120" r="5"/></g>
+          <g class="corridor__node" data-country="Canada"><circle class="corridor__dot" cx="452" cy="48" r="5"/></g>
+          <g class="corridor__node" data-country="UK"><circle class="corridor__dot" cx="356" cy="76" r="5"/></g>
+          <g class="corridor__node corridor__node--desk" data-country="UAE"><circle class="corridor__ring" cx="300" cy="196" r="13"/><circle class="corridor__dot" cx="300" cy="196" r="5"/></g>
+          <g class="corridor__node corridor__node--desk" data-country="Malaysia"><circle class="corridor__ring" cx="340" cy="288" r="13"/><circle class="corridor__dot" cx="340" cy="288" r="5"/></g>
+          <g class="corridor__node" data-country="Singapore"><circle class="corridor__dot" cx="424" cy="318" r="5"/></g>
+          <g class="corridor__node" data-country="Australia"><circle class="corridor__dot" cx="516" cy="300" r="5"/></g>
         </svg>
+        <ul class="corridor__plates" aria-hidden="true">
+          <li class="corridor__plate corridor__plate--hub" data-pos="t" style="--x: 17.67%; --y: 69.05%"><span class="corridor__tag">Bengaluru</span></li>
+          <li class="corridor__plate" data-pos="t" data-for="USA" style="--x: 87.00%; --y: 35.71%"><span class="corridor__tag glass-plate">USA</span></li>
+          <li class="corridor__plate" data-pos="t" data-for="Canada" style="--x: 77.00%; --y: 18.57%"><span class="corridor__tag glass-plate">Canada</span></li>
+          <li class="corridor__plate" data-pos="l" data-for="UK" style="--x: 61.00%; --y: 25.24%"><span class="corridor__tag glass-plate">UK</span></li>
+          <li class="corridor__plate" data-pos="t" data-for="UAE" style="--x: 51.67%; --y: 53.81%"><span class="corridor__tag glass-plate corridor__tag--desk"><b>UAE</b><span>Dubai desk</span></span></li>
+          <li class="corridor__plate" data-pos="l" data-for="Malaysia" style="--x: 58.33%; --y: 75.71%"><span class="corridor__tag glass-plate corridor__tag--desk"><b>Malaysia</b><span>Kuala Lumpur desk</span></span></li>
+          <li class="corridor__plate" data-pos="b" data-for="Singapore" style="--x: 72.33%; --y: 82.86%"><span class="corridor__tag glass-plate">Singapore</span></li>
+          <li class="corridor__plate" data-pos="t" data-for="Australia" style="--x: 87.67%; --y: 78.57%"><span class="corridor__tag glass-plate">Australia</span></li>
+        </ul>
+        </div>
+        </div></div>
         <figure class="nri__method" aria-label="Three months to prepare, one month to execute">
           <div class="method__bar" aria-hidden="true"><span class="method__seg"></span><span class="method__seg"></span><span class="method__seg"></span><span class="method__seg method__seg--go"></span></div>
           <figcaption class="method__labels" aria-hidden="true"><span class="method__prep">Prepare, 3 months</span><span class="method__go">Execute, 1 month</span></figcaption>
@@ -1265,10 +1256,9 @@
       <div class="nri__side">
         <div class="tabs" data-testid="nri-tabs">
           <div class="tabs__list" role="tablist" aria-label="NRI coverage">
-            <button class="tabs__tab" type="button" role="tab" id="tab-india" aria-controls="panel-india" aria-selected="true">India</button>
-            <button class="tabs__tab" type="button" role="tab" id="tab-international" aria-controls="panel-international" aria-selected="false" tabindex="-1">International</button>
-            <span class="tabs__indicator" aria-hidden="true"></span>
-          </div>
+            <button class="tabs__tab chip" type="button" role="tab" id="tab-india" aria-controls="panel-india" aria-selected="true">India</button>
+            <button class="tabs__tab chip" type="button" role="tab" id="tab-international" aria-controls="panel-international" aria-selected="false" tabindex="-1">International</button>
+                      </div>
           <div class="tabs__panel" role="tabpanel" id="panel-india" aria-labelledby="tab-india">
             <p class="tabs__label">India</p>
             <ul class="tabs__chips">
@@ -1298,16 +1288,20 @@
           </div>
         </div>
 
-        <ul class="nri__offices">
-          <li class="office card" data-office="DXB">
-            <h3 class="office__city"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg>Dubai <span class="chip">DXB</span></h3>
-            <address>Lake City Tower, near DMCC Metro, Jumeirah Lakes Towers, Dubai, UAE</address>
-          </li>
-          <li class="office card" data-office="KL">
-            <h3 class="office__city"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg>Kuala Lumpur <span class="chip">KL</span></h3>
-            <address>Sentral Suites, Brickfields; 3 Towers, Ampang, Kuala Lumpur, Malaysia</address>
-          </li>
-        </ul>
+        <div class="nri__offices rail" data-rail>
+          <ul class="rail__track" style="--rail-cols: 2">
+            <li class="rail__item bezel" data-office="DXB"><div class="bezel__inner office">
+              <div class="office__head"><span class="icon-ring"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg></span><span class="chip">DXB</span></div>
+              <h3 class="office__city">Dubai</h3>
+              <address>Lake City Tower, near DMCC Metro, Jumeirah Lakes Towers, Dubai, UAE</address>
+            </div></li>
+            <li class="rail__item bezel" data-office="KL"><div class="bezel__inner office">
+              <div class="office__head"><span class="icon-ring"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg></span><span class="chip">KL</span></div>
+              <h3 class="office__city">Kuala Lumpur</h3>
+              <address>Sentral Suites, Brickfields; 3 Towers, Ampang, Kuala Lumpur, Malaysia</address>
+            </div></li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
