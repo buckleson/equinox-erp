@@ -104,6 +104,7 @@ function gateRenders() {
 // Far-away WebGL canvases stall the compositor, so layers more than half a viewport away leave the layer tree
 // and are redrawn once when they come back.
 let observer = null;
+let viewObserver = null;
 function watchVisibility(mounted) {
   if (!('IntersectionObserver' in window)) return;
   const byPanel = new Map(mounted.map((m) => [m.panel, m]));
@@ -111,12 +112,18 @@ function watchVisibility(mounted) {
     entries.forEach((e) => {
       const m = byPanel.get(e.target);
       if (!m) return;
-      m.glass.__liquidVisible = e.isIntersecting;
       m.layer.style.display = e.isIntersecting ? '' : 'none';
-      if (e.isIntersecting) m.glass.render?.();
     });
   }, { rootMargin: '50% 0px' });
-  mounted.forEach((m) => observer.observe(m.panel));
+  viewObserver = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const m = byPanel.get(e.target);
+      if (!m) return;
+      m.glass.__liquidVisible = e.isIntersecting;
+      if (e.isIntersecting) m.glass.render?.();
+    });
+  });
+  mounted.forEach((m) => { observer.observe(m.panel); viewObserver.observe(m.panel); });
 }
 
 function mount(panel) {
@@ -206,7 +213,9 @@ export default async function init({ env } = {}) {
 
 function teardown(mounted) {
   observer?.disconnect();
+  viewObserver?.disconnect();
   observer = null;
+  viewObserver = null;
   mounted.forEach(({ panel, glass, layer }) => {
     try { glass.gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (err) { /* nothing to release */ }
     panel.classList.remove('is-liquid');
