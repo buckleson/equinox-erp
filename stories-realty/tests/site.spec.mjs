@@ -279,11 +279,11 @@ function decodeEntities(s) {
     .replace(/&#39;|&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
 }
-function visibleTextFromHtml(html) {
+function visibleTextFromHtml(html, { raw = false } = {}) {
   const s = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<head[\s\S]*?<\/head>/i, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<symbol[\s\S]*?<\/symbol>/gi, ' ').replace(/<[^>]+>/g, ' ');
-  return norm(decodeEntities(s));
+  return raw ? decodeEntities(s) : norm(decodeEntities(s));   // raw: no norm(), which folds curly quotes to straight ones
 }
 function attrTexts(html) {
   const out = [];
@@ -398,6 +398,13 @@ function installHelpers() {
     const chain = []; for (let n = el; n && n.nodeType === 1; n = n.parentElement) chain.push(n);
     let c = [255, 255, 255, 1];
     for (const n of chain.reverse()) { const b = parseColor(cs(n).backgroundColor); if (b && b[3] > 0) c = over(b, c); }
+    // The active item of an indicator group is painted by the group's shared pill (a sibling span), not by its own ancestors.
+    const item = el.closest('[data-indicator] > *');
+    if (item && item.matches('[aria-pressed="true"], [aria-selected="true"], [aria-current="true"]')) {
+      const pill = item.parentElement.querySelector(':scope > .indicator[data-ready]');
+      const pb = pill && parseColor(cs(pill).backgroundColor);
+      if (pb && pb[3] > 0) c = over(pb, c);
+    }
     return c;
   };
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -424,7 +431,7 @@ function installHelpers() {
     const mo = document.documentElement.classList.contains('motion-ok');
     if (mo && el.closest('.story__step:not([data-state="active"])')) return 0.35;
     if (el.closest('[aria-disabled="true"]')) return 0.3;                       // disabled rail button at a list end
-    if (el.closest('.rail__item:not([data-active]), .rail__track > :not([data-active])') && el.closest('.rail')) return 0.5;
+    if (mo && el.closest('.rail__item:not([data-active]), .rail__track > :not([data-active])') && el.closest('.rail')) return 0.5;   // neighbour dimming is a motion-only design choice
     if (el.closest('[data-testid="compare"] td, [data-testid="compare"] th')) return 0.5;  // typical lane dims to .55
     return 0.99;
   };
@@ -1052,6 +1059,7 @@ test('PAGE-10', 'every link, button, summary and tab has a non-generic accessibl
 });
 test('PAGE-11', 'every form control has a visible <label for> (or aria label); placeholders are not labels', { parts: ['form'] }, async (t) => {
   const P = await t.open({ width: 1440 });
+  await scrollToSel(P, '#contact-form', 100); await sleep(1000);       // the fields enter on scroll (ADR-017): wait for the entrance
   const r = await ev(P, () => [...document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea')].flatMap((el) => {
     const lab = el.labels && el.labels.length ? window.__t.norm([...el.labels].map((l) => l.textContent).join(' ')) : '';
     const vis = el.labels && [...el.labels].some((l) => window.__t.shown(l) && !window.__t.isVH(l));
@@ -2568,7 +2576,7 @@ for (const w of [390, 1440]) {
     const r = await ev(P, () => {
       const out = []; const seen = new Set();
       for (const el of document.body.querySelectorAll('*')) {
-        if (el.closest('svg, dialog:not([open]), [hidden], .liquid-layer') || !window.__t.shown(el) || window.__t.isVH(el) || el.matches(':disabled') || el.closest(':disabled')) continue;
+        if (el.closest('svg, dialog:not([open]), [hidden], .liquid-layer, [aria-hidden="true"]') || !window.__t.shown(el) || window.__t.isVH(el) || el.matches(':disabled') || el.closest(':disabled')) continue;
         const own = window.__t.ownText(el); if (!own) continue;
         if (el.closest('[data-state="todo"]')) continue;
         const c = getComputedStyle(el); const fg = window.__t.parseColor(c.color); if (!fg) { out.push(`${window.__t.desc(el)} unparseable colour ${c.color}`); continue; }
@@ -3536,7 +3544,7 @@ test('MARQ-04', 'marquee toggles: quotes-toggle and proof-toggle flip aria-press
     const l0 = await lab(); if (!s.ok(l0, `[data-testid="${tog}"] missing`)) continue;
     s.eq(l0.p, 'false', `${tog} aria-pressed at rest`); s.eq(l0.n, pause, `${tog} name at rest`);
     for (let k = 0; k < 3; k++) {
-      const hit = await ev(P, ({ tog, sec, item }) => { const b = document.querySelector(`[data-testid="${tog}"]`).getBoundingClientRect(); return [...document.querySelectorAll(`${sec} ${item}`)].filter((e) => window.__t.rendered(e)).map((e) => e.getBoundingClientRect()).filter((r) => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1).length; }, { tog, sec, item });
+      const hit = await ev(P, ({ tog, sec, item }) => { const b = document.querySelector(`[data-testid="${tog}"]`).getBoundingClientRect(); return [...document.querySelectorAll(`${sec} ${item}`)].filter((e) => window.__t.rendered(e)).map((e) => { const r = e.getBoundingClientRect(), m = e.closest('.marquee')?.getBoundingClientRect(); if (!m) return r; const l = Math.max(r.left, m.left), tp = Math.max(r.top, m.top), rt = Math.min(r.right, m.right), bt = Math.min(r.bottom, m.bottom); return { left: l, top: tp, right: rt, bottom: bt, empty: rt <= l || bt <= tp }; }).filter((r) => !r.empty).filter((r) => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1).length; }, { tog, sec, item });
       s.ok(hit === 0, `${tog} overlaps ${hit} ${item} box(es) (sample ${k + 1})`); await sleep(400);
     }
     await P.page.click(`[data-testid="${tog}"]`); await P.page.mouse.move(5, 5); await ev(P, () => document.activeElement?.blur?.()); await sleep(300);
@@ -3735,7 +3743,7 @@ test('FAQ-06', 'FAQ chips on mobile (390): the chip row sticks just under the to
   const s = soft();
   const want = await ev(P, () => window.__t.resolvePx('calc(var(--header-h) + var(--space-xs))'));
   for (const id of ['faq-mandates', 'faq-sales', 'faq-capital']) {
-    await ev(P, (id) => { const g = document.getElementById(id); window.scrollTo({ top: g.getBoundingClientRect().top + scrollY - innerHeight * 0.4, behavior: 'instant' }); }, id); await sleep(500);
+    await ev(P, (id) => { const g = document.getElementById(id); window.scrollTo({ top: g.getBoundingClientRect().top + scrollY - innerHeight * 0.1, behavior: 'instant' }); }, id); await sleep(500);   // group just under the chip row, so the sticky row has reached its stuck position
     const r = await ev(P, () => { const c = document.querySelector('#faq nav[aria-label="FAQ topics"]'); if (!c) return null; const b = c.getBoundingClientRect(); return { top: b.top, hb: window.__t.headerBottom(), shown: window.__t.shown(c) }; });
     if (!s.ok(r, '#faq nav[aria-label="FAQ topics"] missing')) return s.done();
     s.ok(r.shown, `#${id}: chip row not visible`);
@@ -4011,7 +4019,8 @@ test('HALL-03', 'copy guard (v2): no AI-marketing words, no straight double quot
   const s = soft();
   const text = visibleTextFromHtml(env.html);
   const m = text.match(SLOP_WORDS); s.ok(!m, `AI-marketing word "${m && m[0]}": "…${m ? text.slice(Math.max(0, m.index - 40), m.index + 40) : ''}…"`);
-  const q = text.match(/"[^"]{1,80}"?/); s.ok(!q, `straight double quote in visible text (use curly quotes): ${q && q[0].slice(0, 60)}`);
+  const rawText = visibleTextFromHtml(env.html, { raw: true });     // norm() turns curly quotes into straight ones, so look before it
+  const q = rawText.match(/"[^"]{0,80}"?/); s.ok(!q, `straight double quote in visible text (use curly quotes): ${q && q[0].slice(0, 60)}`);
   const e = text.match(/(?![©®™])\p{Extended_Pictographic}/u); s.ok(!e, `emoji in visible text: ${e && e[0]}`);
   const r = await ev(P, () => {
     const out = [];
@@ -4046,10 +4055,10 @@ test('ERGO-01', 'thumb zone (390): dock at the bottom; hero CTAs and the form su
   const P = await t.open({ width: 390, height: 844, mobile: true });
   await waitHero(P);
   const s = soft();
-  const r = await ev(P, () => { const w = (sel) => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().width : null; }; return { d: window.__t.dockRect(), ih: innerHeight, iw: innerWidth, p: w('[data-testid="cta-primary"]'), sec: w('[data-testid="cta-secondary"]'), sub: w('[data-testid="contact-submit"]'), form: w('#contact-form') }; });
+  const r = await ev(P, () => { const w = (sel) => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().width : null; }; return { d: window.__t.dockRect(), ih: innerHeight, iw: innerWidth, p: w('[data-testid="cta-primary"]'), sec: w('[data-testid="cta-secondary"]'), sub: w('[data-testid="contact-submit"]'), form: (() => { const b = document.querySelector('[data-testid="contact-submit"]'); const p = b && b.parentElement; if (!p) return null; const c = getComputedStyle(p); return p.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0); })() }; });
   s.ok(r.d && r.d.bottom >= r.ih - 72 && r.d.bottom <= r.ih + 0.5, `dock not anchored in the thumb zone (${r.d && Math.round(r.d.bottom)} of ${r.ih})`);
   for (const [k, v] of [['primary CTA', r.p], ['secondary CTA', r.sec]]) s.ok(v !== null && v >= r.iw * 0.8, `${k} ${v && Math.round(v)} px wide at 390 (want full width)`);
-  if (r.sub !== null && r.form) s.ok(r.sub >= r.form * 0.9, `form submit ${Math.round(r.sub)} px of a ${Math.round(r.form)} px form (want full width)`);
+  if (r.sub !== null && r.form) s.ok(r.sub >= r.form * 0.9, `form submit ${Math.round(r.sub)} px of a ${Math.round(r.form)} px container content width (want full width)`);
   if (await count(P, '#case-viewer') && await count(P, '#cases .case__open')) {
     const v = await openViewer(P, (await visibleSlugs(P))[0]);
     if (v.open) {

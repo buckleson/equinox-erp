@@ -95,6 +95,15 @@ export default function init(root, { env, motion }) {
     motion.rise(qsa('.field, .contact__submit', form), { y: 12, stagger: 0.04, start: 'top 92%' });
     motion.rise(qsa('.contact__quick-btn', root), { y: 12, stagger: 0.05 });
   });
+  // A control that is still visibility: hidden from the entrance cannot take focus (FORM-11): finish the entrance first.
+  function settleEntrance() {
+    const targets = [...qsa('.field, .contact__submit', form), ...qsa('.contact__quick-btn', root)];
+    if (motion.gsap) {
+      motion.gsap.killTweensOf(targets);
+      motion.gsap.set(targets, { clearProps: 'opacity,visibility,transform' });
+    }
+    targets.forEach((el) => { el.style.visibility = ''; });
+  }
   footerEntrance(motion);
 
   function setError(name, invalid) {
@@ -214,9 +223,10 @@ export default function init(root, { env, motion }) {
       event.preventDefault();
       history.pushState(null, '', '#contact');
       root.scrollIntoView({ behavior: 'instant', block: 'start' });
+      settleEntrance();
       control('name').focus({ preventScroll: true });
       return;
     }
-    setTimeout(() => control('name').focus({ preventScroll: true }), env.reducedMotion ? 0 : 450);
+    setTimeout(() => { settleEntrance(); control('name').focus({ preventScroll: true }); }, env.reducedMotion ? 0 : 450);
   });
 }

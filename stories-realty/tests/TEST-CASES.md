@@ -52,7 +52,7 @@ ignored (liquid-glass and html2canvas debug output, ADR-007). Vendor `console.er
 so every caption trigger fires. `visibleScreens` = `scrollHeight / innerHeight`. `noLeftoverMotion`
 lists elements whose inline (GSAP) opacity, visibility or transform did not return to rest (CSS resting
 states such as centring transforms or the FAQ icon's rotation are not motion), excluding running loops (`.marquee__track`,
-`.marquee__row`, `[data-flow]`) and designed states (idle captions at .38, inactive rail cards (.6), `aria-disabled` rail buttons, the dimmed typical compare lane,
+`.marquee__row`, `[data-flow]`) and designed states (idle captions at .38, inactive rail cards (.6, only while `html.motion-ok`: reduced motion and no-GSAP never dim a rail), `aria-disabled` rail buttons, the dimmed typical compare lane,
 collapsed `.case__more`, stack cards, scrubbed parallax targets, the hiding top bar, indicators).
 `figProblems(fig)` compares every `[data-step]` part of a live inline figure with the authored
 (finished) SVG fetched from the server: opacity, position (screen CTM relative to the root `svg`)
@@ -98,7 +98,7 @@ from the marquee's animated element (Foundation animates `.marquee__row`, the tr
 | PAGE-08 | Section shells: `section <id>`, `data-ground` per V2-PLAN §2.1 (new values `grid`, `champagne`, `steel`, `navy-mesh`), `data-module` on **every** section (adds about, mandate, founder, catalysts, alliances, testimonials, team), `.container`, `data-reveal="heading"` on h2s except proof/why/hero | V2-PLAN §2.1, F0.6 | A missing `data-module` silently disables a section's JS. |
 | PAGE-09 | Rendered images have alt, width, height and load | PLAN §5 | |
 | PAGE-10 | Every link, button, summary, tab has a non-generic accessible name | ADR-012 | |
-| PAGE-11 | Form controls have visible labels | ADR-010 | |
+| PAGE-11 | Form controls have visible labels (checked after the form is scrolled in and its entrance has run) | ADR-010 | Fields enter on scroll (ADR-017); the check waits 1 s. |
 | PAGE-12 | `lang`, charset, viewport incl. `viewport-fit=cover`, zoom allowed | ADR-012 | |
 | PAGE-13 | Title, description, **`theme-color #f6f5f1`**, page-type, og/twitter, icons | ADR-018 | |
 | PAGE-14 | Skip link first, visible, follows `#main` | ADR-012 | |
@@ -210,7 +210,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | A11Y-02 | Keyboard reaches the sheet and returns | PLAN §4.0 | |
 | A11Y-03-390 / -1440 | Every focus stop shows a visible ring | ADR-012 | |
 | A11Y-04 | No focused control under the top bar or dock | WCAG 2.4.11 | |
-| A11Y-05-390 / -1440 | Text contrast AA from computed colours | ADR-018 | New palette, champagne and navy grounds. |
+| A11Y-05-390 / -1440 | Text contrast AA from computed colours; `aria-hidden` subtrees (ghost wordmarks, footer sign-off) are decoration and skipped; the active item of an indicator group is measured over the shared pill's fill | ADR-018 | New palette, champagne and navy grounds. Includes "Fig 1" on the navy model stage (phones). |
 | A11Y-06 | `svg.icon` aria-hidden; `svg.iso-svg[role="img"][aria-label]` for both figures; corridor `role="img"`; maquette `img` `alt=""`; no `svg.tower` | §6.5, §7.9 | |
 | A11Y-07..10 | Liquid guard off on touch / reduced motion / `?liquid=off` / reduced transparency | ADR-007 | |
 | A11Y-11 | The two `[data-liquid]` (hero floating card, contact card) are `.glass` with blur or an opaque fallback | §7.19 | |
@@ -308,7 +308,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | MARQ-01 | 1440: hovering `quotes-row-1` pauses both rows within ~100 ms; leaving resumes | |
 | MARQ-02 | Focusing the toggle (or a focusable inside a row) pauses; blur resumes (proof and testimonials) | WCAG 2.2.2 for keyboard users. |
 | MARQ-03 | 390 touch: touchstart on a row pauses both rows; still paused 2 s after touchend; running again by 3.5 s; a vertical swipe over a row scrolls the page | `touch-action` that blocks page scrolling. |
-| MARQ-04 | `quotes-toggle` ("Pause quotes" / "Play quotes") and `proof-toggle` ("Pause the list" / "Play the list") flip `aria-pressed` and pause/resume; neither overlaps a card or wordmark (3 samples while running) | v1's toggle covered "Channel partners". |
+| MARQ-04 | `quotes-toggle` ("Pause quotes" / "Play quotes") and `proof-toggle` ("Pause the list" / "Play the list") flip `aria-pressed` and pause/resume; neither overlaps a card or wordmark (3 samples while running; item boxes are clipped to their `.marquee` first, so a wordmark scrolled out of the clip box does not count) | v1's toggle covered "Channel partners". |
 | MARQ-05 | Both marquees pause off-screen and run again in view | |
 | MARQ-06 | Reduced motion (390): nothing animates, copies hidden; testimonials rows are horizontally scrollable lists with all 10 quotes reachable inside the viewport; 22 proof wordmarks inside the viewport | |
 | MARQ-07 | Proof: §8.6 wordmark style per name (`wordmark--caps/title/wide/ruled`), star separators hidden from assistive tech, no dot separators, a `mask-image` edge fade; no page overflow at 390 or 320 while running | |
@@ -327,7 +327,7 @@ The release gate itself is BUILD-13.
 | FAQ-03 | 1440: a `position: sticky` intro column around `#faq-title`; `nav[aria-label="FAQ topics"]` (F0/WS-D use `nav.faq__chips`) with chips `#faq-mandates #faq-sales #faq-capital`; a chip click lands its group below the header; scrolling each group to 30 % of the viewport makes its chip the only current one (`aria-current`, `aria-pressed`, `data-active` or an active class) | |
 | FAQ-04 | 1440: opening an item, the details height at 0 < 150 ms, never shrinking, stable from 450 to 900 ms, ends open; no inline `height` on `.faq__answer` and no CSS/WAAPI animation of `height` (grid rows or `::details-content` only) | Height animation ends open; layout-property animation is banned. |
 | FAQ-05 | Each of the 6 new answers equals §8.5; every source fact listed for it exists in CONTENT.md; every figure it states appears in CONTENT.md | New answers only from CONTENT.md facts. |
-| FAQ-06 | 390: the chip row is visible and sticky at `calc(var(--header-h) + var(--space-xs))` (± 4 px) and below the top bar for each group; no focused summary (13) is under the chip row or the bar | |
+| FAQ-06 | 390: with each group scrolled to just under the chip row (10 % of the viewport), the chip row is visible and stuck at `calc(var(--header-h) + var(--space-xs))` (± 4 px) and below the top bar; no focused summary (13) is under the chip row or the bar | |
 | FAQ-07-390 / -1440 | Deep link `/#faq-sales` lands the group below the header (and the sticky chip row on mobile) and stays 1.5 s later | Deep links into groups. |
 
 ## SERV (services rail, 390)
@@ -363,7 +363,7 @@ The release gate itself is BUILD-13.
 |---|---|---|
 | HALL-01 | Everything before the first `/* ---- ` banner in site.css is stamp lines, including v2.0.0, pre-emit critique, waive 29, waive 80, waive 12, answered 46a; `css/tokens.css` starts with the stamp | sloplint FAIL 20 and the recorded waivers. |
 | HALL-02 | No `<use>` of a sparkles, wand or bot icon in index.html or any partial (the sprite may keep the symbol) | AUDIT T10. |
-| HALL-03 | Visible text: no AI-marketing words (unlock, elevate, seamless, cutting-edge, world-class, …), no straight double quotes (curly quotes, F1), no emoji (©®™ allowed); no uppercase/tracked label before any section h2 (wordmarks, nav and figure plates excepted); no generic label headings | AUDIT T14/T15. |
+| HALL-03 | Visible text: no AI-marketing words (unlock, elevate, seamless, cutting-edge, world-class, …), no straight double quotes (curly quotes, F1; searched in the decoded text before `norm()`, which folds curly quotes to straight ones), no emoji (©®™ allowed); no uppercase/tracked label before any section h2 (wordmarks, nav and figure plates excepted); no generic label headings | AUDIT T14/T15. |
 | HALL-04 | JS off: no `[class*="indicator"]` or `[data-enter]` element at opacity 0 or hidden | sloplint FAIL 62. |
 | HALL-05 | Every `[data-count]` uses tabular numerals | Hallmark F6. |
 
@@ -371,7 +371,7 @@ The release gate itself is BUILD-13.
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| ERGO-01 | 390: dock bottom in the last 72 px; hero CTAs ≥ 80 % of the width; form submit ≥ 90 % of the form; viewer prev/next/close centred in the lower 45 % of the screen | Thumb-zone CTAs. |
+| ERGO-01 | 390: dock bottom in the last 72 px; hero CTAs ≥ 80 % of the width; form submit ≥ 90 % of its container's content width; viewer prev/next/close centred in the lower 45 % of the screen | Thumb-zone CTAs. |
 | ERGO-02 | 390: services, why, nri and founder each have a `.rail` once built; every rail has `scroll-snap-type: x mandatory`, snap-aligned children, scrolls inside its container, stays inside the viewport; a touch swipe scrolls it and lands a card on a snap point; no page overflow | Swipe rails with snap. |
 | ERGO-03 | 320x568: viewer and sheet fit with no horizontal overflow; rails and the FAQ chip row inside the viewport; the three quick actions on one row, each ≥ 44 px wide | No horizontal page overflow at 320. |
 

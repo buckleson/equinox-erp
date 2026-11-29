@@ -72,20 +72,6 @@
   .hero__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .hero__stage[data-has-photo] .hero__figure { display: none; }
 
-  /* The temporary stand-in building (an isometric block built from the Anatomy tokens). */
-  .hi-shadow { fill: var(--color-ink-a10); }
-  .hi-l, .hi-r, .hi-t { stroke: var(--anatomy-mid); stroke-width: 1; stroke-linejoin: round; }
-  .hi-l { fill: var(--anatomy-shade-1); }
-  .hi-r { fill: var(--anatomy-shade-0); }
-  .hi-t { fill: var(--anatomy-top); }
-  .hi-plat.hi-l { fill: var(--anatomy-shade-2); }
-  .hi-plat.hi-r { fill: var(--anatomy-shade-1); }
-  .hi-plat.hi-t { fill: var(--anatomy-shade-3); }
-  .hi-g { fill: var(--color-steel-soft); stroke: var(--color-steel-a35); stroke-width: 0.75; }
-  .hi-g-r { fill: var(--color-steel-a12); }
-  .hi-lit.hi-l, .hi-lit.hi-r, .hi-lit.hi-t { fill: var(--color-steel-soft); stroke: var(--anatomy-lit); stroke-width: 1.25; }
-  .hi-star { fill: var(--anatomy-seal); }
-
   /* ---- Cards (G2 glass, only ever over the stage) ---- */
   .hero__panel { min-width: 0; padding: var(--space-lg); border-radius: var(--radius-lg); }
   .hero__panel-title {

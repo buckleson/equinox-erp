@@ -143,4 +143,8 @@
     .field__control, .contact__link { transition: border-color var(--dur-tap) var(--ease-color), text-decoration-color var(--dur-tap) var(--ease-color); }
     .contact__quick-btn, .contact__quick-btn:active { transform: none; transition: none; }
   }
+
+  @media (max-width: 47.99rem) {
+    .contact__rows { gap: var(--space-md); }
+  }
 }

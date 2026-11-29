@@ -296,6 +296,16 @@
     --anatomy-dot: var(--anatomy-navy-dot);
   }
 
+  /* Phones: tighter vertical rhythm (V2-FIX-PLAN § 2, T1 T2 T4 T9) to hold the page at 32 screens or fewer. */
+  @media (max-width: 47.99rem) {
+    :root {
+      --section-pad: 3.5rem;
+      --section-pad-tight: 2.25rem;
+      --head-gap: 1.5rem;
+      --stage-h-m: 40svh;
+    }
+  }
+
   @media (min-width: 48rem) {
     :root {
       --radius-lg: 1.75rem;

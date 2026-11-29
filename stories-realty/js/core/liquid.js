@@ -2,6 +2,8 @@
 // Progressive enhancement (ADR-007): real refraction on two showcase panels, desktop only, loaded lazily.
 // Everything fails silently back to the CSS glass already on the panels. main.js calls the default export after window.load.
 const MAX_PANELS = 2;
+const SNAPSHOT_BUDGET = 1500; // ms for one panel's snapshot, then the effect is abandoned
+const LAZY_GRACE = 2000; // ms a lazy panel waits for the visitor to come near before it mounts anyway
 const GUARD_QUERIES = {
   width: '(min-width: 64rem)',
   pointer: '(hover: hover) and (pointer: fine)',
@@ -70,13 +72,36 @@ function whenSettled() {
 // Each panel therefore gets its own snapshot of a band of the page around it (html2canvas crops with y/height),
 // and the instance's getPosition is pointed at the panel's place inside that band. The panels are not fixed,
 // so the background behind them never moves relative to them and one still snapshot stays correct while scrolling.
-const BAND = 480;
+const BAND = 200;
 let crop = null;
+
+// html2canvas clones the whole document before it crops, which is what stalled the main thread for seconds.
+// Anything that sits wholly outside the crop band, and the heavy decorative subtrees, never reach the clone.
+const ALWAYS_SKIP = 'img[src$=".svg"], .iso-svg, .marquee__copy[aria-hidden], svg.sprite, .case__maquette, #dock, #more-sheet, dialog';
+function outsideBand(el, band) {
+  window.__a=(window.__a||0)+1; if (el.nodeType !== 1) return false;
+  if (el === document.body || el === root) return false;
+  try {
+    if (el.matches(ALWAYS_SKIP)) return true;
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return false; // display: contents, empty wrappers: let the children decide
+    const top = r.top + (window.pageYOffset || root.scrollTop || 0);
+    const res = top + r.height < band.y || top > band.y + band.height; window.__n=(window.__n||0)+1; if(!res)window.__k=(window.__k||0)+1; return top + r.height < band.y || top > band.y + band.height;
+  } catch (err) {
+    return false;
+  }
+}
 
 function wrapSnapshot() {
   if (window.html2canvas.__banded) return;
   const original = window.html2canvas;
-  const banded = (element, options) => original(element, crop ? { ...options, ...crop } : options);
+  const banded = (element, options) => {
+    if (!crop) return original(element, options);
+    const own = options && options.ignoreElements;
+    const band = crop;
+    const ignoreElements = (el) => (own ? own(el) : false) || outsideBand(el, band);
+    return original(element, { ...options, ...band, ignoreElements });
+  };
   banded.__banded = true;
   window.html2canvas = banded;
 }
@@ -137,7 +162,10 @@ function mount(panel) {
   const pageTop = box.top + scrollY();
   const pageHeight = Math.max(document.body.scrollHeight, root.scrollHeight);
   const y = Math.max(0, Math.floor(pageTop - BAND));
-  crop = { y, height: Math.min(pageHeight, Math.ceil(pageTop + box.height + BAND)) - y };
+  const x = Math.max(0, Math.floor(box.left - BAND));
+  const pageWidth = Math.max(document.body.scrollWidth, root.clientWidth);
+  const width = Math.min(pageWidth, Math.ceil(box.right + BAND)) - x;
+  crop = { x, width, y, height: Math.min(pageHeight, Math.ceil(pageTop + box.height + BAND)) - y };
 
   // Start a fresh capture for this panel (the previous one is already uploaded to its own texture).
   Container.pageSnapshot = null;
@@ -151,7 +179,7 @@ function mount(panel) {
   const centerInBand = pageTop - y + box.height / 2;
   glass.getPosition = () => {
     const r = glass.canvas.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: centerInBand - scrollY() };
+    return { x: r.left + r.width / 2 - x, y: centerInBand - scrollY() };
   };
   const layer = document.createElement('div');
   layer.className = 'liquid-layer';
@@ -162,16 +190,39 @@ function mount(panel) {
 }
 
 // Container logs its own failures and never reports back, so poll its flags.
-function untilReady(glass) {
+function untilReady(glass, limit = 20000) {
   return new Promise((resolve) => {
     const started = performance.now();
     const poll = () => {
       if (glass.webglInitialized) resolve(true);
       else if (!Container.isCapturing && !Container.pageSnapshot) resolve(false);
-      else if (performance.now() - started > 20000) resolve(false);
+      else if (performance.now() - started > limit) resolve(false);
       else setTimeout(poll, 100);
     };
     poll();
+  });
+}
+
+// Resolves once no scroll event has fired for 150 ms (never snapshot mid-scroll; the main thread is busy enough).
+function calm() {
+  return new Promise((resolve) => {
+    let timer = 0;
+    const done = () => { window.removeEventListener('scroll', bump); resolve(); };
+    const bump = () => { clearTimeout(timer); timer = setTimeout(done, 150); };
+    window.addEventListener('scroll', bump, { passive: true });
+    bump();
+  });
+}
+
+// Resolves when the panel is within one viewport of the screen, or after the grace period.
+function nearViewport(panel, grace) {
+  return new Promise((resolve) => {
+    if (!('IntersectionObserver' in window)) { resolve(); return; }
+    let io = null;
+    const finish = () => { clearTimeout(timer); io?.disconnect(); resolve(); };
+    const timer = setTimeout(finish, grace);
+    io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) finish(); }, { rootMargin: '100% 0px' });
+    io.observe(panel);
   });
 }
 
@@ -191,7 +242,8 @@ export default async function init({ env } = {}) {
     // Re-check: the visitor may have resized or changed a preference while we waited.
     if (!deviceAllows(params)) { setState('off'); return; }
 
-    await loadScript('../../assets/vendor/html2canvas.min.js');
+    console.log('DBG t settled',Math.round(performance.now()));
+    await loadScript('../../assets/vendor/html2canvas.min.js');console.log('DBG t h2c',Math.round(performance.now()));
     await loadScript('../../assets/vendor/liquid-glass/container.js');
     await loadScript('../../assets/vendor/liquid-glass/button.js'); // only so the Button identifier exists; never instantiated
     if (typeof Container === 'undefined' || typeof html2canvas === 'undefined') { setState('failed'); return; }
@@ -199,12 +251,28 @@ export default async function init({ env } = {}) {
     gateRenders();
 
     const mounted = [];
-    for (const panel of panels) {
-      const entry = mount(panel);
-      mounted.push(entry);
-      if (!(await untilReady(entry.glass))) { teardown(mounted); setState('failed'); return; }
+    const budget = SNAPSHOT_BUDGET;
+    const [first, ...rest] = panels;
+    // The hero panel is mounted first and timed: a snapshot that takes longer than the budget means the page is too
+    // heavy for the effect on this device, so the CSS glass stays (state off).
+    await calm();console.log('DBG t calm',Math.round(performance.now()));
+    const started = performance.now();
+    const entry = mount(first);
+    mounted.push(entry);
+    const ready = await untilReady(entry.glass, budget); console.log('DBG counts all',window.__a,window.__n,window.__k,document.getElementsByTagName('*').length); console.log('DBG hero ready',ready,Math.round(performance.now()-started),JSON.stringify(crop));
+    if (!ready || performance.now() - started > budget) { teardown(mounted); setState('off'); return; }
+    entry.panel.classList.add('is-liquid');
+    // The other panels mount lazily: when they come within a viewport of the screen, or after a short grace.
+    for (const panel of rest) {
+      await nearViewport(panel, LAZY_GRACE);
+      if (!deviceAllows(params)) { teardown(mounted); setState('off'); return; }
+      await calm();
+      const t0 = performance.now();
+      const next = mount(panel);
+      mounted.push(next);
+      if (!(await untilReady(next.glass, budget)) || performance.now() - t0 > budget) { teardown(mounted); setState('off'); return; }
+      next.panel.classList.add('is-liquid');
     }
-    mounted.forEach((m) => m.panel.classList.add('is-liquid'));
     setState('on');
     watchVisibility(mounted);
 

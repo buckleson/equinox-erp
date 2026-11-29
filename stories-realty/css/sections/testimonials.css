@@ -81,9 +81,11 @@
   .testimonials__note {
     max-width: none;
     margin-top: var(--space-xl);
+    color: var(--color-on-navy-muted);
+  }
+  .testimonials__note small {
     font-size: var(--text-sm);
     line-height: var(--lh-tight);
-    color: var(--color-on-navy-muted);
   }
 
   @media (prefers-reduced-motion: reduce) {

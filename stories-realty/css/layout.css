@@ -40,6 +40,9 @@
     margin-block: var(--space-lg);
     border-radius: var(--radius-xl);
   }
+  @media (max-width: 47.99rem) {
+    .section--sheet { margin-block: var(--space-sm); }
+  }
 
   /* Grounds. Max three stops per gradient; blooms are static and never sit under running text. */
   [data-ground="paper"] { background-color: var(--color-paper); color: var(--color-ink); }
