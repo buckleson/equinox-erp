@@ -581,58 +581,6 @@
   }
   .skip-link:focus-visible { transform: translateY(0); }
 
-  /* ---- LEGACY: the v1 Storeys tower (hero stand-in and v1 #model). WS-A deletes this block together with
-     src/partials/shared/tower.html; nothing new may use it. ---- */
-  .tower {
-    --tower-max-h: 22rem;
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: var(--tower-max-h);
-    margin-inline: auto;
-  }
-  @media (min-width: 64rem) { .tower { --tower-max-h: min(70svh, 40rem); } }
-  .tower__ground { stroke: var(--color-ink-a16); stroke-width: 1.5; }
-  .tower__floor { transition: opacity var(--dur-long) var(--ease-out); }
-  .tower__slab {
-    fill: var(--color-surface);
-    stroke: var(--color-ink-a16);
-    stroke-width: 1.5;
-    transition: fill var(--dur-long) var(--ease-out), stroke var(--dur-long) var(--ease-out);
-  }
-  .tower__mullions {
-    fill: none;
-    stroke: var(--color-steel-a35);
-    stroke-width: 16;
-    stroke-dasharray: 2 14;
-    transition: stroke var(--dur-long) var(--ease-out);
-  }
-  .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-champagne); }
-  .tower__label {
-    display: none;
-    fill: var(--color-ink);
-    font-family: var(--font-body);
-    font-size: 17px;
-    font-weight: var(--weight-strong);
-    transition: fill var(--dur-long) var(--ease-out);
-  }
-  .tower__num { fill: var(--color-steel); }
-  .tower__crown { transform-box: fill-box; transform-origin: center; }
-  @media (min-width: 48rem) { .tower__label { display: inline; } }
-  .tower__floor[data-state="todo"] { opacity: 0.35; }
-  .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-champagne); stroke-width: 2.5; }
-  .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-champagne); }
-  .tower__floor[data-state="active"] .tower__label { fill: var(--color-ink); }
-  .tower--navy .tower__ground { stroke: var(--color-on-navy-a20); }
-  .tower--navy .tower__slab { fill: var(--color-navy-2); stroke: var(--color-on-navy-a20); }
-  .tower--navy .tower__mullions { stroke: var(--color-on-navy-a20); }
-  .tower--navy .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-champagne); }
-  .tower--navy .tower__label { fill: var(--color-on-navy); }
-  .tower--navy .tower__num { fill: var(--color-champagne); }
-  .tower--navy .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-champagne); }
-  .tower--navy .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-champagne); }
-  .tower--navy .tower__floor[data-state="active"] .tower__label { fill: var(--color-on-navy); }
-
   /* ---- Reduced motion: no transforms, colour and opacity only, within 150 ms ---- */
   @media (prefers-reduced-motion: reduce) {
     .btn, button.chip, a.chip, .chip[role="tab"] {

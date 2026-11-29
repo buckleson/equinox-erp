@@ -1,4 +1,28 @@
+/* #mandate: Anatomy of a mandate (Fig 2). Paper-2 sheet; sticky diptych, stage left, captions right. Owner: WS-A.
+   The figure, captions and runtime are shared (css/figure.css, js/core/figure.js). */
 @layer sections {
-  /* #mandate: STUB from F0. The owner replaces this file (wrap everything in @layer sections). */
-  .mandate { }
+  .mandate {
+    --story-ground: var(--color-paper-2);
+    --fig-ratio: 640 / 560;
+    --step-min-h: 44svh;
+    --step-min-h-wide: 56svh;
+  }
+  /* Phones: captions are bezel cards sliding under the sticky stage. */
+  @media (max-width: 47.99rem) {
+    .mandate .story__step {
+      margin-block: var(--space-xs);
+      padding: var(--space-md) var(--space-md);
+      border: 1px solid var(--color-ink-a06);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-1);
+      min-height: 0;
+      align-content: center;
+    }
+    .mandate .story__step:last-child { padding-bottom: var(--space-xl); }
+  }
+  /* The figure is drawn a little larger than the plate on the stage: the plate clips the empty margin. */
+  @media (min-width: 48rem) {
+    .mandate .figure-plate .figure-art { padding-block: calc(var(--plate-pad) * 1.2); }
+  }
 }

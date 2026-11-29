@@ -305,7 +305,7 @@ function buildScaffold(S, P) {
 
 // ---- cars --------------------------------------------------------------------------------------------------------
 function buildCar(S, P, cx, cy, n, m) {
-  const a = { step: 4, enter: "move", m, litAt: n === 0 ? 4 : undefined };
+  const a = { step: 4, enter: "drop", m, litAt: n === 0 ? 4 : undefined };   // arrives along the road, fading in
   const w = 15, d = 34;
   const wheels = [cy + 7, cy + d - 7].map((wy) => k.lineSvg(k.sideRing([cx + w, wy, GZ + 3.2], 2.7, "x", P, 14), { tone: "hi" })).join("");
   const body = S.slab({ x: cx, y: cy, w, d, r: 3 }, GZ + 0.6, 6.8, { tone: n ? "mid" : "hi", steps: 3, bevel: 0.6, name: `car${n}.body`, lines: wheels, ...a });

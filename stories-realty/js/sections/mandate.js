@@ -1,4 +1,8 @@
-// #mandate: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
-export default function init(root, { env, motion, ui }) {
+// #mandate: Anatomy of a mandate. The shared sticky-figure runtime does all the work (js/core/figure.js).
+import { qs } from '../core/dom.js';
+import { figure } from '../core/figure.js';
+
+export default function init(root, ctx) {
   if (!root) return;
+  figure(qs('[data-story]', root), ctx);
 }
