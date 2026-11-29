@@ -416,7 +416,7 @@ function installHelpers() {
 // ───────────────────────────────── test registry ─────────────────────────────────
 
 const CASES_REG = [];
-/** test(id, title, { parts?: string[], browser?: boolean, shared?: string, timeout?: number }, fn) */
+/** test(id, title, { parts?: string[], browser?: boolean, shared?: string, timeout?: number, isolate?: boolean }, fn) */
 function test(id, title, opts, fn) { CASES_REG.push({ id, title, browser: true, parts: [], ...opts, fn }); }
 
 const env = { buildResult: null, hasIndex: false, html: '', css: '', partStatus: {}, browser: null, base: '', server: null, walkCache: {} };
@@ -1067,8 +1067,9 @@ test('NAV-02', 'tapping each dock link scrolls its section to just below the top
   }
   s.done();
 });
+// Desktop nav cases run with ?liquid=off so they test navigation alone; PERF-07 covers scrolling with liquid glass on.
 test('NAV-03', 'desktop nav: 7 links in order; clicking each scrolls to its section below the pill; CTA goes to #contact', { parts: ['header'] }, async (t) => {
-  const P = await t.open({ width: 1440, height: 900 });
+  const P = await t.open({ width: 1440, height: 900, query: '?liquid=off' });
   await waitHero(P);
   const s = soft();
   const hrefs = await ev(P, () => [...document.querySelectorAll('#primary-nav a.nav__link')].map((a) => a.getAttribute('href')));
@@ -1078,8 +1079,7 @@ test('NAV-03', 'desktop nav: 7 links in order; clicking each scrolls to its sect
     await settleAfterClick(P);
     const r = await landedOn(P, href.slice(1)); s.ok(r.ok, `${href}: ${r.why}`);
   }
-  await P.page.click('[data-testid="header-cta"]'); await settleAfterClick(P);
-  const r = await landedOn(P, 'contact'); s.ok(r.ok, `header CTA: ${r.why}`);
+  if (await safeClick(P, s, '[data-testid="header-cta"]')) { await settleAfterClick(P); const r = await landedOn(P, 'contact'); s.ok(r.ok, `header CTA: ${r.why}`); }
   s.done();
 });
 test('NAV-04', 'sheet: 7 links in order; each link closes the sheet first, then lands on its section', { parts: ['dock', 'sheet'] }, async (t) => {
@@ -1119,7 +1119,7 @@ test('NAV-05', 'scroll-spy (dock): exactly one aria-current="true" matching the 
   s.done();
 });
 test('NAV-06', 'scroll-spy (desktop): the link of the section in view carries aria-current, at most one at a time', { parts: ['header'] }, async (t) => {
-  const P = await t.open({ width: 1440, height: 900 });
+  const P = await t.open({ width: 1440, height: 900, query: '?liquid=off' });
   await waitHero(P);
   const s = soft();
   for (const href of DESKTOP_NAV) {
@@ -2289,6 +2289,29 @@ for (const w of [390, 1440]) {
   });
 }
 
+test('PERF-07', 'liquid glass on (1440): the main thread stays responsive (< 2s per probe) while the desktop nav smooth-scrolls through the page', { parts: ['header', 'home', 'contact'], timeout: 120_000, isolate: true }, async (t) => {
+  const P = await t.open({ width: 1440, height: 900 });
+  await waitHero(P);
+  const r = await liquidSettled(P, 15000);
+  if (r.state !== 'on') skip(`liquid state "${r.state}" in this browser (needs WebGL)`);
+  const s = soft(); let worst = 0;
+  for (const href of [...DESKTOP_NAV, '#contact', '#about']) {
+    const sel = href === '#contact' ? '[data-testid="header-cta"]' : `#primary-nav a.nav__link[href="${href}"]`;
+    if (!(await safeClick(P, s, sel))) break;
+    for (let i = 0; i < 4; i++) {
+      const t0 = Date.now();
+      const ok = await Promise.race([ev(P, () => new Promise((r) => requestAnimationFrame(() => r(true)))), sleep(8000).then(() => false)]);
+      const dt = Date.now() - t0; worst = Math.max(worst, dt);
+      if (!ok) { s.ok(false, `renderer frozen for > 8s after navigating to ${href} with liquid glass on`); break; }
+      await sleep(300);
+    }
+    if (s.errs.length) break;
+  }
+  t.note(`worst frame wait ${worst}ms`);
+  s.ok(worst < 2000, `a frame took ${worst}ms while scrolling with liquid glass on (ADR-007: each Container re-renders on every scroll event)`);
+  s.done();
+});
+
 // ───── ROB: robustness ─────
 
 for (const w of [390, 1440]) {
@@ -2464,10 +2487,19 @@ async function main() {
       await Promise.race([c.fn(t), new Promise((_, rej) => { timer = setTimeout(() => rej(new AssertionError(`timed out after ${c.timeout || CASE_TIMEOUT}ms`)), c.timeout || CASE_TIMEOUT); })]).finally(() => clearTimeout(timer));
       record(c, 'PASS', Date.now() - t0, '', notes);
     } catch (e) {
+      if (e instanceof AssertionError && /^timed out after/.test(e.message) && env.browser) {
+        // A hung renderer or a still-running case must not poison the next cases: restart the browser.
+        opened.length = 0; sharedPage = null; sharedKey = null;
+        await env.browser.close().catch(() => {});
+        env.browser = await loadPlaywright().chromium.launch();
+      }
       if (e instanceof SkipError) record(c, 'SKIP', Date.now() - t0, e.message, notes);
       else record(c, 'FAIL', Date.now() - t0, e instanceof AssertionError ? e.message : `error: ${(e && e.stack) || e}`.split('\n').slice(0, 6).join('\n'), notes);
     } finally {
       await t.closeAll();
+      if (c.isolate && env.browser) {  // cases that may freeze a renderer get a fresh browser afterwards
+        await closeShared(); await env.browser.close().catch(() => {}); env.browser = await loadPlaywright().chromium.launch();
+      }
     }
   }
   await closeShared();
