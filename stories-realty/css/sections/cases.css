@@ -148,7 +148,6 @@
   @media (min-width: 64rem) {
     .cases__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .case--featured { grid-column: span 2; }
-    .case--featured .case__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-lg); }
     .cases__grid[data-filter="signature"] .case--featured { grid-column: 1 / -1; }
   }
 
