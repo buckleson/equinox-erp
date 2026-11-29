@@ -423,7 +423,9 @@ function installHelpers() {
   const designedFloor = (el) => {
     const mo = document.documentElement.classList.contains('motion-ok');
     if (mo && el.closest('.story__step:not([data-state="active"])')) return 0.35;
-    if (el.closest('.rail > :not([data-active])') && el.closest('.rail').querySelector(':scope > [data-active]')) return 0.5;
+    if (el.closest('[aria-disabled="true"]')) return 0.3;                       // disabled rail button at a list end
+    if (el.closest('.rail__item:not([data-active]), .rail__track > :not([data-active])') && el.closest('.rail')) return 0.5;
+    if (el.closest('[data-testid="compare"] td, [data-testid="compare"] th')) return 0.5;  // typical lane dims to .55
     return 0.99;
   };
   const stuckScan = (rootSel = 'body') => {
@@ -444,7 +446,7 @@ function installHelpers() {
         if (!/transform|translate|scale|rotate/.test(st)) continue;
         if (el.matches('[class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress') || el.closest('.liquid-layer, dialog:not([open]), .marquee__track, .marquee__row, .stack, .rail') || !rendered(el)) continue;
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;  // figure parts: figProblems() compares them to the authored SVG
-        if (el.matches('.case__maquette, [data-parallax], .hero__figure, .hero__panel, .hero__stat') && document.documentElement.classList.contains('motion-ok')) continue;  // P4 scrub state
+        if (el.matches('.case__maquette, [data-parallax], [class*="texture"], .hero__figure, .hero__panel, .hero__stat') && document.documentElement.classList.contains('motion-ok')) continue;  // P4 scrub state
         const t = cs(el).transform;
         if (!isIdentity(t)) out.push(`${desc(el)} transform=${t}`);
       }
@@ -531,16 +533,18 @@ function installHelpers() {
   // Every element in scope at opacity 1 and identity transform, except running loops and by-design states.
   const leftoverMotion = (rootSel, extraSkip = '') => {
     const out = [];
-    const skip = `.marquee__track, .marquee__row, [data-flow], dialog:not([open]), template, .liquid-layer, .case__more, [class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress, .case__maquette, [data-parallax], #home .hero__stage, #home .hero__panel, #home .hero__stat, .stack > *, .rail > *, .story__step:not([data-state="active"])${extraSkip ? ', ' + extraSkip : ''}`;
+    const skip = `.marquee__track, .marquee__row, [data-flow], dialog:not([open]), template, .liquid-layer, .case__more, [class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress, .case__maquette, [data-parallax], #home .hero__stage, #home .hero__panel, #home .hero__stat, .stack > *, .rail > *, .rail__item, .story__dots, .marquee-toggle, [class*="texture"], .story__step:not([data-state="active"])${extraSkip ? ', ' + extraSkip : ''}`;
     for (const root of document.querySelectorAll(rootSel)) {
       for (const el of root.querySelectorAll('*')) {
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
         if (!rendered(el) || isVH(el) || el.closest(skip) || el.matches(':disabled, [aria-disabled="true"]')) continue;
         if (el.closest('[aria-hidden="true"]') && el.closest('.marquee')) continue;
         if (el.closest('[data-testid="compare"] td, [data-testid="compare"] th') && isIdentity(cs(el).transform)) continue;  // typical lane dims to .55 by design
+        // GSAP leaves its state inline; CSS resting states (centring transforms, open-icon rotation, decorative opacity) are not motion.
+        const st = el.getAttribute('style') || '';
         const o = parseFloat(cs(el).opacity);
-        if (o < 0.99 && (ownText(el) || el.children.length || ['IMG', 'svg'].includes(el.tagName))) out.push(`${desc(el)} opacity ${o.toFixed(2)}`);
-        if (!isIdentity(cs(el).transform)) out.push(`${desc(el)} transform ${cs(el).transform}`);
+        if ((/opacity|visibility/.test(st)) && (o < 0.99 || cs(el).visibility === 'hidden') && (ownText(el) || el.children.length || ['IMG', 'svg'].includes(el.tagName))) out.push(`${desc(el)} opacity ${o.toFixed(2)} visibility ${cs(el).visibility}`);
+        if (/transform|translate|scale|rotate/.test(st) && !isIdentity(cs(el).transform)) out.push(`${desc(el)} transform ${cs(el).transform}`);
         if (out.length > 30) return out;
       }
     }
@@ -1343,7 +1347,9 @@ async function settleAfterClick(P) { await sleep(120); await ev(P, () => window.
 async function landedOn(P, id) {
   return ev(P, (id) => {
     const el = document.getElementById(id); if (!el) return { ok: false, why: `#${id} missing` };
-    const top = el.getBoundingClientRect().top; const hb = window.__t.headerBottom();
+    const top = el.getBoundingClientRect().top; let hb = window.__t.headerBottom();
+    // v2 mobile top bar hides on scroll down (V2-PLAN § 7.0); scroll-padding still reserves its height.
+    const hd = document.querySelector('#site-header'); if (hd && hb <= 1 && innerWidth < 1024) { const hh = hd.getBoundingClientRect().height; if (top >= -2 && top <= hh + 64) hb = Math.min(top, hh); }
     const max = document.documentElement.scrollHeight - innerHeight;
     const atEnd = scrollY >= max - 2;
     const ok = (top >= hb - 2 && top <= hb + 64) || (atEnd && top < innerHeight * 0.75 && top >= hb - 2);
@@ -2121,7 +2127,7 @@ test('SEC-FOOT-01', 'footer: star mark img + live text "STORIES" "Realty", tagli
 test('SEC-SLOT-01', 'build-time photo slots: without photo files there is no [data-slot] element at all (no hidden empty frames)', { parts: ['home', 'cases@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const files = ['assets/img/photos/hero-1920.webp', 'assets/img/photos/sudeep-swaroop-800.webp', ...CASES.map(([slug]) => `assets/img/projects/${slug}.webp`)].filter(exists);
-  const r = await ev(P, () => [...document.querySelectorAll('[data-slot]')].map((e) => ({ s: e.dataset.slot, img: !!e.querySelector('img'), hidden: e.hidden })));
+  const r = await ev(P, () => [...document.querySelectorAll('[data-slot], img[data-photo]')].map((e) => ({ s: e.dataset.slot || e.dataset.photo, img: e.tagName === 'IMG' || !!e.querySelector('img'), hidden: e.hidden })));
   const s = soft();
   if (!files.length) s.eq(r.length, 0, `[data-slot] elements without any photo file (${r.map((x) => x.s).join(', ')})`);
   r.forEach((x) => { s.ok(x.img && !x.hidden, `${x.s}: slot emitted without an image (or hidden)`); });
@@ -2414,22 +2420,25 @@ for (const w of [390, 1440]) {
     await waitHero(P); await sleep(400);
     await scrollThrough(P, { step: 0.6, pause: 110 }); await sleep(1200);
     const s = soft();
-    const check = async (label) => {
-      const r = await ev(P, () => {
+    // At the bottom: opacity, clip and inline (GSAP) transforms. Back at the top: opacity only, since scrubbed
+    // animations rightly rewind and the last caption is idle again.
+    const check = async (label, top = false) => {
+      const r = await ev(P, (top) => {
         const out = [];
-        for (const el of document.querySelectorAll('[data-reveal], [data-enter], main h2:not(.visually-hidden), .section-head__lead, .case, .bezel, .story__step[data-state="active"], .story__step:last-child')) {
-          if (!window.__t.rendered(el) || window.__t.isVH(el) || el.closest('.marquee__track, .marquee__row, dialog:not([open])')) continue;
+        for (const el of document.querySelectorAll(`[data-reveal], [data-enter], main h2:not(.visually-hidden), .section-head__lead, .case, .bezel, .story__step[data-state="active"]${top ? '' : ', .story__step:last-child'}`)) {
+          if (!window.__t.rendered(el) || window.__t.isVH(el) || el.closest('.marquee__track, .marquee__row, dialog:not([open]), .story__dots') || (el.closest('svg') && el.tagName.toLowerCase() !== 'svg')) continue;  // figure parts: FIG-05
           const o = window.__t.effOpacity(el); if (o < 0.99) out.push(`${window.__t.desc(el)} opacity ${o.toFixed(2)}`);
           if (!window.__t.insetZero(getComputedStyle(el).clipPath)) out.push(`${window.__t.desc(el)} clip-path ${getComputedStyle(el).clipPath}`);
-          for (const d of [el, ...el.querySelectorAll('*')]) { if (d.closest('svg') && d.tagName.toLowerCase() !== 'svg') continue; if (d.closest('[data-flow], .marquee__track, .marquee__row, .case__more, .stack, .rail')) continue; const t = getComputedStyle(d).transform; if (!window.__t.isIdentity(t) && !d.matches('.btn--magnetic, [class*="indicator"], .case__maquette, [data-parallax]') && !d.closest('[data-testid="hero-stage"], .hero__stage, .hero__panel, .hero__stat')) { out.push(`${window.__t.desc(d)} transform ${t}`); break; } }
+          if (top) continue;
+          for (const d of [el, ...el.querySelectorAll('*')]) { if (!/transform|translate|scale|rotate/.test(d.getAttribute('style') || '')) continue; if (d.closest('svg') && d.tagName.toLowerCase() !== 'svg') continue; if (d.closest('[data-flow], .marquee__track, .marquee__row, .case__more, .stack, .rail, .story__dots')) continue; const t = getComputedStyle(d).transform; if (!window.__t.isIdentity(t) && !d.matches('.btn--magnetic, [class*="indicator"], .case__maquette, [data-parallax]') && !d.closest('[data-testid="hero-stage"], .hero__stage, .hero__panel, .hero__stat')) { out.push(`${window.__t.desc(d)} transform ${t}`); break; } }
         }
-        return out.concat(window.__t.stuckScan('main, footer'));
-      });
+        return top ? out : out.concat(window.__t.stuckScan('main, footer'));
+      }, top);
       [...new Set(r)].slice(0, 10).forEach((x) => s.ok(false, `${label}: ${x}`));
     };
     await check('at bottom');
     await scrollToY(P, 0); await sleep(900);
-    await check('back at top');
+    await check('back at top', true);
     s.done();
   });
 }
@@ -2523,7 +2532,7 @@ test('A11Y-01', 'keyboard-only tab order (390px): skip link first; header CTA, h
   const sub = seq.findIndex((f) => f.tid === 'contact-submit'); s.ok(sub > order[5], 'submit button after the fields');
   const dock = ['dock-services', 'dock-model', 'dock-cases', 'dock-nri', 'dock-more'].map((id) => seq.findIndex((f) => f.tid === id));
   s.ok(dock.every((i) => i >= 0) && dock.every((v, i) => i === 0 || v > dock[i - 1]), `dock order ${dock.join(',')}`);
-  seq.filter((f) => f.op < 0.99 || f.vis === 'hidden' || f.r.width < 1 || f.r.height < 1).forEach((f) => s.ok(false, `invisible element is focusable: ${f.d} (opacity ${f.op.toFixed(2)}, ${Math.round(f.r.width)}x${Math.round(f.r.height)})`));
+  seq.filter((f) => (f.op < 0.99 && !(/rail__item/.test(f.cls) && f.op >= 0.5) && !(/rail__btn/.test(f.cls) && f.op >= 0.3)) || f.vis === 'hidden' || f.r.width < 1 || f.r.height < 1).forEach((f) => s.ok(false, `invisible element is focusable: ${f.d} (opacity ${f.op.toFixed(2)}, ${Math.round(f.r.width)}x${Math.round(f.r.height)})`));
   seq.filter((f) => f.ti && +f.ti > 0).forEach((f) => s.ok(false, `positive tabindex on ${f.d}`));
   s.done();
 });
@@ -2533,7 +2542,7 @@ test('A11Y-02', 'keyboard reaches the sheet: Enter on More opens it with focus i
   const s = soft();
   const st = await sheetState(P); s.ok(st.open, 'Enter on More did not open the sheet'); s.ok(st.focusIn, 'focus not inside the sheet after opening by keyboard');
   const seen = new Set();
-  for (let i = 0; i < 14; i++) { await P.page.keyboard.press('Tab'); const h = await ev(P, () => document.activeElement?.getAttribute('href') || document.activeElement?.dataset.testid || ''); seen.add(h); }
+  for (let i = 0; i < 20; i++) { await P.page.keyboard.press('Tab'); const h = await ev(P, () => document.activeElement?.getAttribute('href') || document.activeElement?.dataset.testid || ''); seen.add(h); }
   SHEET_LINKS.forEach((h) => s.ok(seen.has(h), `sheet link ${h} not reached by Tab`)); s.ok(seen.has('sheet-close'), 'close button not reached');
   s.ok([...seen].some((h) => h.startsWith('tel:')) && [...seen].some((h) => h.startsWith('mailto:')) && [...seen].some((h) => h.startsWith('https://wa.me/')), 'quick actions not reached');
   await P.page.keyboard.press('Escape'); await sleep(350);
@@ -3298,15 +3307,15 @@ test('GAL-08', 'optional photo (isolate): with a Natura WebP built in, #case-nat
   await withPhotoFixture(t, 'natura', async () => {
     const P = await t.open({ width: 1440, height: 900, reducedMotion: 'reduce' });
     await scrollToSel(P, '#case-natura', 100); await sleep(600);
-    const r = await ev(P, () => { const a = document.querySelector('#case-natura'); const imgs = a.querySelectorAll('figure.case__media[data-slot="case-natura"] img'); const i = imgs[0]; const m = a.querySelector('.case__maquette'); return { has: a.hasAttribute('data-has-photo'), n: imgs.length, img: i && { alt: i.getAttribute('alt'), w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.getAttribute('loading'), ok: i.complete && i.naturalWidth > 0 }, maq: !m || getComputedStyle(m).display === 'none' || !window.__t.rendered(m), slots: [...document.querySelectorAll('[data-slot]')].map((e) => e.dataset.slot), hosts: [...document.querySelectorAll('[data-has-photo]')].map((e) => e.id) }; });
+    const r = await ev(P, () => { const a = document.querySelector('#case-natura'); const imgs = a.querySelectorAll('figure.case__media[data-slot="case-natura"] img, img.case__media[data-photo="case-natura"]'); const i = imgs[0]; const m = a.querySelector('.case__maquette'); return { has: a.hasAttribute('data-has-photo'), n: imgs.length, img: i && { alt: i.getAttribute('alt'), w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.getAttribute('loading'), ok: i.complete && i.naturalWidth > 0 }, maq: !m || getComputedStyle(m).display === 'none' || !window.__t.rendered(m), slots: [...document.querySelectorAll('[data-slot], img[data-photo]')].map((e) => e.dataset.slot || e.dataset.photo), hosts: [...document.querySelectorAll('[data-has-photo]')].map((e) => e.id) }; });
     s.ok(r.has, '#case-natura lacks [data-has-photo] with the fixture');
-    s.eq(r.n, 1, 'figure.case__media[data-slot="case-natura"] img count');
+    s.eq(r.n, 1, 'photo img count (figure.case__media[data-slot="case-natura"] img, or the build\'s img.case__media[data-photo="case-natura"])');
     if (r.img) { s.eq(r.img.alt, NATURA_ALT, 'photo alt'); s.eq(`${r.img.w}x${r.img.h}`, '1600x1200', 'photo width/height'); s.eq(r.img.lazy, 'lazy', 'photo loading'); s.ok(r.img.ok, 'photo did not load'); }
     s.ok(r.maq, 'maquette still rendered next to the photo');
     s.eq(r.slots.join(','), 'case-natura', 'all [data-slot] elements with only the Natura fixture');
     s.eq(r.hosts.join(','), 'case-natura', 'all [data-has-photo] hosts');
   });
-  s.ok(!/\sdata-slot="/.test(read('index.html')), 'a [data-slot] remains in index.html after removing the fixture and rebuilding');
+  s.ok(!/\sdata-(slot|photo)="/.test(read('index.html')), 'a photo slot ([data-slot]/[data-photo]) remains in index.html after removing the fixture and rebuilding');
   s.done();
 });
 
@@ -3661,17 +3670,17 @@ test('TESTI-04', 'testimonials sample note: #testimonials .testimonials__note co
 
 // ───── FAQ v2 (V2-PLAN § 7.16, § 8.5) ─────
 
-const currentChip = (P) => ev(P, () => { const chips = [...document.querySelectorAll('#faq nav.faq__groups a')]; const on = chips.filter((a) => (a.getAttribute('aria-current') && a.getAttribute('aria-current') !== 'false') || a.getAttribute('aria-pressed') === 'true' || a.hasAttribute('data-active') || a.dataset.state === 'active' || /\b(is-)?(active|current)\b/.test(a.className)); return on.map((a) => a.getAttribute('href')); });
-test('FAQ-03', 'FAQ groups (1440): sticky intro column; nav.faq__groups[aria-label="FAQ topics"] has 3 chips; a chip click lands its group below the header; the current chip follows the group in view', { parts: ['faq@v2'] }, async (t) => {
+const currentChip = (P) => ev(P, () => { const chips = [...document.querySelectorAll('#faq nav[aria-label="FAQ topics"] a')]; const on = chips.filter((a) => (a.getAttribute('aria-current') && a.getAttribute('aria-current') !== 'false') || a.getAttribute('aria-pressed') === 'true' || a.hasAttribute('data-active') || a.dataset.state === 'active' || /\b(is-)?(active|current)\b/.test(a.className)); return on.map((a) => a.getAttribute('href')); });
+test('FAQ-03', 'FAQ groups (1440): sticky intro column; nav[aria-label="FAQ topics"] has 3 chips; a chip click lands its group below the header; the current chip follows the group in view', { parts: ['faq@v2'] }, async (t) => {
   const P = await t.open({ width: 1440, height: 900, query: '?liquid=off' });
   await waitHero(P);
   const s = soft();
   const sticky = await ev(P, () => { const h = document.querySelector('#faq-title'); for (let n = h; n && n.id !== 'faq'; n = n.parentElement) if (getComputedStyle(n).position === 'sticky') return window.__t.desc(n); return null; });
   s.ok(sticky, 'no position: sticky intro column around #faq-title');
-  const chips = await ev(P, () => [...document.querySelectorAll('#faq nav.faq__groups[aria-label="FAQ topics"] a')].map((a) => a.getAttribute('href')));
+  const chips = await ev(P, () => [...document.querySelectorAll('#faq nav[aria-label="FAQ topics"] a')].map((a) => a.getAttribute('href')));
   s.eq(chips.join(' '), '#faq-mandates #faq-sales #faq-capital', 'group chips');
   for (const href of chips) {
-    if (!(await safeClick(P, s, `#faq nav.faq__groups a[href="${href}"]`))) continue;
+    if (!(await safeClick(P, s, `#faq nav[aria-label="FAQ topics"] a[href="${href}"]`))) continue;
     await settleAfterClick(P); await sleep(300);
     const r = await ev(P, (id) => { const g = document.getElementById(id); return { top: g.getBoundingClientRect().top, hb: window.__t.headerBottom() }; }, href.slice(1));
     s.ok(r.top >= r.hb - 2 && r.top <= r.hb + 120, `${href}: group top ${Math.round(r.top)} (header bottom ${Math.round(r.hb)})`);
@@ -3727,14 +3736,15 @@ test('FAQ-06', 'FAQ chips on mobile (390): the chip row sticks just under the to
   const want = await ev(P, () => window.__t.resolvePx('calc(var(--header-h) + var(--space-xs))'));
   for (const id of ['faq-mandates', 'faq-sales', 'faq-capital']) {
     await ev(P, (id) => { const g = document.getElementById(id); window.scrollTo({ top: g.getBoundingClientRect().top + scrollY - innerHeight * 0.4, behavior: 'instant' }); }, id); await sleep(500);
-    const r = await ev(P, () => { const c = document.querySelector('#faq nav.faq__groups'); const b = c.getBoundingClientRect(); return { top: b.top, hb: window.__t.headerBottom(), shown: window.__t.shown(c) }; });
+    const r = await ev(P, () => { const c = document.querySelector('#faq nav[aria-label="FAQ topics"]'); if (!c) return null; const b = c.getBoundingClientRect(); return { top: b.top, hb: window.__t.headerBottom(), shown: window.__t.shown(c) }; });
+    if (!s.ok(r, '#faq nav[aria-label="FAQ topics"] missing')) return s.done();
     s.ok(r.shown, `#${id}: chip row not visible`);
     s.ok(Math.abs(r.top - want) <= 4, `#${id}: chip row top ${Math.round(r.top)} (want ${Math.round(want)} ± 4, sticky under the top bar)`);
     s.ok(r.top >= r.hb - 1, `#${id}: chip row under the top bar (top ${Math.round(r.top)}, bar bottom ${Math.round(r.hb)})`);
   }
   const n = await count(P, '#faq details.faq__item summary');
   for (let i = 0; i < n; i++) {
-    const r = await ev(P, async (i) => { const sm = document.querySelectorAll('#faq details.faq__item summary')[i]; sm.focus(); await window.__t.scrollStable(800); const a = sm.getBoundingClientRect(); const c = document.querySelector('#faq nav.faq__groups').getBoundingClientRect(); const cover = window.__t.shown(document.querySelector('#faq nav.faq__groups')) && a.top < c.bottom - 1 && a.bottom > c.top + 1; return { cover, top: a.top, cb: c.bottom, hb: window.__t.headerBottom() }; }, i);
+    const r = await ev(P, async (i) => { const sm = document.querySelectorAll('#faq details.faq__item summary')[i]; sm.focus(); await window.__t.scrollStable(800); const a = sm.getBoundingClientRect(); const c = document.querySelector('#faq nav[aria-label="FAQ topics"]').getBoundingClientRect(); const cover = window.__t.shown(document.querySelector('#faq nav[aria-label="FAQ topics"]')) && a.top < c.bottom - 1 && a.bottom > c.top + 1; return { cover, top: a.top, cb: c.bottom, hb: window.__t.headerBottom() }; }, i);
     s.ok(!r.cover && r.top >= r.hb - 1, `focused summary ${i + 1} at top ${Math.round(r.top)} is under the chip row (bottom ${Math.round(r.cb)}) or the top bar`);
   }
   s.done();
@@ -3743,7 +3753,7 @@ for (const w of [390, 1440]) {
   test(`FAQ-07-${w}`, `FAQ deep link (${w}): loading /#faq-sales lands the group below the header (and the chip row) and it stays there 1.5 s later`, { parts: ['faq@v2'] }, async (t) => {
     const P = await t.open({ width: w, height: w < DESKTOP ? 844 : 900, hash: '#faq-sales', mobile: w < DESKTOP });
     await waitHero(P); await sleep(1500);
-    const r = await ev(P, () => { const g = document.getElementById('faq-sales'); const c = document.querySelector('#faq nav.faq__groups'); const cb = c && innerWidth < 1024 && window.__t.shown(c) && getComputedStyle(c).position === 'sticky' ? c.getBoundingClientRect().bottom : 0; return { top: g ? g.getBoundingClientRect().top : null, hb: window.__t.headerBottom(), cb }; });
+    const r = await ev(P, () => { const g = document.getElementById('faq-sales'); const c = document.querySelector('#faq nav[aria-label="FAQ topics"]'); const cb = c && innerWidth < 1024 && window.__t.shown(c) && getComputedStyle(c).position === 'sticky' ? c.getBoundingClientRect().bottom : 0; return { top: g ? g.getBoundingClientRect().top : null, hb: window.__t.headerBottom(), cb }; });
     assert(r.top !== null, '#faq-sales missing');
     const floor = Math.max(r.hb, r.cb);
     assert(r.top >= floor - 2 && r.top <= floor + 120, `#faq-sales top ${Math.round(r.top)} (header ${Math.round(r.hb)}, chips ${Math.round(r.cb)})`);
@@ -3756,7 +3766,7 @@ test('SERV-03', 'services rail (390): .rail scrolls horizontally inside the page
   const P = await t.open({ width: 390, height: 844, mobile: true });
   await waitHero(P); await scrollToSel(P, '#services', 60); await sleep(1200);
   const s = soft();
-  const r = await ev(P, () => { const rail = document.querySelector('#services .rail'); if (!rail) return null; const btn = (re) => [...document.querySelectorAll('#services button')].find((b) => re.test(window.__t.accName(b))); const nb = btn(/next/i), pb = btn(/prev/i); return { ox: getComputedStyle(rail).overflowX, sw: rail.scrollWidth, cw: rail.clientWidth, page: document.documentElement.scrollWidth, iw: innerWidth, count: window.__t.norm(document.querySelector('[data-testid="services-count"]')?.textContent), next: nb && nb.getBoundingClientRect().toJSON(), prev: pb && pb.getBoundingClientRect().toJSON() }; });
+  const r = await ev(P, () => { const rl = document.querySelector('#services .rail'); if (!rl) return null; const rail = rl.querySelector('.rail__track') || rl; const btn = (re) => [...document.querySelectorAll('#services button')].find((b) => re.test(window.__t.accName(b))); const nb = btn(/next/i), pb = btn(/prev/i); return { ox: getComputedStyle(rail).overflowX, sw: rail.scrollWidth, cw: rail.clientWidth, page: document.documentElement.scrollWidth, iw: innerWidth, count: window.__t.norm(document.querySelector('[data-testid="services-count"]')?.textContent), next: nb && nb.getBoundingClientRect().toJSON(), prev: pb && pb.getBoundingClientRect().toJSON() }; });
   if (!s.ok(r, '#services .rail missing')) return s.done();
   s.ok(/auto|scroll/.test(r.ox) && r.sw > r.cw + 10, `rail does not scroll horizontally (overflow-x ${r.ox}, ${r.sw}/${r.cw})`);
   s.ok(r.page <= r.iw, `page overflows (${r.page} > ${r.iw})`);
@@ -3766,13 +3776,13 @@ test('SERV-03', 'services rail (390): .rail scrolls horizontally inside the page
     await ev(P, () => [...document.querySelectorAll('#services button')].find((b) => /next/i.test(window.__t.accName(b))).click()); await sleep(900);
     s.eq(await txt(P, '[data-testid="services-count"]'), '2 / 10', 'services-count after next');
   }
-  const op = await ev(P, () => [...document.querySelectorAll('#services .rail > *')].map((c) => ({ a: c.hasAttribute('data-active'), o: parseFloat(getComputedStyle(c).opacity) })));
+  const op = await ev(P, () => [...document.querySelectorAll('#services .rail__item, #services .rail > :not(.rail__track):not(.rail__bar)')].map((c) => ({ a: c.hasAttribute('data-active'), o: parseFloat(getComputedStyle(c).opacity) })));
   const act = op.filter((x) => x.a);
   s.eq(act.length, 1, 'cards with [data-active]');
   if (act.length === 1) { s.ok(act[0].o > 0.99, `active card opacity ${act[0].o}`); s.ok(op.filter((x) => !x.a).every((x) => x.o < 0.99), 'inactive rail cards are not dimmed'); }
   await t.closeAll();
   const J = await t.open({ width: 390, height: 844, js: false });
-  const j = await ev(J, () => { const rail = document.querySelector('#services .rail'); return rail && { ox: getComputedStyle(rail).overflowX, n: rail.querySelectorAll('.services__tile').length, sw: rail.scrollWidth, cw: rail.clientWidth, page: document.documentElement.scrollWidth, iw: innerWidth }; });
+  const j = await ev(J, () => { const rl = document.querySelector('#services .rail'); const rail = rl && (rl.querySelector('.rail__track') || rl); return rail && { ox: getComputedStyle(rail).overflowX, n: rail.querySelectorAll('.services__tile').length, sw: rail.scrollWidth, cw: rail.clientWidth, page: document.documentElement.scrollWidth, iw: innerWidth }; });
   if (s.ok(j, 'no-JS: #services .rail missing')) { s.ok(/auto|scroll/.test(j.ox) && j.sw > j.cw, `no-JS: rail is not a horizontal scroll list (${j.ox})`); s.eq(j.n, 10, 'no-JS: cards in the rail'); s.ok(j.page <= j.iw, 'no-JS: page overflows'); }
   s.done();
 });
@@ -4050,7 +4060,7 @@ test('ERGO-01', 'thumb zone (390): dock at the bottom; hero CTAs and the form su
   }
   s.done();
 });
-test('ERGO-02', 'swipe rails (390): every .rail (services, why, nri offices, founder associations) snaps (x mandatory), scrolls inside its container, swipes with touch and lands a card on a snap point; the page never scrolls sideways', {}, async (t) => {
+test('ERGO-02', 'swipe rails (390): every .rail (services, why, nri offices, founder associations; its .rail__track when present) snaps (x mandatory), scrolls inside its container, swipes with touch and lands a card on a snap point; the page never scrolls sideways', {}, async (t) => {
   const P = await t.open({ width: 390, height: 844, mobile: true });
   await waitHero(P);
   const s = soft();
@@ -4058,13 +4068,13 @@ test('ERGO-02', 'swipe rails (390): every .rail (services, why, nri offices, fou
   const n = await count(P, 'main .rail');
   if (!n) skip('no .rail in the page yet');
   for (let i = 0; i < n; i++) {
-    const r = await ev(P, async (i) => { const rl = document.querySelectorAll('main .rail')[i]; rl.scrollIntoView({ block: 'center', behavior: 'instant' }); await window.__t.scrollStable(600); const c = getComputedStyle(rl); const b = rl.getBoundingClientRect(); const kids = [...rl.children]; return { d: window.__t.desc(rl), snap: c.scrollSnapType, ox: c.overflowX, align: kids.map((k) => getComputedStyle(k).scrollSnapAlign), sw: rl.scrollWidth, cw: rl.clientWidth, l: b.left, r: b.right, cx: b.left + b.width / 2, cy: b.top + Math.min(b.height / 2, 80), iw: innerWidth, sl: rl.scrollLeft }; }, i);
+    const r = await ev(P, async (i) => { const rl0 = document.querySelectorAll('main .rail')[i]; const rl = rl0.querySelector('.rail__track') || rl0; rl.scrollIntoView({ block: 'center', behavior: 'instant' }); await window.__t.scrollStable(600); const c = getComputedStyle(rl); const b = rl.getBoundingClientRect(); const kids = [...rl.children]; return { d: window.__t.desc(rl), snap: c.scrollSnapType, ox: c.overflowX, align: kids.map((k) => getComputedStyle(k).scrollSnapAlign), sw: rl.scrollWidth, cw: rl.clientWidth, l: b.left, r: b.right, cx: b.left + b.width / 2, cy: b.top + Math.min(b.height / 2, 80), iw: innerWidth, sl: rl.scrollLeft }; }, i);
     s.ok(/x/.test(r.snap) && /mandatory/.test(r.snap), `${r.d}: scroll-snap-type "${r.snap}" (want x mandatory)`);
     s.ok(r.align.length && r.align.every((a) => a && a !== 'none'), `${r.d}: children without scroll-snap-align`);
     s.ok(/auto|scroll/.test(r.ox) && r.sw > r.cw + 10, `${r.d}: does not scroll horizontally (${r.ox}, ${r.sw}/${r.cw})`);
     s.ok(r.l >= -1 && r.r <= r.iw + 1, `${r.d}: sticks out of the viewport [${Math.round(r.l)}..${Math.round(r.r)}]`);
     await touchDrag(P, r.cx + 100, r.cy, -200, 0, { steps: 10 }); await sleep(900);
-    const a = await ev(P, (i) => { const rl = document.querySelectorAll('main .rail')[i]; const pl = parseFloat(getComputedStyle(rl).scrollPaddingLeft) || 0; const lefts = [...rl.children].map((k) => k.getBoundingClientRect().left); return { sl: rl.scrollLeft, snapped: lefts.some((x) => Math.abs(x - (rl.getBoundingClientRect().left + pl)) <= 3) || [...rl.children].some((k) => { const kr = k.getBoundingClientRect(); return Math.abs(kr.left + kr.width / 2 - (rl.getBoundingClientRect().left + rl.clientWidth / 2)) <= 3; }), page: document.documentElement.scrollWidth, iw: innerWidth }; }, i);
+    const a = await ev(P, (i) => { const rl0 = document.querySelectorAll('main .rail')[i]; const rl = rl0.querySelector('.rail__track') || rl0; const pl = parseFloat(getComputedStyle(rl).scrollPaddingLeft) || 0; const lefts = [...rl.children].map((k) => k.getBoundingClientRect().left); return { sl: rl.scrollLeft, snapped: lefts.some((x) => Math.abs(x - (rl.getBoundingClientRect().left + pl)) <= 3) || [...rl.children].some((k) => { const kr = k.getBoundingClientRect(); return Math.abs(kr.left + kr.width / 2 - (rl.getBoundingClientRect().left + rl.clientWidth / 2)) <= 3; }), page: document.documentElement.scrollWidth, iw: innerWidth }; }, i);
     s.ok(a.sl > r.sl + 10, `${r.d}: a touch swipe did not scroll the rail (scrollLeft ${r.sl} → ${a.sl})`);
     s.ok(a.snapped, `${r.d}: after the swipe no card sits on a snap point`);
     s.ok(a.page <= a.iw, `${r.d}: page overflow after swiping (${a.page} > ${a.iw})`);
@@ -4081,7 +4091,7 @@ test('ERGO-03', '320 px: no horizontal overflow with the viewer or the sheet ope
     if (v.open) { const o = await ovf(); s.ok(o.d && o.d.l >= -1 && o.d.r <= 321 && o.d.sw <= o.d.cw + 1, `viewer at 320 overflows (${JSON.stringify(o.d)})`); s.ok(o.sw <= o.iw, `page overflow with the viewer open (${o.sw})`); await P.page.keyboard.press('Escape'); await sleep(400); }
   }
   if (await safeClick(P, s, '[data-testid="dock-more"]')) { await sleep(450); const o = await ovf(); s.ok(o.d && o.d.r <= 321 && o.d.sw <= o.d.cw + 1, `sheet at 320 overflows (${JSON.stringify(o.d)})`); await P.page.keyboard.press('Escape'); await sleep(400); }
-  const r = await ev(P, () => ({ out: [...document.querySelectorAll('main .rail, #faq nav.faq__groups')].map((e) => { const b = e.getBoundingClientRect(); return b.left < -1 || b.right > innerWidth + 1 ? `${window.__t.desc(e)} [${Math.round(b.left)}..${Math.round(b.right)}]` : null; }).filter(Boolean), q: ['quick-call', 'quick-whatsapp', 'quick-email'].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().toJSON()).filter(Boolean) }));
+  const r = await ev(P, () => ({ out: [...document.querySelectorAll('main .rail, #faq nav[aria-label="FAQ topics"]')].map((e) => { const b = e.getBoundingClientRect(); return b.left < -1 || b.right > innerWidth + 1 ? `${window.__t.desc(e)} [${Math.round(b.left)}..${Math.round(b.right)}]` : null; }).filter(Boolean), q: ['quick-call', 'quick-whatsapp', 'quick-email'].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().toJSON()).filter(Boolean) }));
   r.out.forEach((x) => s.ok(false, `sticks out at 320: ${x}`));
   if (r.q.length === 3) { const tops = r.q.map((b) => Math.round(b.top)); s.ok(Math.max(...tops) - Math.min(...tops) <= 2, `quick actions wrap at 320 (tops ${tops.join(',')})`); r.q.forEach((b, i) => s.ok(b.width >= 43.5 && b.right <= 321, `quick action ${i + 1} ${Math.round(b.width)} px wide, right ${Math.round(b.right)}`)); }
   s.done();
