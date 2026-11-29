@@ -1265,6 +1265,14 @@ test('SEC-PROOF-02', 'ticker toggle: aria-pressed flips, label Pause/Play number
   const l2 = await lab(); s.eq(l2.p, 'true', 'aria-pressed after click'); s.eq(l2.n, 'Play numbers', 'toggle name after click');
   ps = await playState(); s.ok(ps.css === 'paused' || (ps.anims.length && ps.anims.every((x) => x === 'paused')), `ticker still running when toggled off (${JSON.stringify(ps)})`);
   await P.page.click('[data-testid="ticker-toggle"]'); await sleep(200);
+  // Keyboard: the toggle is focusable and Enter flips aria-pressed.
+  const tabIdx = await ev(P, () => document.querySelector('[data-testid="ticker-toggle"]').tabIndex);
+  s.ok(tabIdx >= 0, `ticker toggle tabIndex ${tabIdx} < 0`);
+  const before = (await lab()).p;
+  await P.page.focus('[data-testid="ticker-toggle"]'); await P.page.keyboard.press('Enter'); await sleep(200);
+  s.ok((await lab()).p !== before, 'ticker toggle aria-pressed did not flip on Enter');
+  await P.page.keyboard.press('Enter'); await sleep(200);
+  s.eq((await lab()).p, before, 'ticker toggle aria-pressed after second Enter');
   await scrollToY(P, 99999); await sleep(600);
   ps = await playState(); s.ok(ps.css === 'paused' || (ps.anims.length && ps.anims.every((x) => x === 'paused')), `ticker keeps running off-screen (${JSON.stringify(ps)})`);
   s.done();
@@ -1431,8 +1439,12 @@ test('SEC-CASES-02', 'case filters: visible 7/3/5/19 per filter, exactly one ari
   const P = await t.open({ width: 1440, height: 900 });
   await waitHero(P); await sleep(500);
   const s = soft();
+  const casesSettled = (n) => P.page.waitForFunction((n) => {
+    const vis = [...document.querySelectorAll('#cases article.case')].filter((a) => window.__t.rendered(a));
+    return vis.length === n && vis.every((a) => window.__t.effOpacity(a) > 0.99);
+  }, n, { timeout: 6000 }).then(() => true, () => false);
   for (const [f, , n] of [...CASE_FILTERS.slice(1), CASE_FILTERS[0]]) {
-    await P.page.click(`#cases .filter[data-filter="${f}"]`); await sleep(1200);
+    await P.page.click(`#cases .filter[data-filter="${f}"]`); await casesSettled(n);
     const vis = await caseVisible(P);
     s.eq(vis.length, n, `"${f}" visible cards`);
     if (f !== 'all') s.ok(vis.every((c) => c === f), `"${f}" shows other categories: ${[...new Set(vis)].join(',')}`);
@@ -1494,8 +1506,8 @@ test('SEC-CAP-01', 'capital: total "₹365 Cr" + label, 6 ledger rows summing to
 for (const [id, rm] of [['SEC-CAP-02', 'reduce'], ['SEC-CAP-03', 'no-preference']]) {
   test(id, `ledger bars end at scaleX(--share) ${rm === 'reduce' ? 'immediately under reduced motion' : 'after animating in view'}`, { parts: ['capital'] }, async (t) => {
     const P = await t.open({ width: 1440, height: 900, reducedMotion: rm });
-    await scrollToSel(P, '#capital', 100); await sleep(rm === 'reduce' ? 200 : 1800);
-    const r = await ev(P, () => [...document.querySelectorAll('.ledger__bar')].map((b) => {
+    await scrollToSel(P, '#capital', 100);
+    const measure = () => ev(P, () => [...document.querySelectorAll('.ledger__bar')].map((b) => {
       const sx = (t) => { const m = (t || '').match(/matrix\(([^,]+)/); return m ? +m[1] : 1; };
       const share = +getComputedStyle(b).getPropertyValue('--share');
       // The fill may be the bar itself or its ::before/::after (scaleX), or a width ratio on the bar.
@@ -1504,6 +1516,9 @@ for (const [id, rm] of [['SEC-CAP-02', 'reduce'], ['SEC-CAP-03', 'no-preference'
       const best = cands.reduce((a, c) => (Math.abs(c - share) < Math.abs(a - share) ? c : a), cands[0]);
       return { sx: Math.abs(best - share) < Math.abs(w / track - share) ? best : w / track, share };
     }));
+    const settled = (x) => x.length === 6 && x.every((b) => Math.abs(b.sx - b.share) < 0.02);
+    let r = await measure();
+    for (let i = 0; i < 30 && !settled(r); i++) { await sleep(200); r = await measure(); }
     const s = soft();
     s.eq(r.length, 6, 'bar count');
     r.forEach((b, i) => s.ok(Math.abs(b.sx - b.share) < 0.02, `bar ${i + 1} scaleX ${b.sx.toFixed(3)} ≠ --share ${b.share}`));
@@ -2030,7 +2045,7 @@ test('MOT-06', 'magnetic primary: present only at ≥64rem with a fine pointer; 
   for (const [dx, dy] of [[b.width / 2 + 60, 0], [0, b.height / 2 + 60], [-b.width / 2 - 70, -b.height / 2 - 20], [b.width / 2, b.height / 2]]) {
     await P.page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy, { steps: 6 }); await sleep(400);
     const m = await ev(P, () => { const t = getComputedStyle(document.querySelector('[data-testid="cta-primary"]')).transform; const v = (t.match(/matrix\(([^)]+)\)/) || [, '1,0,0,1,0,0'])[1].split(',').map(Number); return Math.hypot(v[4], v[5]); });
-    s.ok(m <= 7.1, `magnetic offset ${m.toFixed(1)}px > 6px (+1px hover lift allowed)`);
+    s.ok(m <= 6.5, `magnetic offset ${m.toFixed(1)}px > 6px`);
   }
   await P.page.mouse.move(5, 5); await sleep(800);
   const rest = await ev(P, () => getComputedStyle(document.querySelector('[data-testid="cta-primary"]')).transform);
@@ -2482,7 +2497,7 @@ async function main() {
         if (!st || st.state === 'missing') skip(`${p} not in the page yet`);
         if (st.state === 'stub') skip(`${p} is still a starter (${st.why})`);
       }
-      if (c.shared && sharedKey && sharedKey !== c.shared) await closeShared();
+      if (sharedKey && c.shared !== sharedKey) await closeShared();
       let timer;
       await Promise.race([c.fn(t), new Promise((_, rej) => { timer = setTimeout(() => rej(new AssertionError(`timed out after ${c.timeout || CASE_TIMEOUT}ms`)), c.timeout || CASE_TIMEOUT); })]).finally(() => clearTimeout(timer));
       record(c, 'PASS', Date.now() - t0, '', notes);

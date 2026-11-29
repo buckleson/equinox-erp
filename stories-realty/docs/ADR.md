@@ -53,9 +53,11 @@ runs `node build.mjs` if present, then copies `index.html`, `assets/`, `css/` an
      colour functions and `transition: all` in CSS) and exits 1 on any finding;
   5. `node build.mjs --check` rebuilds in memory and exits 1 if `index.html` or `css/site.css` on
      disk differ (used by CI and by tests).
-- Generated files (`index.html`, `css/site.css`) are committed, and CI regenerates them.
+- Generated files (`index.html`, `css/site.css`, `js/site.js`) are committed, and CI regenerates them.
 - GSAP, ScrollTrigger and SplitText load as deferred classic scripts from `assets/vendor/`;
-  page code is ES modules under `js/`, loaded by `js/main.js` with dynamic `import()` per section.
+  page code is authored as ES modules under `js/` (one file per section, registered in `js/main.js`), and `build.mjs`
+  bundles them into the generated `js/site.js`, the single script the page loads. `js/core/liquid.js` stays a separate
+  lazy file, imported dynamically after `load`.
 
 **Alternatives.**
 - *Hand-edited single `index.html`:* zero tooling, but 4 developers editing one 2,000-line file
@@ -578,7 +580,8 @@ much tighter targets because the page has no photographs.
 | Requests on first load | 20 or fewer |
 | Lighthouse (mobile) | Performance 90+, Accessibility 95+, Best Practices 95+, SEO 95+ |
 
-Techniques: deferred scripts; per-section dynamic `import()`; inline sprite (no icon requests);
+Techniques: deferred scripts; one bundled `js/site.js` built from the per-section modules (a 3-deep import waterfall
+would cost requests and LCP), with `liquid.js` as the only lazy chunk; inline sprite (no icon requests);
 preloaded fonts; `loading="lazy"` and `decoding="async"` on every image below the fold;
 `width`/`height` on every `<img>`; no scroll listeners except GSAP's own. `content-visibility:
 auto` is deliberately not used: it would change section heights as they render, shifting
@@ -627,7 +630,7 @@ reduced motion (PLAN.md § 8).
 `assets/`, `css/` and `js/` from `stories-realty/` after running `node build.mjs`.
 
 **Decision.**
-- Only relative URLs: `css/site.css`, `js/main.js`, `assets/...`. No leading slash, no `<base>`.
+- Only relative URLs: `css/site.css`, `js/site.js`, `assets/...`. No leading slash, no `<base>`.
   `build.mjs` fails on any `src="/`, `href="/"` or `url(/`.
 - Dynamic imports and lazily injected scripts resolve from `import.meta.url`
   (`new URL('../../assets/vendor/html2canvas.min.js', import.meta.url)`).

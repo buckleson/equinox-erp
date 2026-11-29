@@ -2026,7 +2026,8 @@
   html:not(.js) .tabs__list { display: none; }
   .tabs__tab {
     min-height: var(--tap);
-    padding: 0 var(--space-3xs);
+    min-width: var(--tap-min);
+    padding: 0 var(--space-xs);
     border: 0;
     background: none;
     color: var(--color-muted);
@@ -2055,7 +2056,7 @@
   html:not(.js) .tabs__panel + .tabs__panel { margin-top: var(--space-lg); }
   .tabs__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   .tabs__chips .chip { padding: var(--space-xs) var(--space-md); font-size: var(--text-md); }
-  .tabs__panel:not([hidden]) { animation: nri-panel var(--dur-short) var(--ease-out); }
+  .tabs[data-switched] .tabs__panel:not([hidden]) { animation: nri-panel var(--dur-short) var(--ease-out); }
   @keyframes nri-panel { from { opacity: 0; } to { opacity: 1; } }
 
   /* Offices */
@@ -2070,7 +2071,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .tabs[data-ready] .tabs__indicator { transition: none; }
-    .tabs__panel:not([hidden]) { animation: none; }
+    .tabs[data-switched] .tabs__panel:not([hidden]) { animation: none; }
   }
 }
 
@@ -2311,7 +2312,7 @@
 
   .faq__answer { padding-bottom: var(--space-lg); }
   .faq__answer p { color: var(--color-ink-2); }
-  .faq__item[open] .faq__answer { animation: faq-in var(--dur-short) var(--ease-out) both; }
+  .faq__item[data-toggled][open] .faq__answer { animation: faq-in var(--dur-short) var(--ease-out) both; }
   @keyframes faq-in {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
@@ -2325,7 +2326,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .faq__item[open] .faq__answer { animation: none; }
+    .faq__item[data-toggled][open] .faq__answer { animation: none; }
     .faq__chevron { transition: color var(--dur-short) var(--ease-out); }
     .faq__item[open] .faq__chevron { transform: none; }
   }
