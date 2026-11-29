@@ -164,7 +164,7 @@
   }
   .alliances__homebee-title { color: var(--color-on-navy); }
   .alliances__homebee-stats { display: grid; gap: var(--space-md); }
-  .alliances__homebee .stat__value { font-size: var(--text-section); line-height: var(--lh-section); color: var(--color-on-navy); }
+  .alliances__homebee .stat__value { font-variant-numeric: tabular-nums; font-size: var(--text-section); line-height: var(--lh-section); color: var(--color-on-navy); }
   .alliances__homebee .stat__label { color: var(--color-on-navy-muted); }
   .alliances__homebee-caption { color: var(--color-on-navy-muted); }
   @media (min-width: 48rem) {

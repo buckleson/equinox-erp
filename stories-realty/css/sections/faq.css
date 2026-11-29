@@ -89,9 +89,11 @@
   }
 
   /* ---- Answer: indented to the question text, padding on the paragraph so the wrapper can collapse to zero ---- */
+  .faq { --faq-indent: calc(2rem + var(--space-sm)); --faq-end: calc(2.25rem + var(--space-sm)); }
   .faq__answer-inner p {
     max-width: 62ch;
-    padding: 0 calc(2.25rem + var(--space-sm)) var(--space-lg) calc(2rem + var(--space-sm));
+    padding-block: 0 var(--space-lg);
+    padding-inline: var(--faq-indent) var(--faq-end);
     color: var(--color-ink-2);
   }
 
@@ -117,7 +119,7 @@
     grid-template-rows: 0fr;
     transition: grid-template-rows var(--dur-long) var(--ease-in-out);
   }
-  .faq[data-faq="grid"] .faq__answer-inner {
+  html.js .faq[data-faq="grid"] .faq__answer-inner {
     min-height: 0;
     overflow: hidden;
     opacity: 0;
@@ -134,7 +136,8 @@
     .faq__list { padding: 0 var(--space-lg); }
     .faq__q { grid-template-columns: 2.5rem minmax(0, 1fr) auto; column-gap: var(--space-md); padding-block: var(--space-lg); min-height: 4.5rem; }
     .faq__q-text { font-size: 1.25rem; }
-    .faq__answer-inner p { padding-left: calc(2.5rem + var(--space-md)); padding-right: calc(2.25rem + var(--space-lg)); padding-bottom: var(--space-xl); }
+    .faq { --faq-indent: calc(2.5rem + var(--space-md)); --faq-end: calc(2.25rem + var(--space-lg)); }
+    .faq__answer-inner p { padding-block-end: var(--space-xl); }
   }
 
   /* Desktop: the intro (heading, actions, chips) sticks while the groups scroll past */

@@ -1,8 +1,204 @@
-// Sticky-figure runtime (V2-PLAN § 6.5). STUB from F0: leaves the authored, finished SVG alone.
-// WS-A replaces the body; the signature and the import path stay: figure(root, ctx) from '../core/figure.js'.
-// root is the [data-story] element, ctx is { env, motion, ui }. Returns { goTo(step), destroy() }.
+// Sticky-figure runtime (V2-PLAN § 6.5), shared by #model and #mandate. Owner: WS-A.
+//
+//   import { figure } from '../core/figure.js';
+//   const fig = figure(qs('[data-story]', section), ctx);   // ctx = { env, motion, ui }; returns { goTo(step), destroy() }
+//
+// The authored SVG is the FINISHED figure (every part at its final pose), so reduced motion, no GSAP and no JS
+// show it complete and this module simply does nothing (data-active-*="all"). With motion it builds ONE paused
+// GSAP timeline from the data attributes on the figure's parts and steps it with one ScrollTrigger per caption:
+// never scrubbed, a .7 s ease toward the target label ("ease toward targets"; the figure stays calm).
+//
+// Part attributes (written by tools/figures):
+//   data-step="n"                the step that adds the part (0 = always there)
+//   data-enter="drop|fade|draw|light|move"   how it arrives; data-m="dx dy" is the screen offset it arrives from
+//   data-exit="n"                the part leaves at step n (hidden in the authored state by CSS)
+//   data-lit-at="n"              receives data-lit while step n is current (the one watched part)
+//   data-flow-from="n"           conduit dashes that flow (data-flow) from step n on
+//   data-ride="dy0 dy1 ..."      screen y offset of the part at each step (the storey gauge rider)
+//   [data-needle][data-angles]   a dial needle: degrees per step, rotated about its own origin
+//
+// Only transform, opacity and stroke-dashoffset (DrawSVG) are animated, plus two CSS custom properties on
+// tiny elements (the progress ring angle), set only when their integer value changes.
+import { qs, qsa } from './dom.js';
+
+const figNum = (s) => String(s || '').trim().split(/\s+/).map(Number);
+
 export function figure(root, ctx) {
-  const section = root?.closest('section');
-  if (section && !section.dataset.activeStage && !section.dataset.activeStep) section.dataset.activeStep = 'all';
-  return { goTo() {}, destroy() {} };
+  const api = { goTo() {}, destroy() {} };
+  if (!root) return api;
+  const motion = ctx && ctx.motion;
+  const section = root.closest('section');
+  const attr = section && section.id === 'model' ? 'activeStage' : 'activeStep';
+  const svg = qs('svg.iso-svg', root);
+  const caps = qsa('.story__step', root);
+  if (section && !section.dataset[attr]) section.dataset[attr] = 'all';
+  if (!svg || !caps.length || !motion || !motion.enabled || !motion.gsap || !motion.ScrollTrigger) return api;
+
+  const { gsap, ScrollTrigger } = motion;
+  const max = caps.length - 1;
+  const readout = qs('[data-readout]', root);
+  const live = qs('[data-story-live]', root);
+  const ring = qs('.progress-ring', root);
+  const dots = qsa('.story__dots li', root);
+  const stepsEl = qs('.story__steps', root);
+  const noun = root.dataset.noun || 'Step';
+  const total = Number(root.dataset.total) || max;
+  const zero = root.dataset.zero || '';
+  const labels = caps.map((c) => c.dataset.label || (qs('h3', c) ? qs('h3', c).textContent.trim() : ''));
+  const textOf = (i) => (i === 0 && zero ? zero : `${noun} ${i} of ${total}, ${labels[i]}`);
+
+  const lit = qsa('[data-lit-at]', svg);
+  const litStart = lit.map((el) => el.hasAttribute('data-lit'));
+  const flows = qsa('[data-flow-from]', svg);
+  let current = -1;
+  let liveTimer = 0;
+  let teardown = null;
+
+  // ---- one setup per tier: the trigger line differs (62 % of the viewport; 78 % on phones, below the stage)
+  const setup = (line) => () => {
+    const parts = qsa('[data-step]', svg);
+    const byStep = Array.from({ length: max + 1 }, () => []);
+    parts.forEach((el) => { const n = Number(el.dataset.step); if (n >= 0 && n <= max) byStep[n].push(el); });
+
+    const tl = gsap.timeline({ paused: true });
+    for (let i = 0; i <= max; i++) tl.addLabel(`s${i}`, i * 1.6);
+    const place = (i, j) => `s${i}+=${(j * 0.03).toFixed(2)}`;
+    byStep.forEach((list, i) => {
+      list.forEach((el, j) => {
+        const enter = el.dataset.enter;
+        if (!enter) return;
+        const [mx, my] = figNum(el.dataset.m);
+        const at = place(i, j);
+        if (enter === 'drop') tl.fromTo(el, { x: mx || 0, y: my || 0, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 0.5, ease: 'power3.out' }, at);
+        else if (enter === 'move') tl.fromTo(el, { x: mx || 0, y: my || 0 }, { x: 0, y: 0, duration: 0.9, ease: 'power3.inOut' }, at);
+        else if (enter === 'draw' && motion.DrawSVGPlugin) {
+          const paths = qsa('path.iso-line', el);
+          const rest = qsa('.iso-dots', el);
+          tl.fromTo(paths, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, at);
+          if (rest.length) tl.fromTo(rest, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, at);
+        } else tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: enter === 'light' ? 0.6 : 0.5, ease: 'power2.out' }, at);
+      });
+    });
+    // parts that leave: visible until their step, then gone (the authored finished state hides them by CSS)
+    qsa('[data-exit]', svg).forEach((el) => {
+      const n = Number(el.dataset.exit);
+      if (!el.dataset.enter) gsap.set(el, { autoAlpha: 1 });   // parts with an enter are already hidden until their step
+      tl.to(el, { autoAlpha: 0, duration: 0.5, ease: 'power2.in' }, `s${n}`);
+    });
+    // dial needles (rotation in the dial plane) and the gauge rider (y per step)
+    qsa('[data-needle]', svg).forEach((el) => {
+      const a = figNum(el.dataset.angles);
+      tl.set(el, { rotation: a[0] }, 0);
+      a.forEach((deg, i) => { if (i && deg !== a[i - 1]) tl.to(el, { rotation: deg, duration: 1.1, ease: 'back.out(1.2)' }, `s${i}`); });
+    });
+    qsa('[data-ride]', svg).forEach((el) => {
+      const a = figNum(el.dataset.ride);
+      tl.set(el, { y: a[0] }, 0);
+      a.forEach((dy, i) => { if (i && dy !== a[i - 1]) tl.to(el, { y: dy, duration: 0.9, ease: 'power3.inOut' }, `s${i}`); });
+    });
+    tl.totalTime(0);
+
+    // ---- state mirrors: section attribute, captions, dots, readout, lit part, flow
+    const mirror = (i) => {
+      if (section) section.dataset[attr] = String(i);
+      caps.forEach((c, n) => { c.dataset.state = n === i ? 'active' : 'idle'; });
+      dots.forEach((d, n) => { d.dataset.state = n === i ? 'active' : n < i ? 'done' : 'todo'; });
+      lit.forEach((el) => el.toggleAttribute('data-lit', Number(el.dataset.litAt) === i));
+      flows.forEach((el) => el.toggleAttribute('data-flow', Number(el.dataset.flowFrom) <= i));
+      if (readout) readout.textContent = textOf(i);
+      clearTimeout(liveTimer);
+      if (live) liveTimer = setTimeout(() => { live.textContent = textOf(i); }, 700);
+    };
+    const goTo = (i, immediate) => {
+      i = Math.max(0, Math.min(max, i));
+      if (i === current && !immediate) return;
+      current = i;
+      mirror(i);
+      if (immediate) tl.pause().seek(`s${i}`);
+      else tl.tweenTo(`s${i}`, { duration: 0.7, ease: 'power3.out', overwrite: true });
+    };
+    api.goTo = (i) => goTo(i, false);
+
+    // ---- one ScrollTrigger per caption (never scrubbed); the first caption also resets the figure on the way up
+    const triggers = caps.map((cap, i) => ScrollTrigger.create({
+      trigger: cap,
+      start: `top ${Math.round(line * 100)}%`,
+      end: `bottom ${Math.round(line * 100)}%`,
+      onToggle: (self) => { if (self.isActive) goTo(i); },
+    }));
+    // where the page is right now (load with a hash, jump navigation): choose the last caption above the line
+    const sync = (immediate) => {
+      const y = window.innerHeight * line;
+      let k = 0;
+      caps.forEach((c, n) => { if (c.getBoundingClientRect().top <= y) k = n; });
+      if (k !== current) goTo(k, immediate);
+    };
+    let idle = 0;
+    const onScroll = () => { clearTimeout(idle); idle = setTimeout(() => sync(false), 160); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    const onRefresh = () => sync(true);
+    ScrollTrigger.addEventListener('refresh', onRefresh);
+    sync(true);
+
+    // progress ring: --p 0..100 over the captions' span, only when the integer changes
+    let lastP = -1;
+    let ringTrigger = null;
+    if (stepsEl && ring) {
+      ringTrigger = ScrollTrigger.create({
+        trigger: stepsEl,
+        start: `top ${Math.round(line * 100)}%`,
+        end: `bottom ${Math.round(line * 100)}%`,
+        onUpdate: (self) => { const p = Math.round(self.progress * 100); if (p !== lastP) { lastP = p; ring.style.setProperty('--p', String(p)); } },
+      });
+    }
+
+    // click a caption (fine pointers, desktop layout): bring it to the trigger line
+    const clicks = caps.map((cap) => {
+      const h = () => {
+        if (!ctx.env.desk() || (window.getSelection && String(window.getSelection()))) return;
+        const top = cap.getBoundingClientRect().top + window.scrollY - window.innerHeight * line + 24;
+        window.scrollTo({ top, behavior: 'smooth' });
+      };
+      cap.addEventListener('click', h);
+      return () => cap.removeEventListener('click', h);
+    });
+
+    // pause the dash flow while the figure is off-screen
+    let io = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => root.toggleAttribute('data-flow-paused', !e.isIntersecting));
+      }, { rootMargin: '10% 0px' });
+      io.observe(root);
+    }
+
+    teardown = () => {
+      clearTimeout(liveTimer); clearTimeout(idle);
+      window.removeEventListener('scroll', onScroll);
+      ScrollTrigger.removeEventListener('refresh', onRefresh);
+      clicks.forEach((off1) => off1());
+      if (io) io.disconnect();
+      triggers.forEach((t) => t.kill());
+      if (ringTrigger) ringTrigger.kill();
+      tl.kill();
+      current = -1;
+      // back to the authored finished state
+      if (section) section.dataset[attr] = 'all';
+      caps.forEach((c) => c.removeAttribute('data-state'));
+      dots.forEach((d) => d.removeAttribute('data-state'));
+      lit.forEach((el, n) => el.toggleAttribute('data-lit', litStart[n]));
+      flows.forEach((el) => el.removeAttribute('data-flow'));
+      root.removeAttribute('data-flow-paused');
+      if (ring) ring.style.removeProperty('--p');
+      if (readout) readout.textContent = textOf(max);
+      if (live) live.textContent = '';
+    };
+    return teardown;
+  };
+
+  motion.media('wide', setup(0.62));
+  motion.media('mob', setup(0.78));
+  if (motion.refresh) motion.refresh();
+  api.destroy = () => { if (teardown) teardown(); teardown = null; };
+  return api;
 }

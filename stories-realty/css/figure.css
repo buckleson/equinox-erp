@@ -1,5 +1,215 @@
-/* Figures and sticky stories. Owner: WS-A. STUB from F0: wrap everything in @layer figure. */
+/* Figures and sticky stories (V2-PLAN § 6). Owner: WS-A. Built from tools/figures; used by #model and #mandate.
+   Colour: every fill and stroke reads a --anatomy-* token (light set on :root, navy set via .iso--navy, both in
+   tokens.css; tools/figures/palette.mjs holds the same values for the standalone SVGs). Nothing here types a colour.
+   Motion: parts move by transform and opacity, lines by stroke-dashoffset (GSAP, js/core/figure.js); the only CSS
+   animation is the dash flow along lit conduits. The authored SVG is the finished figure. */
 @layer figure {
-  .figure-art { display: block; max-width: 40rem; margin-inline: auto; color: var(--color-ink-2); }
-  .iso-svg { display: block; width: 100%; height: auto; }
+  /* ---- Anatomy kit rules, rewritten with tokens (kit/iso.css without the plate card, legend or mono face) ---- */
+  .iso { --anatomy-weight: 0.6px; }
+  .iso-svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .iso-svg path, .iso-svg circle { vector-effect: non-scaling-stroke; }
+  .iso-fill { fill: var(--anatomy-paper); stroke: none; }
+  .iso-shade, .iso-top { stroke: none; }
+  .iso-shade[data-shade="0"] { fill: var(--anatomy-shade-0); }
+  .iso-shade[data-shade="1"] { fill: var(--anatomy-shade-1); }
+  .iso-shade[data-shade="2"] { fill: var(--anatomy-shade-2); }
+  .iso-shade[data-shade="3"] { fill: var(--anatomy-shade-3); }
+  .iso-top { fill: var(--anatomy-top); }
+  .iso-solid[data-seamless] > .iso-shade, .iso-solid[data-seamless] > .iso-top { stroke-width: 0.4; stroke-linejoin: round; }
+  .iso-solid[data-seamless] > .iso-shade[data-shade="0"] { stroke: var(--anatomy-shade-0); }
+  .iso-solid[data-seamless] > .iso-shade[data-shade="1"] { stroke: var(--anatomy-shade-1); }
+  .iso-solid[data-seamless] > .iso-shade[data-shade="2"] { stroke: var(--anatomy-shade-2); }
+  .iso-solid[data-seamless] > .iso-shade[data-shade="3"] { stroke: var(--anatomy-shade-3); }
+  .iso-solid[data-seamless] > .iso-top { stroke: var(--anatomy-top); }
+  .iso-halo { fill: var(--anatomy-halo); stroke: none; opacity: calc(var(--anatomy-halo-opacity) * 0.5); }   /* stacked fills, no blur filter */
+  .iso-line { fill: none; stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); stroke-linecap: round; stroke-linejoin: round; }
+  .iso-line[data-tone="hi"] { stroke: var(--anatomy-hi); }
+  .iso-line[data-tone="mid"] { stroke: var(--anatomy-mid); }
+  .iso-line[data-tone="lo"] { stroke: var(--anatomy-lo); }
+  .iso-line[data-tone="faint"] { stroke: var(--anatomy-faint); }
+  .iso-line[data-tone="lit"] { stroke: var(--anatomy-lit); }
+  .iso-line[data-dotted] { stroke-dasharray: 0.01 3.5; stroke-width: 1; }
+  .iso-line[data-dashed] { stroke-dasharray: 3 3; }
+  .iso-dots circle { fill: var(--anatomy-dot); stroke: none; opacity: 0.32; }
+  .iso-dots[data-tone="hi"] circle { opacity: 0.85; }
+  .iso-dots[data-tone="mid"] circle { opacity: 0.45; }
+  .iso-dots[data-tone="lo"] circle { opacity: 0.22; }
+  .iso-dots[data-tone="faint"] circle { opacity: 0.12; }
+  .iso-wire-end { fill: var(--anatomy-paper); stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); }
+  .tb-body { fill: var(--anatomy-shade-2); stroke: none; }
+  .tb-shine { fill: var(--anatomy-top); stroke: none; }
+  .tb-shade { fill: var(--anatomy-shade-0); stroke: none; }
+  .tb-ring { fill: none; stroke: var(--anatomy-lo); stroke-width: 0.45; stroke-linecap: butt; stroke-linejoin: round; }
+  .tb-ring[data-tone="mid"] { stroke: var(--anatomy-mid); }
+  .tb-ring[data-tone="faint"] { stroke: var(--anatomy-faint); }
+  .tb-ring[data-tone="hi"] { stroke: var(--anatomy-hi); }
+
+  /* ---- Parts the figures add on top of the kit ---- */
+  .iso-glass { fill: var(--anatomy-shade-0); stroke: none; }
+  .iso-pane { fill: var(--anatomy-top); stroke: none; opacity: 0.14; }
+  .iso-lamp { fill: var(--anatomy-lit); stroke: none; opacity: 0.5; }
+  .iso-ink { fill: var(--anatomy-faint); stroke: none; }
+  .iso-needle { stroke-width: 1.1; }
+  .iso-star { fill: var(--anatomy-seal); stroke: var(--anatomy-seal); stroke-width: 0.6; stroke-linejoin: round; }
+  .iso-star-in { fill: var(--anatomy-paper); stroke: var(--anatomy-hi); stroke-width: 0.5; stroke-linejoin: round; }
+  .iso-seal > .iso-fill { fill: var(--anatomy-paper); }
+
+  /* The one watched part (data-lit-at, toggled by figure.js): face, top, sides and edge take the lit set. */
+  .fig-part[data-lit] .iso-fill { fill: var(--anatomy-face); }
+  .fig-part[data-lit] .iso-top { fill: var(--anatomy-lit-top); }
+  .fig-part[data-lit] .iso-shade { fill: var(--anatomy-lit-shade); }
+  .fig-part[data-lit] .iso-edge { stroke: var(--anatomy-lit); }
+  .fig-part[data-lit] .iso-star { stroke: var(--anatomy-lit); stroke-width: 1.1; }
+  .fig-part .iso-solid, .fig-part .iso-fill, .fig-part .iso-top, .fig-part .iso-shade, .fig-part .iso-edge { transition: fill var(--dur-color) var(--ease-color), stroke var(--dur-color) var(--ease-color); }
+
+  /* Parts that leave at a step are hidden in the authored (finished) state; GSAP shows them while the step is earlier. */
+  .fig-part[data-exit] { opacity: 0; visibility: hidden; }
+  /* base.css holds [data-enter] elements back during the hero entrance; figure parts are never held. */
+  html.js.enter .fig-part[data-enter] { opacity: 1; }
+  html.js.enter .fig-part[data-exit] { opacity: 0; }
+
+  /* Conduit dashes: static in the finished state, marching (data-flow, set by figure.js) only while lit. */
+  .iso-line[data-flow-from] { stroke-dasharray: 2 6; }
+  .iso-line[data-flow] { animation: iso-flow 1600ms linear infinite; }
+  [data-flow-paused] .iso-line[data-flow] { animation-play-state: paused; }
+  @keyframes iso-flow { to { stroke-dashoffset: -32; } }
+
+  .figure-art { display: block; width: 100%; margin-inline: auto; color: var(--color-ink-2); }
+
+  /* ---- Plate: the figure's frame. Corner labels are our body face at 14px, sentence case, untracked (Floor 9). ---- */
+  .figure-plate {
+    --plate-pad: var(--space-md);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: clip;
+  }
+  .bezel.figure-plate { display: block; }
+  .bezel.figure-plate > .bezel__inner { display: grid; place-items: center; height: 100%; min-height: 0; padding: 0; }
+  .figure-plate__fig,
+  .figure-plate__title,
+  .figure-plate__readout {
+    position: absolute;
+    z-index: 2;
+    font-size: var(--text-sm);
+    line-height: 1;
+    font-weight: var(--weight-body);
+    color: var(--color-ink-2);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .figure-plate__fig { top: var(--plate-pad); left: var(--plate-pad); font-weight: var(--weight-strong); color: var(--color-ink); }
+  .figure-plate__title { top: var(--plate-pad); right: var(--plate-pad); }
+  .figure-plate__readout { right: var(--plate-pad); bottom: var(--plate-pad); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+  .figure-plate .progress-ring { position: absolute; z-index: 2; left: var(--plate-pad); bottom: var(--plate-pad); }
+  .figure-plate .figure-art { align-self: stretch; display: grid; place-items: center; min-height: 0; padding-block: calc(var(--plate-pad) * 1.5); }
+  .figure-plate .figure-art .iso-svg { width: auto; max-width: 100%; height: 100%; max-height: 100%; }
+
+  /* Step dots (W14): fixed-size dots, the active one is stretched by transform, never by width. Phones only. */
+  .story__dots { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--plate-pad) * 0.9); display: none; gap: 0.5rem; transform: translateX(-50%); pointer-events: none; }
+  .story__dots li {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--color-rule);
+    transform-origin: 50% 50%;
+    transition: transform 0.4s var(--ease-out), background-color var(--dur-color) var(--ease-color);
+  }
+  .story__dots li[data-state="done"] { background: var(--color-ink-2); }
+  .story__dots li[data-state="active"] { background: var(--color-steel); transform: scaleX(2.6); }
+
+  /* ---- The sticky diptych (V2-PLAN § 6.5): stage + captions. Phones: stage sticks to the top, captions beneath. ---- */
+  .story { --story-ground: var(--color-paper-2); position: relative; display: block; }
+  .story__stage { position: relative; z-index: 2; }
+  .story__steps { counter-reset: step -1; list-style: none; margin: 0; padding: 0; }
+  .story__step {
+    counter-increment: step;
+    display: grid;
+    align-content: center;
+    gap: var(--space-xs);
+    min-height: var(--step-min-h, 34svh);
+    padding-block: var(--space-md);
+  }
+  .story__num { display: block; font-family: var(--font-display); font-weight: var(--weight-display); font-variant-numeric: tabular-nums; font-size: var(--text-figure-s); line-height: 1; color: var(--color-steel-strong); }
+  .story__num::before { content: counter(step, decimal-leading-zero); }
+  .story__step h3 { font-size: var(--text-title); line-height: var(--lh-title); }
+  .story__step p { max-width: 36ch; color: var(--color-ink-2); }
+  .story__step:last-child { padding-bottom: var(--space-xl); }
+
+  /* Without motion the stage is a plain block (no sticky, no dots, no ring), every caption at full contrast. */
+  html:not(.motion-ok) .story__stage { position: static; height: auto; }
+  html:not(.motion-ok) .figure-plate { aspect-ratio: var(--fig-ratio, 8 / 9); height: auto; }
+  html:not(.motion-ok) .figure-plate .progress-ring,
+  html:not(.motion-ok) .story__dots { display: none; }
+  html:not(.motion-ok) .figure-plate .figure-art { padding-block: calc(var(--plate-pad) * 2); }
+
+  /* Captions step in and out of focus with the figure (CSS, 300 ms): only while motion is on. */
+  .motion-ok .story__step { opacity: 0.38; transform: translateY(8px); transition: opacity 0.3s var(--ease-out), transform 0.3s var(--ease-out); }
+  .motion-ok .story__step[data-state="active"] { opacity: 1; transform: none; }
+  .motion-ok .story__step:last-child[data-state="active"] { transition: none; }
+
+  @media (max-width: 47.99rem) {
+    .story__stage {
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-xs));
+      height: var(--stage-h-m);
+      padding-bottom: 1.5rem;                     /* room for the fade below, so captions slide under cleanly */
+      background: var(--story-ground);
+    }
+    .story__stage::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 1.5rem;
+      background: linear-gradient(to bottom, transparent, var(--story-ground));
+      pointer-events: none;
+    }
+    .story__stage .figure-plate { height: 100%; border-radius: var(--radius-lg); }
+    .story__stage .bezel.figure-plate { border-radius: var(--radius-lg); }
+    .figure-plate { --plate-pad: 0.75rem; }
+    .story__dots { display: flex; }
+    html:not(.motion-ok) .story__dots { display: none; }
+    html:not(.motion-ok) .story__stage { padding-bottom: 0; }
+    html:not(.motion-ok) .story__stage::after { display: none; }
+    .figure-plate .figure-art { padding-block: 1.75rem 1.9rem; }
+    .story__step { padding-inline: var(--space-sm); }
+    .story__step:last-child { padding-bottom: var(--space-lg); }
+  }
+
+  @media (min-width: 48rem) {
+    .story { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: start; }
+    .story__stage {
+      grid-column: 1 / 7;
+      grid-row: 1;
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-lg));
+      height: calc(100svh - var(--header-h) - 2 * var(--space-lg));
+      min-height: 26rem;
+    }
+    .story__stage .figure-plate { height: 100%; }
+    .story__steps { grid-column: 7 / -1; grid-row: 1; }
+    .story--mirror .story__stage { grid-column: 7 / -1; }
+    .story--mirror .story__steps { grid-column: 1 / 7; }
+    .story__step { min-height: var(--step-min-h-wide, 56svh); }
+    .story__step p { max-width: 34ch; }
+    .story__step:last-child { min-height: var(--step-min-h-wide, 56svh); }
+  }
+
+  @media (min-width: 64rem) {
+    .story__stage { grid-column: 1 / 8; }
+    .story__steps { grid-column: 9 / -1; }
+    .story--mirror .story__stage { grid-column: 6 / -1; }
+    .story--mirror .story__steps { grid-column: 1 / 5; }
+    .story__step { min-height: 62svh; }
+    .story__step:last-child { min-height: 62svh; }
+    .story__step p { max-width: 30ch; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .iso-line[data-flow], .iso-dots circle[data-pulse] { animation: none; }
+    .story__dots li { transition: none; }
+  }
 }

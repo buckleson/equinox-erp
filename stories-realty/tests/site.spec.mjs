@@ -594,6 +594,22 @@ async function openPage(o = {}) {
   await page.evaluate(() => (document.fonts ? document.fonts.ready.then(() => true) : true)).catch(() => {});
   await page.evaluate(installHelpers);
   P.h = () => page.evaluate(installHelpers);
+  // v2 reveals (GSAP autoAlpha) keep below-the-fold content at visibility:hidden until it is scrolled to,
+  // and Playwright never scrolls to an element it considers invisible. A user scrolls first, so do we:
+  // bring an off-screen target into view and let its reveal finish before acting on it.
+  if (o.js) for (const m of ['click', 'fill', 'focus', 'tap', 'hover', 'selectOption']) {
+    const orig = page[m].bind(page);
+    page[m] = async (sel, ...rest) => {
+      if (typeof sel === 'string') await page.evaluate(async (sel) => {
+        let el; try { el = document.querySelector(sel); } catch { return; } if (!el) return;
+        const r = el.getBoundingClientRect(); const fixed = !!el.closest('dialog[open], #dock, #site-header, #more-sheet');
+        if (!fixed && (r.bottom < 0 || r.top > innerHeight)) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); if (window.__t) await window.__t.scrollStable(800); }
+        const t0 = performance.now();
+        while (performance.now() - t0 < 1500 && (getComputedStyle(el).visibility === 'hidden' || (window.__t && window.__t.effOpacity(el) < 0.99))) await new Promise((ok) => setTimeout(ok, 50));
+      }, sel).catch(() => {});
+      return orig(sel, ...rest);
+    };
+  }
   return P;
 }
 // Console errors that count as failures (vendor console.log/info/debug/warn are never counted; ADR-007, PLAN §8.4).
@@ -2014,10 +2030,17 @@ test('SEC-FAQ-02', 'FAQ accordion (animated path): click, Enter and Space toggle
   const P = await t.open({ width: 390, height: 844 });
   const s = soft();
   const st = (i) => ev(P, (i) => { const d = document.querySelectorAll('#faq details.faq__item')[i]; const sm = d.querySelector('summary'); const a = d.querySelector('.faq__answer'); const r = a ? a.getBoundingClientRect() : { height: 0 }; return { open: d.open, ae: sm.getAttribute('aria-expanded'), vis: a ? window.__t.shown(a) && window.__t.effOpacity(a) > 0.99 && r.height > 0 : false, h: r.height }; }, i);
-  await scrollToSel(P, '#faq', 60);
-  await P.page.locator('#faq details.faq__item > summary').nth(1).click(); await sleep(500);
+  const reveal = (i) => ev(P, async (i) => { const sm = document.querySelectorAll('#faq details.faq__item > summary')[i]; sm.scrollIntoView({ block: 'center', behavior: 'instant' }); await window.__t.scrollStable(800); const t0 = performance.now(); while (performance.now() - t0 < 2000 && (getComputedStyle(sm).visibility === 'hidden' || window.__t.effOpacity(sm) < 0.99)) await new Promise((ok) => setTimeout(ok, 50)); }, i);
+  await scrollToSel(P, '#faq', 60); await reveal(1); await reveal(2); await reveal(1);
+  try { await P.page.locator('#faq details.faq__item > summary').nth(1).click({ timeout: 5000 }); } catch (e) {
+    const why = await ev(P, () => { const sm = document.querySelectorAll('#faq details.faq__item > summary')[1]; const a = sm.getBoundingClientRect(); return `rect ${Math.round(a.top)}x${Math.round(a.height)}, opacity ${window.__t.effOpacity(sm).toFixed(2)}, transform ${getComputedStyle(sm.closest('details')).transform}`; });
+    s.ok(false, `summary 2 not clickable (not visible/stable) within 5 s: ${why}`);
+    await ev(P, () => document.querySelectorAll('#faq details.faq__item > summary')[1].click());
+  }
+  await sleep(500);
   let r = await st(1); s.ok(r.open, 'click did not open item 2'); s.ok(r.vis, `item 2 answer not visible 500 ms after opening (height ${r.h})`); if (r.ae !== null) s.eq(r.ae, 'true', 'item 2 aria-expanded');
-  await ev(P, () => document.querySelectorAll('#faq details.faq__item summary')[2].focus());
+  await reveal(2); await ev(P, () => document.querySelectorAll('#faq details.faq__item summary')[2].focus());
+  s.ok(await ev(P, () => document.activeElement === document.querySelectorAll('#faq details.faq__item summary')[2]), 'summary 3 cannot take focus');
   await P.page.keyboard.press('Enter'); await sleep(500);
   r = await st(2); s.ok(r.open && r.vis, `Enter did not open item 3 (open ${r.open}, visible ${r.vis})`); if (r.ae !== null) s.eq(r.ae, 'true', 'item 3 aria-expanded after Enter');
   const y0 = await ev(P, () => scrollY);
