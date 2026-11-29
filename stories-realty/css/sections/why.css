@@ -13,7 +13,7 @@
   @media (min-width: 64rem) { .why__statement { max-width: 28ch; } }
   .why__lead { margin-top: var(--space-xl); }
 
-  .why__grid { display: grid; gap: var(--space-lg); margin-top: var(--head-gap); }
+  .why__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); margin-top: var(--head-gap); }
 
   /* Phone cards (the rail track and its bar come from components.css) */
   .why__benefit {

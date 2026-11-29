@@ -109,7 +109,7 @@
     padding: var(--space-md) var(--space-lg);
     border-radius: var(--radius-lg);
   }
-  .hero__stat .figure { font-size: var(--text-figure-s); }
+  .hero__stat .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
   .hero__stat-label {
     max-width: 20ch;
     font-size: var(--text-sm);
