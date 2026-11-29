@@ -11,13 +11,30 @@ Status: plan, not yet applied · Date: 2026-11-29 · Inputs: `docs/V2-PLAN.md`, 
   committed spec checks `nav[aria-label="FAQ topics"]` and `.rail__track`. Several run-1 failures were already
   fixed in the test before the commit.
 - **Run 2** (this plan; log `scratchpad/v2-test-run-2.txt`): the committed spec against the committed site,
-  full suite, same machine. The table in § 1 gives the run-2 result for every run-1 failure. Probes (throwaway
-  Playwright scripts in `scratchpad/probes/`) confirmed each root cause below.
+  full suite, same machine: **284 cases, 232 PASS, 50 FAIL, 2 SKIP**. Probes (throwaway Playwright scripts in
+  `scratchpad/probes/`) confirmed each root cause below.
+
+Run-2 failures: BUILD-11 PAGE-09 PAGE-11 RESP-OVF-{320,360,390,414,667x375} RESP-FONT-(10 viewports)
+RESP-TAP-(8 viewports) SEC-PROOF-03 FORM-11 A11Y-03-{390,1440} A11Y-05-{390,1440} A11Y-06 A11Y-12 PERF-01 PERF-04
+ROB-04 V2-00 FIG-01 VIEW-01 VIEW-03-390 MARQ-02 MARQ-04 MARQ-06 FAQ-03 FAQ-04 FAQ-06 SERV-03 MSCROLL-04 PERF-08
+HALL-03 ERGO-01 ERGO-02 ERGO-03. Skipped: SEC-HOME-01 (hero still v1 stand-in), PERF-07 (liquid "pending").
+
+**Summary of the 50:** 27 failing cases come from 17 real site bugs (counting each RESP viewport once:
+overflow, tap targets, viewer photo dims, FORM-11 focus, Fig 1 stage colour, proof static grid, marquee
+focus/no-GSAP, liquid stall, FAQ scroll-spy, rail contract and dimming, viewer close, hero stand-in, icon
+aria-hidden, NRI rail snap); 7 are test bugs or over-strict/racy checks (PAGE-11, MARQ-04, HALL-03, A11Y-05
+ghosts and indicator pill, FAQ-06, ERGO-01 submit width); 4 are budget/plan decisions resolved with real
+reductions (PERF-01, PERF-08, MSCROLL-04, RESP-FONT note). The single largest cause is the **liquid-glass
+stall at 1440** (§ 1.6): it alone explains A11Y-12, FIG-01, VIEW-01, FAQ-04, the PERF-07 skip and, depending on
+timing, MI-03, VIEW-03-1440 and VIEW-04 (which failed in run 1 and passed in run 2).
 
 Run-1 failures that **pass in run 2** with no site change (the test had already been fixed):
 NAV-02, NAV-04 (hidden top bar now handled by `landedOn`), MOT-01-390, MOT-03-390, MOT-03-1440, A11Y-01,
-A11Y-02, and the run-1 forms of FAQ-03/06/07, ERGO-02 and GAL-08 where noted in § 1. **MSCROLL-05 passes**
-in both runs (no 132 ms long task on `#model` at 4x CPU in this run).
+A11Y-02, RM-01-390, ROB-02, MSCROLL-01, GAL-08, FAQ-07-390. RM-01-390, ROB-02, MOT-01 and A11Y-01 pass only
+because the committed spec tolerates rail dimming everywhere (see § 1.2: the site still dims under reduced
+motion and without GSAP; the plan fixes both). MI-03, VIEW-03-1440 and VIEW-04 pass in run 2 but are
+order-dependent victims of the liquid stall. **MSCROLL-05 passes** in both runs (no 132 ms long task on
+`#model` at 4x CPU in this run; nothing to fix).
 
 Classification key: **BUG** real site bug · **TEST** test bug, over-strict or racy · **BUDGET** budget or
 plan decision.
@@ -36,6 +53,7 @@ Line numbers are for the files as committed in 147db28.
 | RESP-FONT-* (all 10 viewports) | BUDGET | `p.testimonials__note` is 14 px **because V2-PLAN § 7.13 asks for 14 px**; the test's running-text rule (P over 60 chars ≥ 16 px on phones) already exempts `small`. The note is small print (a disclaimer), so `<small>` is the right element. | `src/partials/testimonials.html:105`: `<p class="testimonials__note"><small>Sample quotes …</small></p>`; move the font rules in `css/sections/testimonials.css:81-87` to `.testimonials__note small` (`font-size: var(--text-sm)` stays, ≥ 13 px floor holds). No test change. (WS-D) |
 | RESP-TAP-360…768 (about) | BUG | `a.link.about__more` is a stand-alone inline-flex link 28 px tall (not a link inside running text). | `css/sections/about.css:110`: add `min-height: var(--tap-min);` to `.about__more`. (WS-B) |
 | RESP-TAP-* (cases), A11Y-03-390/1440 | BUG | `.case__open` is a "stretched button": its `::after` (inset 0, `cases.css:177`) is meant to cover the tile and carries the focus ring (`cases.css:178-179`). But `.case__plate` has `backdrop-filter` (glass plate), which makes the **plate** the containing block of absolutely positioned descendants: the hit area and the ring cover the plate only (probe: a tap on the maquette hits `.case`, not the button). So the real target is the plate, the button box is 20 to 25 px tall, and the element itself has `outline: none`. | (a) `css/sections/cases.css:167-179`: give `.case__open` its own 44 px box without moving the layout: `display: block; min-width: var(--tap-min); padding-block: max(0px, calc((var(--tap-min) - 1lh) / 2)); margin-block: min(0px, calc((1lh - var(--tap-min)) / 2));`. Move the ring onto the button: `.case__open:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-xs); }` and delete the `::after` outline rule; add `.case[data-mesh="dark"] { --color-focus: var(--color-focus-on-navy); }`. Keep `::after` (it still widens the target to the plate). (b) `js/sections/cases.js:378-383`: open the viewer from a click anywhere on the tile: `const tile = event.target.closest('.case'); if (!tile \|\| event.target.closest('a')) return; open(tile, qs('.case__open', tile));` and `cursor: pointer` on `.case` (fine pointer). Keyboard still uses the button. (WS-C) |
+| ERGO-02 (run 2: "#services rail__track sticks out [38..412]"; "#nri ul.rail__track: after the swipe no card sits on a snap point") | BUG | (1) Services: the same `x: 40` track entrance as above, still mid-tween when the test measures. (2) NRI offices: two cards of `100% - 2 × --rail-peek`; after one swipe the track is at its maximum scroll and the last card cannot reach the start snap line (there is no trailing space), so it rests off-snap. Run 1's ERGO-02 failures (snap-type on `.rail`) were the old spec. | (1) fixed by the `services.js` change above. (2) `css/components.css:410-423` (phone rail): add a trailing spacer so the last card can snap to the start: `.rail__track::after { content: ""; flex: 0 0 max(0px, calc(var(--rail-peek) * 2 - var(--space-md))); }` (applies to every rail; it is a pseudo-element, so the counters and tests that read `children` are unchanged). (WS-C) |
 | BUILD-11, PAGE-09, PERF-04 | BUG | The viewer's photo slot `img.viewer__photo` (`src/partials/cases.html:294`) has no `width`/`height`. | `cases.html:294`: add `width="1600" height="1200"` (the photo-slot size, § 8.7). (WS-C) |
 
 ### 1.2 Services rail dimming, reduced motion, no GSAP
@@ -43,17 +61,17 @@ Line numbers are for the files as committed in 147db28.
 | Case(s) | Class | Root cause | Fix |
 |---|---|---|---|
 | RM-01-390, ROB-02, ROB-04 (services lines), SERV-03 ("cards with [data-active]: 0") | BUG + TEST | Two problems. **Contract drift:** V2-PLAN § 7.7 names the active rail card `[data-active]`; F0's `ui.rail` writes `data-current` (`js/core/ui.js:171,186`), and `services.css` keys the dimming on it. **Dimming without motion:** `css/sections/services.css:154` dims every non-current tile under `html.js`, so it also dims under reduced motion and when GSAP is blocked. MOT-01 and A11Y-01 pass only because the test's designed floor (`.rail__item:not([data-active])` → 0.5) matches every card when nobody sets `data-active`. | **Decision (this plan):** neighbour dimming on a rail is a design choice for motion-on phones only. Content never depends on GSAP and reduced motion never dims. Site: `js/core/ui.js:171,186` write `data-active` (not `data-current`); `css/sections/services.css:144-156, 218-219`: replace the three `data-current` selectors by `[data-active]` and change line 154 to `html.motion-ok .services__tile:not([data-active]) { opacity: 0.6; }` (the scale rule already uses `motion-ok`); drop the reduced-motion override for opacity (no longer needed); `js/sections/services.js:2,66,68`: `data-current` → `data-active`. (WS-C) Test: in `designedFloor` (`tests/site.spec.mjs:427`) apply the 0.5 rail floor **only when `html.motion-ok`** (`if (mo && el.closest(...rail...))`), so reduced motion and no-GSAP dimming fail again; in A11Y-01 (`:2535`) keep the `rail__item ≥ 0.5` allowance (that walk runs under reduced motion, so after the site fix every card is at 1 and the allowance is moot). (WS-A, tests) |
-| MI-03 | BUG (liquid, § 1.6) | At 1440 the hover lift CSS works (probe with `?liquid=off`: −2 px), but without `?liquid=off` the main thread is blocked by the liquid snapshot for about 20 s after load: the tile has not even finished its unmask and the hover transition never runs in 250 ms. | Fixed by § 1.6. No change in services. |
+| MI-03 (run 1 only; passes in run 2) | BUG (liquid, § 1.6) | At 1440 the hover lift CSS works (probe with `?liquid=off`: −2 px), but without `?liquid=off` the main thread is blocked by the liquid snapshot for about 20 s after load: the tile has not even finished its unmask and the hover transition never runs in 250 ms. | Fixed by § 1.6. No change in services. |
 
 ### 1.3 Figures, model, mandate (WS-A)
 
 | Case(s) | Class | Root cause | Fix |
 |---|---|---|---|
 | A11Y-05-390 "Fig 1" 3.28:1 | BUG | `css/figure.css:127` sets `--story-ground: var(--color-paper-2)` on `.story`, which overrides `.model { --story-ground: navy }` from the section (the closer declaration wins). On phones the sticky `#model` stage is painted **paper-2** (238, 235, 228) inside the navy sheet, and the fade under it (`figure.css:169`) goes to paper-2. The on-navy "Fig 1" label sits on glass-navy over that light band. | `css/figure.css:127`: remove the `--story-ground` declaration from `.story`; at `:162` and `:169` use `var(--story-ground, var(--color-paper-2))`. `#mandate` keeps paper-2 from `mandate.css:5`. |
-| A11Y-05-390 model chip 1.00:1 | TEST | The pressed lane chip is navy text on the shared indicator pill (a sibling `span.indicator`, `on-navy` fill). `bgOf()` only walks ancestors, so it sees navy on navy. Same blind spot for every indicator group (cases filters, NRI tabs, FAQ chips); they pass only when the pill is not measured yet. | Test helper `bgOf` (`tests/site.spec.mjs:394-399`): if `el` (or its closest `[data-indicator] > *` item) is the active item (`[aria-pressed=true], [aria-selected=true], [aria-current=true]`) and the group's `:scope > .indicator[data-ready]` exists, composite the pill's background over the chain before returning. |
+| A11Y-05-390 model chip 1.00:1 | TEST | The pressed lane chip is navy text on the shared indicator pill (a sibling `span.indicator`, `on-navy` fill). `bgOf()` only walks ancestors, so it sees navy on navy. The same blind spot applies to every indicator group (cases filters, NRI tabs, FAQ chips: light text on a transparent chip over paper); they were not reported in either run, so do not rely on that. | Test helper `bgOf` (`tests/site.spec.mjs:394-399`): if `el` (or its closest `[data-indicator] > *` item) is the active item (`[aria-pressed=true], [aria-selected=true], [aria-current=true]`) and the group's `:scope > .indicator[data-ready]` exists, composite the pill's background over the chain before returning. |
 | PERF-08 (storeys.html 141.1 KB raw > 140) | BUDGET → real reduction | 144,521 bytes. Two lossless output reductions measured on the current file: omit `data-tone="lo"` (92 lines; `.iso-line` already strokes `--anatomy-lo`, `figure.css:25`) saves 1,380 B; write relative `l0 N` / `lN 0` as `vN` / `hN` saves ≥ 1,018 B (first segments only; a full pass saves more). Together: 142.1 KB → about **138.7 KB**. | In `tools/figures/build.mjs` (the vendored kit stays untouched, DOC-02): a post-process on the emitted partial and the standalone SVGs: strip ` data-tone="lo"`; rewrite path data with h/v shorthand (all implicit `l` segments too). Rebuild with `node tools/figures/build.mjs`, keep `--check` and `--audit` green, `lines.mjs` still `line ends: 0`. Apply to `mandate.html` as well (119 KB, headroom). No budget change. |
 | MOT-03 "#model g opacity 0", "#nri hub plate transform", MSCROLL-01 "#proof/#testimonials svg opacity 0", "#faq svg rotate" | TEST (already fixed) | Run-1 only. The committed helpers skip SVG children, `data-exit` parts (the crane leaves by design), `.marquee-toggle` icons and CSS resting transforms. MOT-03-390/1440 and MSCROLL-01 pass in run 2 (see § 1.8 for the run-2 MSCROLL-01 result). | None. |
-| FIG-01 (live region never written) | BUG (liquid, § 1.6) | `figure.js:113` debounces the announcement by 700 ms correctly (probe with `?liquid=off`). At 1440 with liquid on, the 4 to 7 s html2canvas tasks block the timer, so nothing is written inside the test's 2.2 s window. | Fixed by § 1.6. Optional hardening in `js/core/figure.js:118-123`: when `goTo(i, immediate)` lands on a new step (refresh sync), still schedule the announcement (`mirror(i, true)` unless it is the initial sync). |
+| FIG-01 (live region never written; both runs) | BUG (liquid, § 1.6) | `figure.js:113` debounces correctly: probe with `?liquid=off` logs `step:2` then `live:"Step 2 of 6, Launch"` **701 ms** later. The same probe with liquid on logs nothing at all in 2.2 s: the 4 to 7 s html2canvas tasks block the timer and even the step change. | Fixed by § 1.6. Optional hardening in `js/core/figure.js:118-123`: when `goTo(i, immediate)` lands on a new step (refresh sync), still schedule the announcement (`mirror(i, true)` unless it is the initial sync). |
 | MSCROLL-04 (35.2 screens at 390) | BUDGET → trims | See § 2. WS-A share: `css/sections/model.css:8` `--step-min-h: 26svh` → `21svh` (−0.40 screen), `css/sections/mandate.css:12-18` phone caption cards `margin-block: var(--space-2xs); padding: var(--space-sm) var(--space-md)` (−0.13). | |
 
 ### 1.4 Chrome, hero, proof, about (WS-B)
@@ -70,7 +88,7 @@ Line numbers are for the files as committed in 147db28.
 |---|---|---|---|
 | MARQ-02 (#proof: focusing proof-toggle does not pause) | BUG | `ui.marquee` listens for `focusin/focusout` on the `.marquee` root only (`js/core/ui.js:61-62`); the proof toggle is a sibling inside `[data-marquee-scope]`, outside the root. V2-PLAN P7 pauses on focus-within of the marquee *group*. | `ui.js:58-63`: bind `focusin`/`focusout` on `scope` (dedupe: only the scope owner binds), and set the `focus` reason on every root of the scope; `focusout` clears it when `!scope.contains(e.relatedTarget)`. (WS-C) |
 | MARQ-04 (proof-toggle "overlaps" a wordmark) | TEST | The wordmarks scroll under the toggle's x-range **inside** `.marquee`, which has `overflow: hidden`; the toggle is a flex sibling outside that box. Nothing is visible under the toggle; the test compares unclipped item rects. | `tests/site.spec.mjs:3539`: intersect each item rect with its `closest('.marquee')` rect first and skip items whose visible part is empty. |
-| ROB-04 "proof marquee not CSS-animated without GSAP" (if still failing in run 2, § 4) | BUG | V2-TEST-NOTES § ROB-04 and V2-PLAN P7 (CSS keyframes) want the loop to run without GSAP; `ui.marquee` sets up through `_motion.media()`, which is a no-op without GSAP, and the proof CSS keys the one-row layout on `html.motion-ok`. | `ui.js:40`: run the marquee setup under `window.matchMedia('(prefers-reduced-motion: no-preference)')` (with a `change` listener) instead of `_motion.media` (nothing in it needs GSAP). `components.css:396`: hide the toggle with `[data-marquee-scope]:not(:has(.marquee[data-running])) .marquee-toggle, .marquee:not([data-running]) ~ .marquee-toggle { display: none; }` instead of `html:not(.motion-ok)`. `proof.css:36-41` and the testimonials row rules: `html.motion-ok .proof …` → `.proof .marquee[data-running] …` (with `.proof__inner:has(.marquee[data-running])` for the fixed band height). |
+| ROB-04 "proof marquee not CSS-animated without GSAP" (both runs; the services lines of run 1 now pass only through the test's rail floor, § 1.2) | BUG | V2-TEST-NOTES § ROB-04 and V2-PLAN P7 (CSS keyframes) want the loop to run without GSAP; `ui.marquee` sets up through `_motion.media()`, which is a no-op without GSAP, and the proof CSS keys the one-row layout on `html.motion-ok`. | `ui.js:40`: run the marquee setup under `window.matchMedia('(prefers-reduced-motion: no-preference)')` (with a `change` listener) instead of `_motion.media` (nothing in it needs GSAP). `components.css:396`: hide the toggle with `[data-marquee-scope]:not(:has(.marquee[data-running])) .marquee-toggle, .marquee:not([data-running]) ~ .marquee-toggle { display: none; }` instead of `html:not(.motion-ok)`. `proof.css:36-41` and the testimonials row rules: `html.motion-ok .proof …` → `.proof .marquee[data-running] …` (with `.proof__inner:has(.marquee[data-running])` for the fixed band height). |
 
 ### 1.6 Liquid glass (WS-D)
 
@@ -82,7 +100,7 @@ Line numbers are for the files as committed in 147db28.
 
 | Case(s) | Class | Root cause | Fix |
 |---|---|---|---|
-| VIEW-01, VIEW-04 (click timeout), VIEW-03-1440 (controls not visible) | BUG (liquid, § 1.6) | Probe with liquid off: `page.click('#case-makuta .case__open')` opens the viewer at once. With liquid on the main thread is blocked (no animation frames, so Playwright's "stable" check never completes) and the viewer's open timeline cannot run. | § 1.6. After it, the tile-wide click (§ 1.1 b) also gives Playwright a large stable target. |
+| VIEW-01 (run 2: "Enter on the tile button did not open the viewer"; run 1: click timeout), VIEW-04 and VIEW-03-1440 (run 1 only) | BUG (liquid, § 1.6) | Probe with `?liquid=off`: click, Enter and Space each open the right project. With liquid on, the same script's first click times out (no animation frames during the html2canvas tasks, so Playwright's "stable" check never completes) and later actions land while the open/close timelines are frozen. Which step fails depends on when the stall ends. | § 1.6. After it, the tile-wide click (§ 1.1 b) also gives Playwright a large stable target. |
 | VIEW-03-390 (close 44 < 48), ERGO-01 (close centre at 34 of 844) | BUG | V2-PLAN § 7.9: on phones "controls in a bottom bar above the safe area (thumb zone)". `cases.css:449,496-500` keep the close button at the top right of the stage at 44 px. | `css/sections/cases.css:496-500` (phone block): `.viewer__close { top: auto; right: var(--gutter); bottom: calc(var(--space-sm) + env(safe-area-inset-bottom) + (3.5rem - var(--tap)) / 2); width: var(--tap); height: var(--tap); }` and give `.viewer__bar` `padding-right: calc(var(--gutter) + var(--tap) + var(--space-md))` so the counter and arrows sit left of it. The downward swipe-to-close stays. Desktop keeps the 44 px top-right close. |
 | GAL-08 (run 1: no injected img) | TEST (already fixed) | Run-1 spec looked for `figure.case__media[data-slot] img`; the build emits `img.case__media[data-photo]` (HANDOFF § 12.3). The committed spec accepts both. Run-2 result in § 4. | None unless § 4 says otherwise. |
 
@@ -90,8 +108,10 @@ Line numbers are for the files as committed in 147db28.
 
 | Case(s) | Class | Root cause | Fix |
 |---|---|---|---|
-| FAQ-03, FAQ-06 (run 1: chip selector null) | TEST (already fixed) | Run-1 spec used `nav.faq__groups`; the partial has `nav.faq__chips[aria-label="FAQ topics"]` and the committed spec uses `nav[aria-label="FAQ topics"]`. | None (see § 4 for run 2). |
-| FAQ-07-390 (#faq-sales top 136, header 0, chips 0) | TEST (already fixed) | Probe on the committed site: header bottom 56, chip row bottom 118, group top 136: inside the allowed window. Run 1 measured with the older spec. | None (see § 4). |
+| FAQ-03 (run 2: "#faq-mandates in view: current chip [#faq-capital]") | BUG | Run 1 failed on the old chip selector; run 2 finds the chips. The scroll-spy in `js/sections/faq.js:94-106` drops every IntersectionObserver entry that arrives during the 1.1 s lock after a chip click, and an IO never re-reports a state that did not change. The test clicks the last chip (capital), then scrolls to mandates inside the lock window: the mandates entry is dropped and capital stays current. `entries.filter(...).pop()` also picks the last entry of a batch, not the current state. | `faq.js:94-106`: keep a `Set` of groups inside the band, updated on every callback even while locked; a `pick()` that chooses the last in-band group in document order; call `pick()` from the IO callback when not locked and from a `setTimeout(pick, lockLeft)` when the lock expires. (WS-D) |
+| FAQ-04 (run 2 only: "height did not grow by 150 ms") | BUG (liquid, § 1.6) | Passed in run 1. Probe with `?liquid=off`: heights 84 → 96 → 171 → 218 → 218 px at 0/150/300/450/900 ms: the grid-rows animation works. Run 2 hit the stall window. | § 1.6. |
+| FAQ-06 (run 2: "#faq-mandates: chip row top 260, want 64") | TEST | The chip row is sticky inside `.faq__layout`; with the first group's top at 40 % of the viewport (the test's placement) the row's natural position (260 px) is still below the top bar, so it is correctly not stuck yet. It sticks as soon as the groups scroll under it. | `tests/site.spec.mjs:3737`: place each group just under the chip row before measuring, e.g. `g.top + scrollY - innerHeight * 0.1` (row natural position above 64 px, so it must be stuck). |
+| FAQ-07-390 (run 1 only) | TEST (already fixed) | Run 2 passes. Probe: header bottom 56, chip row bottom 118, group top 136. | None. |
 | FORM-11 (sales tile → focus "") | BUG | `js/sections/contact.js:211-218`: a far tile click jumps to `#contact` and calls `control('name').focus()` at once, but the fields are still `visibility: hidden` from the entrance `motion.rise` (`:95`), and a hidden control cannot take focus. Later tiles pass because the fields have been revealed by then. | Before focusing (both branches, `:217` and `:220`), finish the entrance of the form: keep the `rise()`/`unmask()` triggers returned at `:94-95` and call `st.progress(1)`/`kill()` on them, or `motion.gsap?.set(qsa('.field, .contact__submit', form), { clearProps: 'opacity,visibility,transform' })` plus `form` clip-path clear; then focus. |
 | PAGE-11 (labels not visible) | TEST (racy) | The labels are static and visible; at 1440 the test checks right after load, while `.field` is still hidden by the designed scroll entrance (`contact.js:95`, allowed by ADR-017). | `tests/site.spec.mjs:1054`: open with `reducedMotion: 'reduce'`, or `scrollToSel(P, '#contact-form', 100)` and wait 1 s before the check. |
 | ERGO-01 (submit 287 of 342) | TEST | The submit is already `width: 100%` of the form's content box on phones (`contact.css:70`); the test compares with the bezel's outer width (two bezel paddings wider). | `tests/site.spec.mjs:4052`: compare with the submit's parent content width (`.contact__submit` `clientWidth`) or with `#contact-form .bezel__inner` minus its padding. |
@@ -160,6 +180,7 @@ hardening), `tests/site.spec.mjs`, `tests/TEST-CASES.md`.
    - MARQ-04 (`:3539`): clip item rects to their `.marquee`.
    - ERGO-01 (`:4052`): compare with the submit's container content width.
    - HALL-03 (`:4012-4014`): look for `"` before `norm()`.
+   - FAQ-06 (`:3737`): place each group just under the chip row before checking that the row is stuck.
 
 Re-test: `node tests/site.spec.mjs --only=A11Y-05,PERF-08,BUILD-14,RESP-OVF,MSCROLL,SEC-MODEL,MAND,FIG,MOT,RM-01,PAGE-11,MARQ-04,ERGO-01,HALL-03`
 and `node tools/figures/build.mjs --check --audit`.
@@ -194,6 +215,7 @@ Files: `css/sections/services.css`, `js/sections/services.js`, `src/partials/cas
 6. `cases.css:167-179` + `cases.js:378-383`: 44 px button box, ring on the button, tile-wide click (RESP-TAP, A11Y-03).
 7. `cases.css:496-500`: phone close button in the bottom bar at 48 px (VIEW-03-390, ERGO-01).
 8. T14 in `capital.css`.
+9. `components.css:410-423`: trailing spacer on phone rails so the last card snaps (ERGO-02, NRI offices).
 
 Re-test: `node tests/site.spec.mjs --only=RESP-OVF,RESP-TAP,ERGO,SERV,RM-01,ROB-0,MOT-01,A11Y-01,A11Y-03,BUILD-11,PAGE-09,PERF-04,VIEW,GAL,MARQ,SEC-NRI,SEC-CASES,SEC-SERV`
 
@@ -205,12 +227,13 @@ Files: `js/core/liquid.js`, `js/sections/contact.js`, `css/sections/contact.css`
 1. `liquid.js`: band-limited `ignoreElements`, lazy second panel, 1.5 s snapshot budget (A11Y-12, PERF-07, and the
    1440 knock-ons VIEW-01/03-1440/04, FIG-01, MI-03).
 2. `contact.js:211-220`: finish the form entrance before focusing Name (FORM-11).
+2b. `faq.js:94-106`: scroll-spy keeps its in-band set during the click lock and re-picks when the lock ends (FAQ-03).
 3. `testimonials.html:105` + `testimonials.css:81-87`: note text in `<small>` (RESP-FONT-*); testimonials row rules
    keyed on `.marquee[data-running]` if they use `html.motion-ok` (ROB-04 parity with FX-B/FX-C).
 4. `why.html`, `faq.html`: `aria-hidden="true"` on every `svg.icon` (A11Y-06).
 5. T10 to T13 in `alliances.css` and `contact.css`.
 
-Re-test: `node tests/site.spec.mjs --only=A11Y-12,PERF-07,VIEW,FIG-01,MI-03,MARQ,FORM,RESP-FONT,A11Y-06,SEC-ALLY,SEC-CONTACT,SEC-TESTI,FAQ,MSCROLL-04`
+Re-test: `node tests/site.spec.mjs --only=A11Y-12,PERF-07,VIEW,FIG-01,MI-03,FAQ,MARQ,FORM,RESP-FONT,A11Y-06,SEC-ALLY,SEC-CONTACT,SEC-TESTI,MSCROLL-04`
 plus the 1440 stall probe: load `/` at 1440 without `?liquid=off`, record long tasks for 25 s; none over 200 ms.
 
 ### Order and integration
@@ -220,6 +243,14 @@ test changes are only verifiable once the rail and the 1440 stall are fixed; the
 runs the full `node tests/site.spec.mjs`, `node build.mjs --release` (expected exit 1, testimonials) and records
 MSCROLL-04's screen count.
 
-## 4. Run-2 results for the cases not discussed above
+## 4. Expected result after the four workstreams
 
-(filled in from `scratchpad/v2-test-run-2.txt`; see the end of this file)
+Every run-2 failure is mapped above; none is left unassigned. Expected after FX-A to FX-D: 284 cases, 284 PASS
+or 283 PASS + PERF-07 SKIP only if headless WebGL is unavailable on the integration machine (it is available
+here, so PERF-07 should run and pass once the stall is gone). `node build.mjs --release` still exits 1 by design
+(testimonials placeholders, ADR-023). If any of MI-03, VIEW-03-1440, VIEW-04 or FAQ-04 still flakes after FX-D,
+measure long tasks at 1440 first: they share the stall, not a section bug.
+
+Probes used for this plan (rerun them after the fixes): `scratchpad/probes/ovf*.cjs` (overflow culprits),
+`nri.cjs`, `svc*.cjs`, `len*.cjs` (page length with the § 2 trims injected), `liq.cjs` (1440 stall),
+`fig01.cjs`, `view2.cjs`, `faq4.cjs`, `faq7.cjs`, `marq.cjs`, `stretch.cjs`, `chips*.cjs`, `fig1.cjs`, `proof.cjs`.
