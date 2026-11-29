@@ -97,7 +97,11 @@ export function marquee(root) {
         const paused = btn.getAttribute('aria-pressed') !== 'true';
         qsa('[data-marquee-toggle]', scope).forEach((b) => { b.setAttribute('aria-pressed', String(paused)); });
         label(paused);
-        (scope === root ? [root] : qsa('[data-marquee]', scope)).forEach((el) => setReason(el, 'user', paused));
+        (scope === root ? [root] : qsa('[data-marquee]', scope)).forEach((el) => {
+          setReason(el, 'user', paused);
+          // An explicit Play overrides the passive focus/hover pauses until focus leaves and returns.
+          if (!paused) { setReason(el, 'focus', false); setReason(el, 'hover', false); }
+        });
       }));
     });
 
