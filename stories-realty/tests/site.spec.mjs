@@ -1672,7 +1672,7 @@ test('SEC-CAT-01', 'catalysts: h2, lead, real <ol> of 3 rows with CSS counter nu
   r.forEach((x, i) => { s.ok(!/\b0[1-3]\b/.test(x.txt), `row ${i + 1} has a literal numeral in HTML`); s.ok(/counter/.test(x.before) || /counter/.test(x.marker) || (x.lst && x.lst !== 'none'), `row ${i + 1} has no CSS counter numeral (::before ${x.before})`); });
   s.done();
 });
-test('SEC-SERV-01', 'services: 10 tile links to #contact in pillar order, valid data-interest, h3 names, "5,000+" written out; practices icon is i-lightbulb, no i-sparkles', { parts: ['services'], shared: 'content' }, async (t) => {
+test('SEC-SERV-01', 'services: 10 tile links to #contact in pillar order, valid data-interest, h3 names, "5,000+" written out; practices icon is i-lightbulb, no i-sparkles', { parts: ['services@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#services-title'), TITLES.services, 'h2');
@@ -1692,7 +1692,7 @@ test('SEC-SERV-01', 'services: 10 tile links to #contact in pillar order, valid 
   s.eq(await count(P, 'use[href="#i-sparkles"], use[href$="sparkles"]'), 0, 'sparkles icon in use');
   s.done();
 });
-test('SEC-SERV-02', 'services bento (≥ 48rem): no overlapping tiles at 768/1024/1280/1440; sales tile spans two rows from 64rem; at 390 the tiles sit in a .rail instead', { parts: ['services'] }, async (t) => {
+test('SEC-SERV-02', 'services bento (≥ 48rem): no overlapping tiles at 768/1024/1280/1440; sales tile spans two rows from 64rem; at 390 the tiles sit in a .rail instead', { parts: ['services@v2'] }, async (t) => {
   const s = soft();
   for (const w of [768, 1024, 1280, 1440]) {
     const P = await t.open({ width: w, height: 900, reducedMotion: 'reduce' });
@@ -1715,127 +1715,124 @@ test('SEC-SERV-02', 'services bento (≥ 48rem): no overlapping tiles at 768/102
   s.ok(new Set(m.tops).size <= 2, `390: tiles are stacked vertically instead of a horizontal rail (tops ${[...new Set(m.tops)].slice(0, 6).join(',')})`);
   s.done();
 });
-test('SEC-MODEL-01', 'model: h2, lead, 7 stages (name + description), data-state on each, 7-floor navy tower, 4-row comparison', { parts: ['model'], shared: 'content' }, async (t) => {
+test('SEC-MODEL-01', 'model: h2, lead, 8 captions (step 0 + the 7 v1 stages), [data-testid=model-tower] on .figure-art[data-figure=storeys] with g.fig-part steps 0..7, 4-row comparison', { parts: ['model@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#model-title'), TITLES.model, 'h2');
   s.ok((await txt(P, '#model')).includes(LEADS.model), 'lead');
-  const st = await ev(P, () => [...document.querySelectorAll('#model ol.model__stages > li.model__stage')].map((li) => ({ n: li.dataset.stage, st: li.dataset.state, h3: window.__t.norm(li.querySelector('h3')?.textContent), p: window.__t.norm(li.querySelector('p')?.textContent) })));
-  s.eq(st.length, 7, 'stage count');
-  STAGES.forEach(([n, d], i) => { const x = st[i]; if (!x) return; s.eq(x.n, String(i + 1), `stage ${i + 1} data-stage`); s.eq(x.h3, n, `stage ${i + 1} name`); s.eq(x.p, d, `stage ${i + 1} description`); s.ok(['todo', 'active', 'done'].includes(x.st), `stage ${i + 1} data-state="${x.st}"`); });
-  s.eq(await count(P, '[data-testid="model-tower"] .tower__floor'), 7, 'model tower floors');
-  s.ok(await count(P, '#model .tower--navy') >= 1, '.tower--navy wrapper missing');
+  const st = await ev(P, () => [...document.querySelectorAll('#model .story__step[data-step]')].map((li) => ({ n: li.dataset.step, label: li.dataset.label, h3: window.__t.norm(li.querySelector('h3')?.textContent), p: window.__t.norm(li.querySelector('p')?.textContent) })));
+  s.eq(st.length, 8, 'caption count (#model .story__step[data-step])');
+  st.forEach((x, i) => s.eq(x.n, String(i), `caption ${i + 1} data-step`));
+  if (st[0]) { s.eq(st[0].h3, MODEL_STEP0[0], 'step 0 h3'); s.eq(st[0].p, MODEL_STEP0[1], 'step 0 text'); }
+  STAGES.forEach(([n, d], i) => { const x = st[i + 1]; if (!x) return; s.eq(x.h3, n, `step ${i + 1} name`); s.eq(x.p, d, `step ${i + 1} description`); s.eq(x.label, n, `step ${i + 1} data-label`); });
+  const fig = await ev(P, () => { const f = document.querySelector('[data-testid="model-tower"]'); return f && { ok: f.matches('.figure-art[data-figure="storeys"]'), steps: [...new Set([...f.querySelectorAll('g.fig-part[data-step]')].map((g) => g.dataset.step))].sort(), svg: !!f.querySelector('svg.iso-svg[role="img"][aria-label]') }; });
+  s.ok(fig && fig.ok, '[data-testid="model-tower"] is not .figure-art[data-figure="storeys"]');
+  if (fig) { s.eq(fig.steps.join(''), '01234567', 'g.fig-part[data-step] groups'); s.ok(fig.svg, 'storeys svg.iso-svg lacks role="img"/aria-label'); }
+  s.eq(await count(P, '#model .tower__floor, #model svg.tower'), 0, 'v1 tower floors still present');
   const rows = await ev(P, () => [...document.querySelectorAll('[data-testid="compare"] tbody tr')].map((tr) => [...tr.cells].map((c) => window.__t.norm(c.textContent))));
   s.eq(rows.length, 4, 'comparison rows');
   COMPARE.forEach(([a, b], i) => { const r = rows[i] || []; s.ok(r.some((c) => c.includes(a)) && r.some((c) => c.includes(b)), `comparison row ${i + 1}: ${JSON.stringify(r)}`); });
   s.eq(await txt(P, '[data-testid="compare"] caption'), 'Typical developer journey compared with the STORIES-led journey', 'table caption');
-  s.eq((await txts(P, '[data-testid="compare"] thead th')).join('|'), 'Typical developer journey|STORIES-led journey', 'table heads');
+  s.eq((await txts(P, '[data-testid="compare"] thead th')).filter(Boolean).join('|'), 'Typical developer journey|STORIES-led journey', 'table heads');
   s.done();
 });
-test('SEC-MODEL-02', 'model at 1440 with motion: data-active-stage walks 1→7 in order while scrolling, back down when scrolling up; no .pin-spacer', { parts: ['model'] }, async (t) => {
+test('SEC-MODEL-02', 'model at 1440 with motion: data-active-stage walks 1→7 in order while scrolling (half-screen steps), back down on scroll up; stage sticky, no .pin-spacer', { parts: ['model@v2'] }, async (t) => {
   const P = await t.open({ width: 1440, height: 900 });
   await waitHero(P);
-  const geo = await ev(P, () => { const tr = document.querySelector('#model .model__track'); if (!tr) return null; const r = tr.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height }; });
-  assert(geo, '.model__track missing');
   const s = soft();
-  s.ok(geo.h > 1.8 * 900, `track only ${Math.round(geo.h)}px tall (want ~260svh)`);
-  const seq = [];
-  for (let i = 0; i <= 40; i++) {
-    const y = geo.top - 200 + ((geo.h - 900 + 400) * i) / 40;
-    await ev(P, (y) => window.scrollTo({ top: y, behavior: 'instant' }), y); await sleep(70);
-    seq.push(await attr(P, 'section#model', 'data-active-stage'));
-  }
-  const nums = seq.filter((x) => /^[1-7]$/.test(x)).map(Number);
-  s.ok(nums.length > 10, `data-active-stage never numeric while scrolling (${[...new Set(seq)].join(',')})`);
-  for (let i = 1; i < nums.length; i++) if (nums[i] < nums[i - 1]) { s.ok(false, `stage went backwards while scrolling down: ${nums.join('')}`); break; }
-  for (let k = 1; k <= 7; k++) s.ok(nums.includes(k), `stage ${k} never active (${nums.join('')})`);
-  const states = await ev(P, () => [...document.querySelectorAll('#model .model__stage')].map((e) => e.dataset.state).join(','));
-  s.ok(/^done,done,done,done,done,done,active$/.test(states) || nums[nums.length - 1] !== 7, `at stage 7, stage states are ${states}`);
-  await ev(P, (y) => window.scrollTo({ top: y, behavior: 'instant' }), geo.top + 40); await sleep(400);
-  const back = await attr(P, 'section#model', 'data-active-stage');
-  s.ok(['1', '2'].includes(back), `scrolling back up leaves data-active-stage=${back}`);
+  const w = await figureWalk(P, 'section#model', 'data-active-stage');
+  checkWalk(s, w, '#model 1440', 7);
+  s.eq(await ev(P, () => { const st = document.querySelector('#model .story__stage'); return st && getComputedStyle(st).position; }), 'sticky', '#model .story__stage position');
   s.eq(await count(P, '.pin-spacer'), 0, '.pin-spacer elements (ScrollTrigger pin is banned)');
   s.done();
 });
-for (const [id, o] of [['SEC-MODEL-03', { width: 1440, height: 900, reducedMotion: 'reduce' }], ['SEC-MODEL-04', { width: 390, height: 844 }]]) {
-  test(id, `model ${o.reducedMotion ? 'at 1440 with reduced motion' : 'at 390'}: data-active-stage="all", every stage and floor done and fully opaque`, { parts: ['model'] }, async (t) => {
-    const P = await t.open(o);
-    await scrollToSel(P, '#model', 0); await scrollThrough(P, { step: 0.5 });
-    const r = await ev(P, () => ({ a: document.querySelector('section#model')?.dataset.activeStage, st: [...document.querySelectorAll('#model [data-state]')].map((e) => e.dataset.state), op: [...document.querySelectorAll('#model .model__stage, #model .tower__floor')].map((e) => window.__t.effOpacity(e)) }));
+for (const w of [1440, 390]) {
+  test(`SEC-MODEL-03-${w}`, `model at ${w} with reduced motion: data-active-stage="all", figure finished, every caption at opacity 1, stage not sticky`, { parts: ['model@v2'] }, async (t) => {
+    const P = await t.open({ width: w, height: w < DESKTOP ? 844 : 900, reducedMotion: 'reduce', mobile: w < DESKTOP });
+    await scrollToSel(P, '#model', 0); await scrollThrough(P, { step: 0.5, pause: 60 });
     const s = soft();
-    s.eq(r.a, 'all', 'data-active-stage');
-    s.ok(r.st.every((x) => x === 'done'), `data-state values: ${[...new Set(r.st)].join(',')}`);
-    const floors = await ev(P, () => [...document.querySelectorAll('#model .tower__floor')].map((f) => f.dataset.state || '(none)'));
-    s.ok(floors.length === 7 && floors.every((x) => x === 'done'), `model tower floors data-state: ${floors.join(',')} (PLAN §4.6: HTML ships data-state="done" on every floor)`);
-    s.ok(r.op.every((x) => x > 0.99), `some stages/floors dimmed: ${r.op.map((x) => x.toFixed(2)).join(',')}`);
+    s.eq(await attr(P, 'section#model', 'data-active-stage'), 'all', 'data-active-stage');
+    (await figProblems(P, 'storeys')).slice(0, 8).forEach((x) => s.ok(false, x));
+    const caps = await ev(P, () => [...document.querySelectorAll('#model .story__step')].map((c) => window.__t.effOpacity(c)));
+    s.ok(caps.length === 8 && caps.every((o) => o > 0.99), `caption opacities ${caps.map((o) => o.toFixed(2)).join(',')}`);
+    s.ok(await ev(P, () => getComputedStyle(document.querySelector('#model .story__stage')).position !== 'sticky'), '.story__stage still sticky under reduced motion');
     s.eq(await count(P, '.pin-spacer'), 0, '.pin-spacer');
     s.done();
   });
 }
-test('SEC-CASES-01', 'cases: h2, lead, 19 cards (names, categories, h3 each), 4 filters, "All" pressed, count "Showing 19 projects"', { parts: ['cases'], shared: 'content' }, async (t) => {
+test('SEC-MODEL-04', 'model at 390 with motion (phones animate in v2): data-active-stage walks 1→7 and back; stage sticky at the top', { parts: ['model@v2'] }, async (t) => {
+  const P = await t.open({ width: 390, height: 844, mobile: true });
+  await waitHero(P);
+  const s = soft();
+  const w = await figureWalk(P, 'section#model', 'data-active-stage');
+  checkWalk(s, w, '#model 390', 7);
+  s.eq(await ev(P, () => getComputedStyle(document.querySelector('#model .story__stage')).position), 'sticky', '#model .story__stage position at 390');
+  s.eq(await count(P, '.pin-spacer'), 0, '.pin-spacer');
+  s.done();
+});
+test('SEC-CASES-01', 'gallery: h2, lead, 19 article.case (h3, data-slug, data-type, .case__open button with aria-haspopup=dialog → case-viewer), 4 filters, "All" pressed, "Showing 19 projects"', { parts: ['cases@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#cases-title'), TITLES.cases, 'h2');
   s.ok((await txt(P, '#cases')).includes(LEADS.cases), 'lead');
-  const cards = await ev(P, () => [...document.querySelectorAll('#cases article.case')].map((a) => ({ c: a.dataset.category, h3: window.__t.norm(a.querySelector('h3.case__name')?.textContent), slot: a.querySelector('figure.case__media[data-slot]')?.dataset.slot, slotHidden: a.querySelector('figure.case__media')?.hidden, feat: a.classList.contains('case--featured') })));
-  s.eq(cards.length, 19, 'card count');
-  CASES.forEach(([slug, name, cat], i) => {
-    const c = cards.find((x) => x.h3 === name);
-    if (!s.ok(c, `card "${name}" missing`)) return;
-    s.eq(c.c, cat, `${name} data-category`); s.eq(c.slot, `case-${slug}`, `${name} photo slot`); s.ok(c.slotHidden, `${name} empty photo slot not hidden`);
-    s.eq(c.feat, cat === 'signature', `${name} .case--featured`);
+  const cards = await ev(P, () => [...document.querySelectorAll('#cases article.case')].map((a) => { const b = a.querySelector('h3 button.case__open'); return { slug: a.dataset.slug, type: a.dataset.type, c: a.dataset.category, id: a.id, h3: window.__t.norm(a.querySelector('h3')?.textContent), btn: b && { type: b.getAttribute('type'), hp: b.getAttribute('aria-haspopup'), ac: b.getAttribute('aria-controls') } }; }));
+  s.eq(cards.length, 19, 'article.case count');
+  CASES.forEach(([slug, name, cat]) => {
+    const c = cards.find((x) => x.slug === slug);
+    if (!s.ok(c, `tile data-slug="${slug}" missing`)) return;
+    s.eq(c.h3, name, `${slug} h3`); s.eq(c.c, cat, `${slug} data-category`); s.eq(c.id, `case-${slug}`, `${slug} id`);
+    s.ok(c.type, `${slug} has no data-type`);
+    s.ok(c.btn, `${slug}: no button.case__open inside its h3`);
+    if (c.btn) { s.eq(c.btn.type, 'button', `${slug} .case__open type`); s.eq(c.btn.hp, 'dialog', `${slug} aria-haspopup`); s.eq(c.btn.ac, 'case-viewer', `${slug} aria-controls`); }
   });
   const f = await ev(P, () => [...document.querySelectorAll('#cases .cases__filters .filter[data-filter]')].map((b) => ({ f: b.dataset.filter, t: window.__t.norm(b.textContent), p: b.getAttribute('aria-pressed'), type: b.getAttribute('type') })));
   s.eq(f.map((x) => `${x.f}:${x.t}`).join('|'), CASE_FILTERS.map(([a, b]) => `${a}:${b}`).join('|'), 'filters');
   s.eq(f.filter((x) => x.p === 'true').map((x) => x.f).join(','), 'all', 'pressed filter at rest');
   s.ok(f.every((x) => x.type === 'button'), 'filter buttons need type="button"');
-  s.eq(await attr(P, '#cases .cases__filters', 'role'), 'group', 'filters role'); s.eq(await attr(P, '#cases .cases__filters', 'aria-label'), 'Filter case studies', 'filters aria-label');
+  s.eq(await attr(P, '#cases .cases__filters', 'role'), 'group', 'filters role'); s.eq(await attr(P, '#cases .cases__filters', 'aria-label'), 'Filter projects', 'filters aria-label');
   s.eq(await txt(P, '[data-testid="cases-count"]'), 'Showing 19 projects', 'count text'); s.eq(await attr(P, '[data-testid="cases-count"]', 'aria-live'), 'polite', 'count aria-live');
+  s.ok(await count(P, 'dialog#case-viewer[data-testid="case-viewer"][aria-labelledby="viewer-title"]') === 1, 'dialog#case-viewer[data-testid=case-viewer][aria-labelledby=viewer-title] missing');
   s.ok(!(await txt(P, '#cases')).match(/\[Add/), '"[Add …]" placeholder in cases');
   s.done();
 });
 async function caseVisible(P) { return ev(P, () => [...document.querySelectorAll('#cases article.case')].filter((a) => window.__t.shown(a)).map((a) => a.dataset.category)); }
-test('SEC-CASES-02', 'case filters: visible 7/3/5/19 per filter, exactly one aria-pressed, count text updates, legacy only under All', { parts: ['cases'] }, async (t) => {
+test('SEC-CASES-02', 'gallery filters (Flip): visible 7/3/5/19 per filter after the tweens settle, exactly one aria-pressed, count text, legacy only under All, nothing left semi-transparent', { parts: ['cases@v2'] }, async (t) => {
   const P = await t.open({ width: 1440, height: 900 });
-  await waitHero(P); await sleep(500);
+  await waitHero(P); await scrollToSel(P, '#cases', 80); await sleep(500);
   const s = soft();
-  const casesSettled = (n) => P.page.waitForFunction((n) => {
-    const vis = [...document.querySelectorAll('#cases article.case')].filter((a) => window.__t.rendered(a));
-    return vis.length === n && vis.every((a) => window.__t.effOpacity(a) > 0.99);
-  }, n, { timeout: 6000 }).then(() => true, () => false);
   for (const [f, , n] of [...CASE_FILTERS.slice(1), CASE_FILTERS[0]]) {
-    await P.page.click(`#cases .filter[data-filter="${f}"]`); await casesSettled(n);
+    await clickFilter(P, f);
     const vis = await caseVisible(P);
-    s.eq(vis.length, n, `"${f}" visible cards`);
+    s.eq(vis.length, n, `"${f}" visible tiles`);
     if (f !== 'all') s.ok(vis.every((c) => c === f), `"${f}" shows other categories: ${[...new Set(vis)].join(',')}`);
-    else s.ok(vis.includes('legacy'), 'legacy cards hidden under All');
+    else s.ok(vis.includes('legacy'), 'legacy tiles hidden under All');
     const pressed = await ev(P, () => [...document.querySelectorAll('#cases .filter[aria-pressed="true"]')].map((b) => b.dataset.filter));
     s.eq(pressed.join(','), f, `pressed after "${f}"`);
     s.eq(await txt(P, '[data-testid="cases-count"]'), `Showing ${n} projects`, `count text after "${f}"`);
+    s.eq(await attr(P, '#cases .cases__grid', 'data-filter'), f, `.cases__grid[data-filter] after "${f}"`);
     const op = await ev(P, () => [...document.querySelectorAll('#cases article.case')].filter((a) => window.__t.rendered(a)).map((a) => window.__t.effOpacity(a)).filter((o) => o < 0.99).length);
-    s.eq(op, 0, `cards left semi-transparent after "${f}"`);
+    s.eq(op, 0, `tiles left semi-transparent after "${f}"`);
   }
   s.done();
 });
-test('SEC-CASES-03', 'case filters edge: re-clicking the active filter never empties the grid; keyboard Enter/Space work; rapid switching settles', { parts: ['cases'] }, async (t) => {
+test('SEC-CASES-03', 'gallery filters edge: re-clicking the active filter never empties the grid; Enter/Space work; rapid switching settles on the last; no page overflow at 390', { parts: ['cases@v2'] }, async (t) => {
   const P = await t.open({ width: 390, height: 844 });
+  await scrollToSel(P, '#cases', 60);
   const s = soft();
-  await P.page.click('#cases .filter[data-filter="current"]'); await sleep(300);
-  await P.page.click('#cases .filter[data-filter="current"]'); await sleep(400);
+  await clickFilter(P, 'current'); await clickFilter(P, 'current');
   let vis = await caseVisible(P);
-  const pressed = await ev(P, () => document.querySelectorAll('#cases .filter[aria-pressed="true"]').length);
   s.ok(vis.length > 0, 'grid empty after re-clicking the active filter (no empty state allowed)');
-  s.eq(pressed, 1, 'pressed filters after re-click');
-  await P.page.focus('#cases .filter[data-filter="signature"]'); await P.page.keyboard.press('Enter'); await sleep(400);
+  s.eq(await ev(P, () => document.querySelectorAll('#cases .filter[aria-pressed="true"]').length), 1, 'pressed filters after re-click');
+  await P.page.focus('#cases .filter[data-filter="signature"]'); await P.page.keyboard.press('Enter'); await galSettled(P);
   s.eq((await caseVisible(P)).length, 3, 'Enter on "Signature cases"');
-  await P.page.focus('#cases .filter[data-filter="results"]'); await P.page.keyboard.press('Space'); await sleep(400);
+  await P.page.focus('#cases .filter[data-filter="results"]'); await P.page.keyboard.press('Space'); await galSettled(P);
   s.eq((await caseVisible(P)).length, 5, 'Space on "Sales results"');
   await ev(P, () => { for (const f of ['all', 'current', 'signature', 'results', 'current', 'all', 'signature']) document.querySelector(`#cases .filter[data-filter="${f}"]`).click(); });
-  await sleep(800);
+  await sleep(300); await galSettled(P, 4000);
   vis = await caseVisible(P);
-  s.eq(vis.length, 3, 'visible cards after rapid switching ending on "signature"');
+  s.eq(vis.length, 3, 'visible tiles after rapid switching ending on "signature"');
   s.eq(await txt(P, '[data-testid="cases-count"]'), 'Showing 3 projects', 'count after rapid switching');
-  const rail = await ev(P, () => { const r = document.querySelector('#cases .cases__filters'); return { sw: document.documentElement.scrollWidth, iw: innerWidth, right: r.getBoundingClientRect().right }; });
+  const rail = await ev(P, () => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
   s.ok(rail.sw <= rail.iw, `filter rail causes page overflow (${rail.sw} > ${rail.iw})`);
   s.ok(realErrors(P).length === 0, realErrors(P).join('\n'));
   s.done();
