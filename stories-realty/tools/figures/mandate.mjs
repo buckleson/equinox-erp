@@ -8,27 +8,27 @@ export const STEPS = 7;
 export const VIEW = { width: 640, height: 560 };
 export const LABELS = ["Agreement", "Position", "Launch", "Salesforce", "Partners", "Collect", "Report"];
 
-const PLATE = { x: -200, y: -150, w: 400, d: 300, r: 10 };
+const PLATE = { x: -170, y: -122, w: 340, d: 244, r: 10 };
 const DAIS = 6;                                            // station and table plinth height (z 0..6)
-const TAB = { x: -50, y: -50, w: 100, d: 100, r: 4 };      // owner's table plinth
+const TAB = { x: -44, y: -44, w: 88, d: 88, r: 4 };        // owner's table plinth
 const PIPE = 1.8, PZ = 3;                                  // conduit radius and axis height (a straight run on the dais level)
 
 // Stations: centre, size of the dais, and the conduit route from the station port to the table port.
 // Ports are short discs on a dais face (axis along the conduit's end legs).
 const ST = [
-  { n: 1, c: [-140, -95], w: 68, d: 52, port: [-106, -95, "+x"], via: [[-22, -95]], end: [-22, -53, "-y"], tab: [-22, -50, "-y"] },
-  { n: 2, c: [78, -100], w: 68, d: 52, port: [44, -100, "-x"], via: [[22, -100]], end: [22, -53, "-y"], tab: [22, -50, "-y"] },
-  { n: 3, c: [142, 0], w: 64, d: 60, port: [110, 0, "-x"], via: [], end: [53, 0, "+x"], tab: [50, 0, "+x"] },
-  { n: 4, c: [78, 100], w: 68, d: 52, port: [44, 100, "-x"], via: [[22, 100]], end: [22, 53, "+y"], tab: [22, 50, "+y"] },
-  { n: 5, c: [-140, 100], w: 68, d: 52, port: [-106, 100, "+x"], via: [[-22, 100]], end: [-22, 53, "+y"], tab: [-22, 50, "+y"] },
-  { n: 6, c: [-150, 0], w: 60, d: 60, port: [-120, 0, "+x"], via: [], end: [-53, 0, "-x"], tab: [-50, 0, "-x"] },
+  { n: 1, c: [-118, -74], w: 68, d: 52, port: [-84, -74, "+x"], via: [[-20, -74]], end: [-20, -47, "-y"], tab: [-20, -44, "-y"] },
+  { n: 2, c: [84, -80], w: 68, d: 52, port: [50, -80, "-x"], via: [[20, -80]], end: [20, -47, "-y"], tab: [20, -44, "-y"] },
+  { n: 3, c: [118, 0], w: 64, d: 60, port: [86, 0, "-x"], via: [], end: [47, 0, "+x"], tab: [44, 0, "+x"] },
+  { n: 4, c: [84, 80], w: 68, d: 52, port: [50, 80, "-x"], via: [[20, 80]], end: [20, 47, "+y"], tab: [20, 44, "+y"] },
+  { n: 5, c: [-118, 80], w: 68, d: 52, port: [-84, 80, "+x"], via: [[-20, 80]], end: [-20, 47, "+y"], tab: [-20, 44, "+y"] },
+  { n: 6, c: [-126, 0], w: 60, d: 60, port: [-96, 0, "+x"], via: [], end: [-47, 0, "-x"], tab: [-44, 0, "-x"] },
 ];
 const AX = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0] };
 
 export function fitPoints() {
   const pts = [];
   for (const x of [PLATE.x, PLATE.x + PLATE.w]) for (const y of [PLATE.y, PLATE.y + PLATE.d]) pts.push([x, y, -22], [x, y, 0]);
-  pts.push([0, 0, 62], [-140, -95, 70], [-140, 100, 44]);
+  pts.push([0, 0, 62], [-118, -74, 70], [-118, 80, 44]);
   return pts;
 }
 
@@ -37,7 +37,7 @@ export function buildMandate(P) {
   const D = (dz = 44) => screenOf(P, [0, 0, dz]);
 
   // ===================================================================================================== step 0: floor
-  for (const [x, y] of byDepth(k.corners(PLATE, 24), P)) S.cyl(x, y, 7.2, -22, 8, { tone: "mid", steps: 16, ground: true, nameBase: "stand.foot", step: 0 });
+  for (const [x, y] of byDepth(k.corners(PLATE, 22), P)) S.cyl(x, y, 7.2, -22, 8, { tone: "mid", steps: 16, ground: true, nameBase: "stand.foot", step: 0 });
   // floor channels for the six conduits (closed slots) and the six station seats (faint outlines)
   const slots = [], seats = [];
   for (const s of ST) {
@@ -57,14 +57,14 @@ export function buildMandate(P) {
   const plate = S.slab(PLATE, -14, 14, { tone: "mid", steps: 8, bevel: 1.6, ground: true, name: "stand.plate", lines: plateLines, step: 0 });
   S.art(haloStack(P, PLATE, -22, 8), plate, { step: 0, name: "halo" });
   // ruler strip along the +x edge (ticks hang from its inner edge) and a label plate on the +y edge
-  const STRIP = { x: 186, y: -110, w: 8, d: 220, r: 1 };
-  const t = k.topTicks(-106, 106, 5, 5, STRIP.x, 0.7, [2, 3.8], P, "y");
+  const STRIP = { x: 156, y: -92, w: 8, d: 184, r: 1 };
+  const t = k.topTicks(-88, 88, 5, 5, STRIP.x, 0.7, [2, 3.8], P, "y");
   S.slab(STRIP, 0, 0.7, { tone: "lo", crease: "none", ground: true, name: "stand.ruler", step: 0, lines: k.lineSvg(t.minor, { tone: "lo" }) + k.lineSvg(t.major, { tone: "mid" }) });
-  const LAB = { x: -72, y: 136.5, w: 96, d: 10, r: 1.2 };
+  const LAB = { x: -64, y: 110.5, w: 96, d: 10, r: 1.2 };
   S.slab(LAB, 0, 0.9, { tone: "lo", ground: true, name: "stand.label", step: 0,
     lines: k.lineSvg(k.planOutline(k.insetPlan(LAB, 1.4), 0.9, P, 3), { tone: "faint" })
-      + [[-62, 16, 139.7], [-62, 44, 141.9], [-62, 28, 144.1]].map(([x, l, y]) => k.lineSvg(k.lineOnTop([x, y], [x + l, y], 0.9, P), { tone: "lo", free: true })).join("")
-      + k.dotsSvg(k.pointsAt([[-69.4, 141.5, 0.9], [21.4, 141.5, 0.9]], P), { size: 0.5, tone: "mid" }) });
+      + [[-54, 16, 113.7], [-54, 44, 115.9], [-54, 28, 118.1]].map(([x, l, y]) => k.lineSvg(k.lineOnTop([x, y], [x + l, y], 0.9, P), { tone: "lo", free: true })).join("")
+      + k.dotsSvg(k.pointsAt([[-61.4, 115.5, 0.9], [29.4, 115.5, 0.9]], P), { size: 0.5, tone: "mid" }) });
 
   // ===================================================================================================== owner's table
   S.slab(TAB, 0, DAIS, { tone: "lo", steps: 3, bevel: 0.6, ground: true, name: "stand.dais0", step: 0 });
@@ -101,15 +101,16 @@ function port(S, P, at, name, o) {
 }
 
 function conduit(S, P, s) {
-  const dir = AX[s.port[2]];
-  const p0 = [s.port[0] + dir[0] * 3, s.port[1] + dir[1] * 3, PZ];            // the port's end face
-  const p1 = [s.end[0], s.end[1], PZ];                                         // the table port's end face
-  port(S, P, [s.port[0], s.port[1], s.port[2]], `port${s.n}`, { step: s.n, enter: "drop", m: screenOf(P, [0, 0, 40]), owner: `conduit${s.n}` });
-  const pts = [p0, ...s.via.map(([x, y]) => [x, y, PZ]), p1];
-  // the run leaves the port straight, turns once (filleted), and meets the table port straight
-  const route = G.fillet(pts, 7, 6, { P, tube: PIPE });
+  // the route runs from dais face to dais face; each end flange (the port disc) stands on its dais face, so the
+  // pipe is gapped under it and the route ends exactly on the mount surface
+  const p0 = [s.port[0], s.port[1], PZ];
+  const p1 = [s.tab[0], s.tab[1], PZ];
   const name = `conduit${s.n}`;
-  const { items } = S.route(name, route, PIPE, { maxLength: 70, tone: "mid", step: s.n, enter: "fade", owner: name });
+  port(S, P, s.port, `port${s.n}`, { step: s.n, enter: "drop", m: screenOf(P, [0, 0, 40]), owner: name });
+  const pts = [p0, ...s.via.map(([x, y]) => [x, y, PZ]), p1];
+  const route = G.fillet(pts, 7, 6, { P, tube: PIPE });
+  const L = G.pathLength(route);
+  const { items } = S.route(name, route, PIPE, { maxLength: 70, tone: "mid", gaps: [[0, 3], [L - 3, L]], rims: [3, 3], step: s.n, enter: "fade", owner: name });
   // the signal line along the axis (draws on) and the dash flow (marches only while lit)
   const centre = k.pathOf(route.map((p) => k.iso([p[0], p[1], p[2] + PIPE + 0.1], P)));
   const host = items[items.length - 1];
@@ -178,10 +179,10 @@ function S4(S, P, s) {
     S.turned(F, [[0, 0], [0, 2], [2.4, 2], [2.4, 0]], { tone: "lo", nameBase: "s4.port", ...a });
   }));
   // two cables from ports to connectors on the plate's +x edge (tube.mjs)
-  const CX = 174;
+  const CX = 142;
   [[cy - 5, pz[0]], [cy + 5, pz[1]]].forEach(([y, z], i) => {
     S.slab({ x: CX, y: y - 3, w: 6, d: 6, r: 0.4 }, 0, z + 3, { tone: "mid", steps: 1, ground: true, name: `s4.conn${i}`, ...A_(S, 4) });
-    S.route(`s4.cable${i}`, [[cx + 15, y, z], [CX, y, z]], 0.7, { maxLength: 40, tone: "mid", step: 4, enter: "fade", limp: true, owner: `s4.cable${i}` });
+    S.route(`s4.cable${i}`, [[cx + 15.4, y, z], [CX, y, z]], 0.7, { maxLength: 40, tone: "mid", step: 4, enter: "fade", limp: true, owner: `s4.cable${i}` });
   });
   // globe on a stand: base, post, ball with meridian and equator ribs
   const gx = cx - 22, gy = cy + 17, gz = z0 + 10 + 7.8;
