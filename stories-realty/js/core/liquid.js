@@ -79,14 +79,14 @@ let crop = null;
 // Anything that sits wholly outside the crop band, and the heavy decorative subtrees, never reach the clone.
 const ALWAYS_SKIP = 'img[src$=".svg"], .iso-svg, .marquee__copy[aria-hidden], svg.sprite, .case__maquette, #dock, #more-sheet, dialog';
 function outsideBand(el, band) {
-  window.__a=(window.__a||0)+1; if (el.nodeType !== 1) return false;
-  if (el === document.body || el === root) return false;
+  if (el.nodeType !== 1 || el === document.body || el === root) return false;
   try {
     if (el.matches(ALWAYS_SKIP)) return true;
     const r = el.getBoundingClientRect();
-    if (!r.width && !r.height) { (window.__z=window.__z||{})[el.tagName+'.'+(el.className&&el.className.baseVal===undefined?el.className:'')+'|'+getComputedStyle(el).display]=1; return false; } // display: contents, empty wrappers: let the children decide
+    // No box: hidden things (the icon sprite, display: none blocks) draw nothing; head and display: contents stay.
+    if (!r.width && !r.height) return !el.closest('head') && getComputedStyle(el).display === 'none';
     const top = r.top + (window.pageYOffset || root.scrollTop || 0);
-    const res = top + r.height < band.y || top > band.y + band.height; window.__n=(window.__n||0)+1; if(!res)window.__k=(window.__k||0)+1; return top + r.height < band.y || top > band.y + band.height;
+    return top + r.height < band.y || top > band.y + band.height || r.right < band.x || r.left > band.x + band.width;
   } catch (err) {
     return false;
   }
@@ -242,24 +242,24 @@ export default async function init({ env } = {}) {
     // Re-check: the visitor may have resized or changed a preference while we waited.
     if (!deviceAllows(params)) { setState('off'); return; }
 
-    console.log('DBG t settled',Math.round(performance.now()));
-    await loadScript('../../assets/vendor/html2canvas.min.js');console.log('DBG t h2c',Math.round(performance.now()));
+    await loadScript('../../assets/vendor/html2canvas.min.js');
     await loadScript('../../assets/vendor/liquid-glass/container.js');
     await loadScript('../../assets/vendor/liquid-glass/button.js'); // only so the Button identifier exists; never instantiated
     if (typeof Container === 'undefined' || typeof html2canvas === 'undefined') { setState('failed'); return; }
     wrapSnapshot();
     gateRenders();
+    await idle(); // let the parse of the vendor scripts settle before the first snapshot
 
     const mounted = [];
     const budget = SNAPSHOT_BUDGET;
     const [first, ...rest] = panels;
     // The hero panel is mounted first and timed: a snapshot that takes longer than the budget means the page is too
     // heavy for the effect on this device, so the CSS glass stays (state off).
-    await calm();console.log('DBG t calm',Math.round(performance.now()));
+    await calm();
     const started = performance.now();
     const entry = mount(first);
     mounted.push(entry);
-    const ready = await untilReady(entry.glass, budget); console.log('DBG z',Object.keys(window.__z||{}).join(' ; ')); console.log('DBG counts all',window.__a,window.__n,window.__k,document.getElementsByTagName('*').length); console.log('DBG hero ready',ready,Math.round(performance.now()-started),JSON.stringify(crop));
+    const ready = await untilReady(entry.glass, budget);
     if (!ready || performance.now() - started > budget) { teardown(mounted); setState('off'); return; }
     entry.panel.classList.add('is-liquid');
     // The other panels mount lazily: when they come within a viewport of the screen, or after a short grace.
