@@ -50,15 +50,16 @@ ignored (liquid-glass and html2canvas debug output, ADR-007). Vendor `console.er
 
 **Helpers (V2-TEST-NOTES).** `scrollThrough` now defaults to half-screen steps with a 120 ms settle
 so every caption trigger fires. `visibleScreens` = `scrollHeight / innerHeight`. `noLeftoverMotion`
-lists elements not at opacity 1 / identity transform, excluding running loops (`.marquee__track`,
-`.marquee__row`, `[data-flow]`) and designed states (idle captions at .38, inactive rail cards,
+lists elements whose inline (GSAP) opacity, visibility or transform did not return to rest (CSS resting
+states such as centring transforms or the FAQ icon's rotation are not motion), excluding running loops (`.marquee__track`,
+`.marquee__row`, `[data-flow]`) and designed states (idle captions at .38, inactive rail cards (.6), `aria-disabled` rail buttons, the dimmed typical compare lane,
 collapsed `.case__more`, stack cards, scrubbed parallax targets, the hiding top bar, indicators).
 `figProblems(fig)` compares every `[data-step]` part of a live inline figure with the authored
 (finished) SVG fetched from the server: opacity, position (screen CTM relative to the root `svg`)
 and line drawing; parts with `data-exit` are skipped. `withPhotoFixture(slug)` draws a 1600x1200
 WebP in the browser (no binary fixture is committed), writes `assets/img/projects/<slug>.webp`,
 rebuilds, and removes the file and rebuilds again in `finally`; it never overwrites a real photo.
-Touch cases drive CDP `Input.dispatchTouchEvent` with intermediate moves. Marquee play state is read
+Rails are read through their scroller (`.rail__track` when present, else `.rail`) and `.rail__item` children. `landedOn` accepts the reserved header height while the mobile top bar is hidden. Touch cases drive CDP `Input.dispatchTouchEvent` with intermediate moves. Marquee play state is read
 from the marquee's animated element (Foundation animates `.marquee__row`, the track's parent).
 "390" means 390x844 `isMobile` + `hasTouch`; "1440" means 1440x900.
 
@@ -169,7 +170,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | SEC-FAQ-02 | Animated path (390): click, Enter, Space toggle; 500 ms later `open` mirrors the state and the answer is visible (opacity 1, height > 0); closing removes `open` ≤ 500 ms; Space never scrolls; re-open works | §7.16 | JS height animations that set `open` late, or never remove it. |
 | SEC-CONT-01 | v1 contract, plus at 390 the three quick actions (`quick-call`, `quick-whatsapp`, `quick-email`) visible, ≥ 48 px tall, hrefs equal to the direct card's; hidden at 1440 | §7.17 | |
 | SEC-FOOT-01 | Footer brand `img[src$="stories-mark.png"]` + live text "STORIES" "Realty" (no `source-1.webp`); tagline; column heads; Company adds "Our mandate" → `#mandate`, "Projects" → `#cases`; Careers → `#contact`; locations; legal lines; credits line mentions Anatomy and Watermelon UI; `.footer__sign` aria-hidden; no social links | §7.18, AUDIT T13 | |
-| SEC-SLOT-01 | Without photo files there is **no** `[data-slot]` element (no hidden empty frames); any slot that exists holds an image | ADR-020, REFLEX 68 | v1 had 20 hidden empty slots. |
+| SEC-SLOT-01 | Without photo files there is **no** `[data-slot]` or `img[data-photo]` element (no hidden empty frames); any slot that exists holds an image | ADR-020, REFLEX 68 | v1 had 20 hidden empty slots. |
 | SEC-COUNT-01..04 | Every `[data-count]` (now incl. the 8 about numbers, team years) final in HTML, reaches its value, final under reduced motion, stable accessible value | §3 | Same rules, more counters. |
 
 ## FORM: contact form (unchanged; V2-PLAN §7.17 requires every v1 FORM test to pass)
@@ -196,7 +197,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 |---|---|---|---|
 | MOT-01-390 / -1440 | Reduced motion: nothing at opacity < 1 or displaced, at load and after a full scroll; **plus** both figures finished (figProblems) and `.case, .bezel, .stack > *, .story__step, .quote, .case__visual, .case__maquette` at opacity 1 with no computed transform or clip-path | ADR-017, V2-TEST-NOTES §1 | New primitives each need a reduced-motion end state. |
 | MOT-02 | Reduced motion: no motion-ok/enter/pin-spacer/infinite animation; `#model` `all` **and `#mandate[data-active-step="all"]`** | §6.5 | |
-| MOT-03-390 / -1440 | Motion on: after a slow scroll every `[data-reveal]`, `[data-enter]`, h2, lead, `.case`, `.bezel`, the active and the last caption end at opacity 1 with no transform or clip; marquee tracks/rows and flow lines excluded; back at the top too | ADR-017 | Stuck `once` triggers. |
+| MOT-03-390 / -1440 | Motion on: after a slow scroll (at the bottom: opacity, clip-path and inline transforms; back at the top: opacity only, since scrubs rewind) every `[data-reveal]`, `[data-enter]`, h2, lead, `.case`, `.bezel`, the active and the last caption end at opacity 1 with no transform or clip; marquee tracks/rows and flow lines excluded; back at the top too | ADR-017 | Stuck `once` triggers. |
 | MOT-04 | `/#contact` then jump to the top: every heading revealed | PLAN §3 | |
 | MOT-05 | Hero entrance: no CLS, everything visible above the fold at 1280x800 | §7.1 | |
 | MOT-06 | Magnetic CTA ≤ 6 px, fine pointer, 64rem+, none under reduced motion | §7.1 | Unchanged. |
@@ -289,7 +290,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | GAL-05 | 1440 motion: after each filter click the count updates ≤ 1 s, one `aria-pressed`, the indicator moves, no tile between 0.01 and 0.99 opacity after 1 s; 4 clicks in 300 ms settle on the last | Overlapping Flip timelines. |
 | GAL-06-390 / -1440 | Motion: after a scroll-through every tile and visual is unclipped (`clip-path` none or zero inset) and opaque; the Natura maquette's translateY changes while its tile crosses the viewport (parallax) | P3 reveals that stop early; parallax that never runs. |
 | GAL-07 | Reduced motion: tiles, visuals and maquettes visible at load with no clip, transform or parallax; a filter change is correct 100 ms later | |
-| GAL-08 | *Isolate.* Default load requests nothing under `assets/img/projects/`. With a Natura WebP fixture built in: `#case-natura[data-has-photo]`, exactly one `figure.case__media[data-slot="case-natura"] img` (alt "Villas at Natura Atavi", 1600x1200, lazy, loaded), maquette not rendered, no other slot or host; after removing the fixture and rebuilding no `[data-slot]` remains. SKIP until `src/photo-slots.json` has `case-natura`; never overwrites a real photo | Optional photo injection only when the file exists. |
+| GAL-08 | *Isolate.* Default load requests nothing under `assets/img/projects/`. With a Natura WebP fixture built in: `#case-natura[data-has-photo]`, exactly one `figure.case__media[data-slot="case-natura"] img` (V2-TEST-NOTES) or the build's `img.case__media[data-photo="case-natura"]` (alt "Villas at Natura Atavi", 1600x1200, lazy, loaded), maquette not rendered, no other slot or host; after removing the fixture and rebuilding no `[data-slot]` remains. SKIP until `src/photo-slots.json` has `case-natura`; never overwrites a real photo | Optional photo injection only when the file exists. |
 | VIEW-01 | Click on a tile's `.case__open` opens `dialog#case-viewer[open]` as `:modal`; focus on `#viewer-title` (tabindex -1) whose text is the tile's h3; counter "6 of 19" for Makuta; Enter and Space on the button open it too | |
 | VIEW-02 | ArrowRight 19 → 1, ArrowLeft 1 → 19, Home, End, ArrowLeft; Escape closes; focus returns to a `.case__open` (the opener's or the last shown project's) | Wrap-around and focus return are the usual misses. |
 | VIEW-03-1440 / -390 | `viewer-next`, `viewer-prev`, `viewer-close` visible, work, ≥ 44 px (≥ 48 px at 390) | |
@@ -323,7 +324,7 @@ The release gate itself is BUILD-13.
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| FAQ-03 | 1440: a `position: sticky` intro column around `#faq-title`; `nav.faq__groups[aria-label="FAQ topics"]` with chips `#faq-mandates #faq-sales #faq-capital`; a chip click lands its group below the header; scrolling each group to 30 % of the viewport makes its chip the only current one (`aria-current`, `aria-pressed`, `data-active` or an active class) | |
+| FAQ-03 | 1440: a `position: sticky` intro column around `#faq-title`; `nav[aria-label="FAQ topics"]` (F0/WS-D use `nav.faq__chips`) with chips `#faq-mandates #faq-sales #faq-capital`; a chip click lands its group below the header; scrolling each group to 30 % of the viewport makes its chip the only current one (`aria-current`, `aria-pressed`, `data-active` or an active class) | |
 | FAQ-04 | 1440: opening an item, the details height at 0 < 150 ms, never shrinking, stable from 450 to 900 ms, ends open; no inline `height` on `.faq__answer` and no CSS/WAAPI animation of `height` (grid rows or `::details-content` only) | Height animation ends open; layout-property animation is banned. |
 | FAQ-05 | Each of the 6 new answers equals §8.5; every source fact listed for it exists in CONTENT.md; every figure it states appears in CONTENT.md | New answers only from CONTENT.md facts. |
 | FAQ-06 | 390: the chip row is visible and sticky at `calc(var(--header-h) + var(--space-xs))` (± 4 px) and below the top bar for each group; no focused summary (13) is under the chip row or the bar | |
