@@ -1,6 +1,14 @@
 // js/sections/faq.js  owner: Dev D
-// Starter: replace the body.
-// Contract: default export init(root, { env, motion }). See docs/HANDOFF.md § 5.3.
-export default function init(root, ctx) {
+// Native <details> does the work. This only mirrors the state onto data-state for styling hooks and keeps layout fresh.
+import { qsa, on } from '../core/dom.js';
+
+export default function init(root, { motion }) {
   if (!root) return;
+  qsa('details.faq__item', root).forEach((item) => {
+    item.dataset.state = item.open ? 'open' : 'closed';
+    on(item, 'toggle', () => {
+      item.dataset.state = item.open ? 'open' : 'closed';
+      motion.refresh();
+    });
+  });
 }

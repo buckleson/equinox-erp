@@ -1,3 +1,137 @@
-/* hero section styles. Keep every rule inside this layer. */
+/* hero section styles. */
 @layer sections {
+  .hero {
+    padding-block: calc(var(--header-h) + var(--space-lg)) var(--section-pad-tight);
+  }
+  .hero__sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 4rem;
+    pointer-events: none;
+  }
+  .hero__grid {
+    display: grid;
+    gap: var(--space-xl);
+    align-items: start;
+  }
+  .hero__copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    min-width: 0;
+  }
+  .hero__lead { font-size: var(--text-md); line-height: var(--lh-body); }
+  @media (min-width: 30rem) {
+    .hero__lead { font-size: var(--text-lead); line-height: var(--lh-tight); }
+  }
+  .hero__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+  @media (min-width: 30rem) {
+    .hero__actions { flex-direction: row; flex-wrap: wrap; }
+  }
+  .btn--magnetic {
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      color var(--dur-short) var(--ease-out);
+  }
+
+  /* Visual: panel and tower. Mobile stacks them, tablet puts them side by side. */
+  .hero__visual {
+    position: relative;
+    display: grid;
+    gap: var(--space-lg);
+    min-width: 0;
+  }
+  .hero__tower { min-width: 0; }
+  .hero .tower { --tower-max-h: 22rem; }
+  .hero__photo { display: none; }
+  .hero__visual.has-photo .hero__photo {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-xl);
+  }
+  .hero__photo img { width: 100%; height: 100%; object-fit: cover; }
+  .hero__visual.has-photo .hero__tower { display: none; }
+
+  html.enter .hero .tower__floor { transition: none; }
+
+  /* Panel */
+  .hero__panel { min-width: 0; }
+  .hero__panel-title {
+    max-width: none;
+    font-size: var(--text-title);
+    line-height: var(--lh-title);
+    letter-spacing: normal;
+  }
+  .hero__points {
+    display: grid;
+    gap: var(--space-xs);
+    margin-block: var(--space-md);
+  }
+  .hero__point { display: flex; gap: var(--space-xs); align-items: flex-start; }
+  .hero__point .icon { margin-top: var(--space-3xs); color: var(--color-peacock-strong); }
+  .hero__stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-ink-a16);
+  }
+  .hero__stat .figure { font-size: var(--text-figure-s); }
+  .hero__stat-label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    color: var(--color-ink-2);
+  }
+
+  @media (min-width: 48rem) {
+    .hero__visual {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: var(--gap);
+    }
+    .hero .tower { --tower-max-h: 26rem; }
+    .hero__visual.has-photo .hero__photo { grid-column: 1 / -1; }
+  }
+
+  @media (min-width: 64rem) {
+    .hero {
+      display: flex;
+      align-items: center;
+      min-height: max(100svh, 40rem);
+      padding-block: calc(var(--header-h) + var(--space-md)) var(--space-3xl);
+    }
+    .hero__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gap);
+      align-items: center;
+    }
+    .hero__copy { grid-column: 1 / 7; }
+    .hero__lead { max-width: 40ch; }
+    .hero__title { font-size: var(--text-display-s); }
+    .hero__visual { grid-column: 7 / -1; display: block; }
+    .hero .tower { --tower-max-h: min(70svh, 40rem); }
+    .hero__panel {
+      position: absolute;
+      z-index: var(--z-base);
+      left: -14%;
+      bottom: 6%;
+      width: min(20rem, 62%);
+    }
+    .hero__visual.has-photo .hero__photo { max-height: min(70svh, 40rem); }
+  }
+  @media (min-width: 80rem) {
+    .hero__title { font-size: var(--text-display); }
+  }
+  @media (orientation: landscape) and (max-height: 30rem) and (max-width: 63.99rem) {
+    .hero { padding-block-start: calc(var(--header-h) + var(--space-md)); }
+  }
 }

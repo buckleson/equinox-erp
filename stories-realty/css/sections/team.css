@@ -1,3 +1,44 @@
-/* team section styles. Keep every rule inside this layer. */
+/* team: two groups of open plates on a paper-2 sheet. */
 @layer sections {
+  .team__groups { display: grid; gap: var(--space-2xl); }
+  .team__group-title { margin-bottom: var(--space-md); }
+
+  .team__list { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); column-gap: var(--gap); }
+  .member {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-md);
+    padding-block: var(--space-md);
+    border-top: 1px solid var(--color-rule);
+  }
+  .member__initials {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-peacock-soft);
+    color: var(--color-peacock-strong);
+    font-family: var(--font-display);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-md);
+    letter-spacing: 0.02em;
+  }
+  .member__body { min-width: 0; display: grid; gap: var(--space-3xs); justify-items: start; }
+  .member__name { font-weight: var(--weight-strong); line-height: var(--lh-tight); }
+  .member__role { color: var(--color-ink-2); line-height: var(--lh-tight); }
+  .member__years { margin-top: var(--space-2xs); }
+  .team .chip { background-color: var(--color-surface); }
+
+  @media (min-width: 48rem) {
+    .team__group[data-level="leadership"] .team__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .team__group[data-level="middle"] .team__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .member { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-lg) var(--space-xl); gap: var(--space-sm); }
+  }
+  @media (min-width: 64rem) {
+    .team__group[data-level="leadership"] .team__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .team__group[data-level="middle"] .team__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
 }
