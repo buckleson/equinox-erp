@@ -62,7 +62,7 @@ export default function init(root, { env, motion }) {
   let lockTimer = 0;
 
   motion.media(() => {
-    reveal = (el) => motion.gsap.fromTo(el, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power3.out', clearProps: 'opacity,visibility,transform' });
+    reveal = (el) => motion.gsap.fromTo(el, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out', clearProps: 'opacity,transform' });
     return () => { reveal = null; };
   });
 
