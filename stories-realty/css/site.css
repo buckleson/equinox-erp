@@ -1317,17 +1317,18 @@
   .figure-plate .figure-art .iso-svg { width: auto; max-width: 100%; height: 100%; max-height: 100%; }
 
   /* Step dots (W14): fixed-size dots, the active one is stretched by transform, never by width. Phones only. */
-  .story__dots { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--plate-pad) * 0.9); display: none; gap: 0.5rem; transform: translateX(-50%); pointer-events: none; }
-  .story__dots li {
-    width: 0.4rem;
-    height: 0.4rem;
+  .story__dots { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(var(--plate-pad) * 0.9); display: none; justify-content: center; gap: 0.5rem; pointer-events: none; }
+  .story__dots li { position: relative; width: 0.4rem; height: 0.4rem; }
+  .story__dots li::before {
+    content: "";
+    position: absolute;
+    inset: 0;
     border-radius: 50%;
     background: var(--color-rule);
-    transform-origin: 50% 50%;
     transition: transform 0.4s var(--ease-out), background-color var(--dur-color) var(--ease-color);
   }
-  .story__dots li[data-state="done"] { background: var(--color-ink-2); }
-  .story__dots li[data-state="active"] { background: var(--color-steel); transform: scaleX(2.6); }
+  .story__dots li[data-state="done"]::before { background: var(--color-ink-2); }
+  .story__dots li[data-state="active"]::before { background: var(--color-steel); transform: scaleX(2.6); }
 
   /* ---- The sticky diptych (V2-PLAN § 6.5): stage + captions. Phones: stage sticks to the top, captions beneath. ---- */
   .story { --story-ground: var(--color-paper-2); position: relative; display: block; }
@@ -1378,7 +1379,8 @@
     .story__stage .figure-plate { height: 100%; border-radius: var(--radius-lg); }
     .story__stage .bezel.figure-plate { border-radius: var(--radius-lg); }
     .figure-plate { --plate-pad: 0.75rem; }
-    .story__dots { display: flex; }
+    .story__dots { display: flex; bottom: auto; top: calc(var(--plate-pad) + 0.15rem); }
+    .figure-plate__title { display: none; }
     html:not(.motion-ok) .story__dots { display: none; }
     html:not(.motion-ok) .story__stage { padding-bottom: 0; }
     html:not(.motion-ok) .story__stage::after { display: none; }
@@ -1418,7 +1420,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .iso-line[data-flow], .iso-dots circle[data-pulse] { animation: none; }
-    .story__dots li { transition: none; }
+    .story__dots li::before { transition: none; }
   }
 }
 
@@ -2618,7 +2620,7 @@
   .model {
     --story-ground: var(--color-navy);
     --fig-ratio: 640 / 720;
-    --step-min-h: 30svh;          /* phones: 8 captions must stay under 4.5 screens with the comparison */
+    --step-min-h: 26svh;          /* phones: 8 captions must stay under 4.5 screens with the comparison */
     --step-min-h-wide: 54svh;
   }
   .model .story__num { color: var(--color-champagne); }
@@ -2638,9 +2640,9 @@
   .model .figure-plate__title { color: var(--color-on-navy-muted); }
   .model .figure-plate__readout { color: var(--color-on-navy); }
   .model .progress-ring { background: conic-gradient(var(--color-champagne) calc(var(--p) * 1%), var(--color-on-navy-a20) 0); }
-  .model .story__dots li { background: var(--color-on-navy-a20); }
-  .model .story__dots li[data-state="done"] { background: var(--color-on-navy-muted); }
-  .model .story__dots li[data-state="active"] { background: var(--color-champagne); }
+  .model .story__dots li::before { background: var(--color-on-navy-a20); }
+  .model .story__dots li[data-state="done"]::before { background: var(--color-on-navy-muted); }
+  .model .story__dots li[data-state="active"]::before { background: var(--color-champagne); }
 
   /* ---- Comparison ---- */
   .compare { width: 100%; margin-top: var(--head-gap); }

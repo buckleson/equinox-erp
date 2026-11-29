@@ -513,6 +513,7 @@ function figure(root, ctx) {
   const flows = qsa('[data-flow-from]', svg);
   let current = -1;
   let liveTimer = 0;
+  let pending = '';
   let teardown = null;
 
   // ---- one setup per tier: the trigger line differs (62 % of the viewport; 78 % on phones, below the stage)
@@ -522,7 +523,9 @@ function figure(root, ctx) {
     parts.forEach((el) => { const n = Number(el.dataset.step); if (n >= 0 && n <= max) byStep[n].push(el); });
 
     const tl = gsap.timeline({ paused: true });
-    for (let i = 0; i <= max; i++) tl.addLabel(`s${i}`, i * 1.6);
+    // step i plays between s{i} (its parts start) and e{i} (the last one has settled); goTo(i) lands on e{i}
+    for (let i = 0; i <= max; i++) { tl.addLabel(`s${i}`, i * 1.6); tl.addLabel(`e${i}`, i * 1.6 + 1.55); }
+    const landing = (i) => (i ? `e${i}` : 's0');
     const place = (i, j) => `s${i}+=${(j * 0.03).toFixed(2)}`;
     byStep.forEach((list, i) => {
       list.forEach((el, j) => {
@@ -560,23 +563,23 @@ function figure(root, ctx) {
     tl.totalTime(0);
 
     // ---- state mirrors: section attribute, captions, dots, readout, lit part, flow
-    const mirror = (i) => {
-      if (section) section.dataset[attr] = String(i);
+    const mirror = (i, announce) => {
+      if (section && section.dataset[attr] !== String(i)) section.dataset[attr] = String(i);
       caps.forEach((c, n) => { c.dataset.state = n === i ? 'active' : 'idle'; });
       dots.forEach((d, n) => { d.dataset.state = n === i ? 'active' : n < i ? 'done' : 'todo'; });
       lit.forEach((el) => el.toggleAttribute('data-lit', figNum(el.dataset.litAt).includes(i)));
       flows.forEach((el) => el.toggleAttribute('data-flow', Number(el.dataset.flowFrom) <= i));
       if (readout) readout.textContent = textOf(i);
-      clearTimeout(liveTimer);
-      if (live) liveTimer = setTimeout(() => { live.textContent = textOf(i); }, 700);
+      pending = textOf(i);
+      if (live && announce) { clearTimeout(liveTimer); liveTimer = setTimeout(() => { live.textContent = pending; }, 700); }
     };
     const goTo = (i, immediate) => {
       i = Math.max(0, Math.min(max, i));
       if (i === current && !immediate) return;
       current = i;
-      mirror(i);
-      if (immediate) tl.pause().seek(`s${i}`);
-      else tl.tweenTo(`s${i}`, { duration: 0.7, ease: 'power3.out', overwrite: true });
+      mirror(i, !immediate);
+      if (immediate) tl.pause().seek(landing(i));
+      else tl.tweenTo(landing(i), { duration: 0.7, ease: 'power3.out', overwrite: true });
     };
     api.goTo = (i) => goTo(i, false);
 
