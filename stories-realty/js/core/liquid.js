@@ -76,6 +76,49 @@ function wrapSnapshot() {
   window.html2canvas = banded;
 }
 
+// The vendor Container redraws on every scroll event. Coalesce those redraws to one per animation frame and skip
+// them while the panel is far off screen. startRenderLoop runs synchronously from setupShader, so it is the one
+// place to catch the listener; the vendor files stay untouched.
+function gateRenders() {
+  const proto = Container.prototype;
+  if (proto.startRenderLoop.__gated) return;
+  const original = proto.startRenderLoop;
+  proto.startRenderLoop = function gated(...args) {
+    const add = window.addEventListener;
+    const self = this;
+    window.addEventListener = function (type, fn, opts) {
+      if (type !== 'scroll') return add.call(this, type, fn, opts);
+      let queued = false;
+      const coalesced = () => {
+        if (queued || self.__liquidVisible === false) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; fn(); });
+      };
+      return add.call(this, type, coalesced, opts);
+    };
+    try { return original.apply(this, args); } finally { window.addEventListener = add; }
+  };
+  proto.startRenderLoop.__gated = true;
+}
+
+// Far-away WebGL canvases stall the compositor, so layers more than half a viewport away leave the layer tree
+// and are redrawn once when they come back.
+let observer = null;
+function watchVisibility(mounted) {
+  if (!('IntersectionObserver' in window)) return;
+  const byPanel = new Map(mounted.map((m) => [m.panel, m]));
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const m = byPanel.get(e.target);
+      if (!m) return;
+      m.glass.__liquidVisible = e.isIntersecting;
+      m.layer.style.display = e.isIntersecting ? '' : 'none';
+      if (e.isIntersecting) m.glass.render?.();
+    });
+  }, { rootMargin: '50% 0px' });
+  mounted.forEach((m) => observer.observe(m.panel));
+}
+
 function mount(panel) {
   const box = panel.getBoundingClientRect();
   const scrollY = () => window.pageYOffset || root.scrollTop || 0;
@@ -141,6 +184,7 @@ export default async function init({ env } = {}) {
     await loadScript('../../assets/vendor/liquid-glass/button.js'); // only so the Button identifier exists; never instantiated
     if (typeof Container === 'undefined' || typeof html2canvas === 'undefined') { setState('failed'); return; }
     wrapSnapshot();
+    gateRenders();
 
     const mounted = [];
     for (const panel of panels) {
@@ -150,6 +194,7 @@ export default async function init({ env } = {}) {
     }
     mounted.forEach((m) => m.panel.classList.add('is-liquid'));
     setState('on');
+    watchVisibility(mounted);
 
     // Teardown on resize below desktop or a changed preference. No re-init in the same page view.
     const stop = () => { if (!deviceAllows(params)) { teardown(mounted); setState('off'); } };
@@ -160,6 +205,8 @@ export default async function init({ env } = {}) {
 }
 
 function teardown(mounted) {
+  observer?.disconnect();
+  observer = null;
   mounted.forEach(({ panel, glass, layer }) => {
     try { glass.gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (err) { /* nothing to release */ }
     panel.classList.remove('is-liquid');

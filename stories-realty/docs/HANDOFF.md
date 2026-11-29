@@ -133,14 +133,19 @@ Behaviour that everyone relies on:
 <script defer src="assets/vendor/gsap.min.js"></script>
 <script defer src="assets/vendor/ScrollTrigger.min.js"></script>
 <script defer src="assets/vendor/SplitText.min.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/site.js"></script>
 ```
 
 Deferred classic scripts and module scripts execute in document order after parsing, so `gsap`,
-`ScrollTrigger` and `SplitText` exist as globals when `main.js` runs (check anyway: if a vendor
+`ScrollTrigger` and `SplitText` exist as globals when `js/site.js` (the bundle of `main.js`) runs (check anyway: if a vendor
 file failed, `motion.enabled` is false and the page stays static and complete).
 
 ### 5.2 `js/main.js` (T1, frozen)
+
+`main.js` stays the source. The build bundles it and every module in its registry into the generated `js/site.js`,
+which is what the page loads (`core/liquid.js` stays a separate lazy file). Run `node build.mjs` after editing
+JS as well as CSS or partials; never hand-edit `js/site.js`. Registered modules must have exactly one export,
+`export default function init`, and import only from `core/dom|env|motion.js` without `as`.
 
 Calls `initMotion()`, then for every element with `data-module="<name>"` imports
 `./sections/<name>.js` (or `./chrome/nav.js` for `nav`) through a fixed registry and calls its

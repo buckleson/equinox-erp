@@ -85,15 +85,22 @@ function magnetic(root, motion) {
     let frame = 0;
     let px = 0;
     let py = 0;
-    const clamp = (v) => Math.max(-MAX, Math.min(MAX, v));
     const update = () => {
       frame = 0;
       const r = btn.getBoundingClientRect();
       const dx = px - (r.left + r.width / 2);
       const dy = py - (r.top + r.height / 2);
       const near = px > r.left - REACH && px < r.right + REACH && py > r.top - REACH && py < r.bottom + REACH;
-      x(near ? clamp(dx * 0.12) : 0);
-      y(near ? clamp(dy * 0.2) : 0);
+      let tx = 0;
+      let ty = 0;
+      if (near) {
+        tx = dx * 0.12;
+        ty = dy * 0.2;
+        const len = Math.hypot(tx, ty);
+        if (len > MAX) { tx *= MAX / len; ty *= MAX / len; }
+      }
+      x(tx);
+      y(ty);
     };
     const move = (e) => {
       px = e.clientX;
