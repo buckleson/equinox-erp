@@ -5,7 +5,7 @@
   .model {
     --story-ground: var(--color-navy);
     --fig-ratio: 640 / 720;
-    --step-min-h: 30svh;          /* phones: 8 captions must stay under 4.5 screens with the comparison */
+    --step-min-h: 26svh;          /* phones: 8 captions must stay under 4.5 screens with the comparison */
     --step-min-h-wide: 54svh;
   }
   .model .story__num { color: var(--color-champagne); }
@@ -25,9 +25,9 @@
   .model .figure-plate__title { color: var(--color-on-navy-muted); }
   .model .figure-plate__readout { color: var(--color-on-navy); }
   .model .progress-ring { background: conic-gradient(var(--color-champagne) calc(var(--p) * 1%), var(--color-on-navy-a20) 0); }
-  .model .story__dots li { background: var(--color-on-navy-a20); }
-  .model .story__dots li[data-state="done"] { background: var(--color-on-navy-muted); }
-  .model .story__dots li[data-state="active"] { background: var(--color-champagne); }
+  .model .story__dots li::before { background: var(--color-on-navy-a20); }
+  .model .story__dots li[data-state="done"]::before { background: var(--color-on-navy-muted); }
+  .model .story__dots li[data-state="active"]::before { background: var(--color-champagne); }
 
   /* ---- Comparison ---- */
   .compare { width: 100%; margin-top: var(--head-gap); }
