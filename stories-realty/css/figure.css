@@ -1,0 +1,5 @@
+/* Figures and sticky stories. Owner: WS-A. STUB from F0: wrap everything in @layer figure. */
+@layer figure {
+  .figure-art { display: block; max-width: 40rem; margin-inline: auto; color: var(--color-ink-2); }
+  .iso-svg { display: block; width: 100%; height: auto; }
+}

@@ -28,12 +28,6 @@
   @media (min-width: 48rem) { .grid { --cols: 6; } }
   @media (min-width: 64rem) { .grid { --cols: 12; } }
 
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--stack-gap, var(--space-md));
-  }
-
   /* Section shell: the section owns ground and block padding, .container owns width. */
   .section {
     position: relative;
@@ -47,32 +41,72 @@
     border-radius: var(--radius-xl);
   }
 
-  /* Grounds */
+  /* Grounds. Max three stops per gradient; blooms are static and never sit under running text. */
   [data-ground="paper"] { background-color: var(--color-paper); color: var(--color-ink); }
   [data-ground="paper-2"] { background-color: var(--color-paper-2); color: var(--color-ink); }
-  [data-ground="marigold-soft"] { background-color: var(--color-marigold-soft); color: var(--color-ink); }
-  [data-ground="navy"] {
-    background-color: var(--color-navy);
-    color: var(--color-on-navy);
-    --color-focus: var(--color-marigold);
-    --color-rule: var(--color-on-navy-rule);
-    --color-ink-2: var(--color-on-navy-muted);
-    --color-muted: var(--color-on-navy-muted);
+  [data-ground="champagne"],
+  [data-ground="marigold-soft"] { /* marigold-soft: v1 name, delete with the legacy token block */
+    color: var(--color-ink);
+    background:
+      radial-gradient(46% 58% at 90% 8%, var(--color-champagne-a18) 0%, var(--color-champagne-a0) 72%),
+      var(--color-champagne-soft);
   }
-  [data-ground="navy"] a:not([class]) { color: var(--color-marigold); }
+  [data-ground="steel"] {
+    color: var(--color-ink);
+    background:
+      radial-gradient(46% 58% at 6% 10%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%),
+      radial-gradient(50% 60% at 94% 92%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%),
+      var(--color-paper-2);
+  }
   [data-ground="mesh"] {
     color: var(--color-ink);
     background:
-      radial-gradient(48% 56% at 86% 18%, var(--color-bloom-peacock) 0%, var(--color-bloom-peacock-0) 70%),
-      radial-gradient(40% 46% at 8% 92%, var(--color-bloom-marigold) 0%, var(--color-bloom-marigold-0) 72%),
+      radial-gradient(48% 56% at 86% 18%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 70%),
+      radial-gradient(40% 46% at 8% 92%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%),
       var(--color-paper);
   }
-  /* Contact band mirrors the hero: peacock bottom right, marigold top left. */
+  /* Contact band mirrors the hero: steel bottom right, champagne top left. */
   [data-ground="mesh"][data-mesh="mirror"] {
     background:
-      radial-gradient(48% 56% at 86% 88%, var(--color-bloom-peacock) 0%, var(--color-bloom-peacock-0) 70%),
-      radial-gradient(40% 46% at 8% 12%, var(--color-bloom-marigold) 0%, var(--color-bloom-marigold-0) 72%),
+      radial-gradient(48% 56% at 86% 88%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 70%),
+      radial-gradient(40% 46% at 8% 12%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%),
       var(--color-paper);
+  }
+  [data-ground="navy"],
+  [data-ground="navy-mesh"] {
+    background-color: var(--color-navy);
+    color: var(--color-on-navy);
+    --color-focus: var(--color-focus-on-navy);
+    --color-rule: var(--color-on-navy-a12);
+    --color-ink-2: var(--color-on-navy-muted);
+    --color-muted: var(--color-on-navy-muted);
+  }
+  [data-ground="navy-mesh"] {
+    background-image:
+      radial-gradient(50% 60% at 6% 6%, var(--color-bloom-navy-steel) 0%, var(--color-bloom-navy-steel-0) 72%),
+      radial-gradient(46% 56% at 94% 94%, var(--color-bloom-navy-champagne) 0%, var(--color-bloom-navy-champagne-0) 72%);
+  }
+  [data-ground="navy"] a:not([class]),
+  [data-ground="navy-mesh"] a:not([class]) { color: var(--color-champagne); }
+  /* Architectural grid: paper plus two sets of 1px hairlines every --grid-cell, faded at the edges.
+     The texture is a pseudo-element so the mask never touches content; gradients only (html2canvas draws it). */
+  [data-ground="grid"] {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+  [data-ground="grid"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, var(--color-ink-a04) 0 1px, transparent 1px var(--grid-cell)),
+      repeating-linear-gradient(90deg, var(--color-ink-a04) 0 1px, transparent 1px var(--grid-cell));
+    -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, var(--color-mask) 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, var(--color-mask) 40%, transparent 100%);
   }
 
   /* Section head: h2 with an optional lead. Default is a single column up to 48rem wide. */

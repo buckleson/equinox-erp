@@ -1,10 +1,13 @@
-/* ---- css/tokens.css ---- */
-/* Hallmark · v2.0.0 · theme: custom · idea: "seven storeys, seven stages: the STORIES Model drawn as the building a mandate raises" · vibe: "porcelain, peacock and marigold; architectural calm" · paper: light porcelain hue 215 · display: Anek Latin semi-condensed grotesk 500 · body: Figtree · accent: chromatic-peacock 222 · posture: full palette (field navy, signal peacock, seal marigold) · hero: stage, text left, Storeys tower diagram right · nav: floating pill on desktop, bottom dock on mobile · footer: mast on navy · job: hire · signature: the Storeys tower built floor by floor · imagery: labelled diagrams (tower, ledger, corridors), no photographs yet, three slots · copy: verbatim (client copy from CONTENT.md) */
-/* Hallmark · pre-emit critique: P4 H4 E4 S5 R3 V4 · weakest: R, the brief asks for glass, mesh, spotlight and a magnetic button; each is held to one or two places and every other surface stays flat */
-/* Hallmark · waive 29 · two fixed radial blooms, hero and contact band, never animated, never under running text · the client brief asks for gradient-mesh glass layers on this light page */
+/* Hallmark · v2.0.0 · theme: custom (by request) · redesign: full · idea: "the model room: a developer's sales gallery where the work is shown as architect's models" · vibe: "warm porcelain, star-steel and champagne; architect's maquettes under glass" · paper: warm porcelain · display: Anek Latin 500 · body: Figtree · accent: star-steel · posture: full palette (field navy, signal steel, seal champagne) · hero: stage, text left, glass stage with the finished STORIES building right · nav: floating glass pill with progress hairline; top bar plus bottom dock on mobile · footer: navy mast with wordmark sign-off · job: hire · signature: the STORIES Model building assembling storey by storey (Anatomy figure) · imagery: Anatomy isometric figures and maquettes from real facts, diagrams of real data, no photographs (optional slots injected at build) · copy: verbatim (client copy from CONTENT.md, drafts marked) */
+/* Hallmark · pre-emit critique: P4 H4 E5 S5 R4 V5 · weakest: P, a long client IA; every section has its own composition and a picture or motion */
+/* Hallmark · waive 29 · glass recipes G1 to G5 always over a mesh, figure or navy ground; blooms static, never under running text · the client asks for glassmorphism on this page */
+/* Hallmark · waive 80 · isometric Anatomy figures and maquettes: every part maps to a real stage, desk or typology from CONTENT.md · the client asked for Anatomy figures and decided against photographs */
+/* Hallmark · waive 12 · overshoot only on micro transforms ≤ 4 px or ≤ 4 % and indicators · the client asks for the 60fps.design micro-easing on this page */
+/* Hallmark · answered 46a · 10 testimonials are placeholders by client request, data-placeholder, visible sample note, build --release fails until replaced (ADR-023) */
 
+/* ---- css/tokens.css ---- */
 /* Layer order, declared once. Every other stylesheet wraps its rules in one of these. */
-@layer reset, tokens, base, layout, components, chrome, sections, liquid, utilities;
+@layer reset, tokens, base, layout, components, figure, chrome, sections, liquid, utilities;
 
 /* Fonts: self-hosted, ADR-004. url() is relative to css/site.css. */
 @font-face {
@@ -36,73 +39,153 @@
   :root {
     color-scheme: light;
 
-    /* Colour: designed in OKLCH (comments), shipped as sRGB hex/rgba (ADR-003). */
-    --color-paper: #f3f8fa;          /* oklch(97.6% 0.006 215) */
-    --color-paper-2: #e8f1f3;        /* oklch(95.2% 0.010 215) */
-    --color-paper-3: #d9e5e9;        /* oklch(91.5% 0.014 215) */
-    --color-surface: #fafdfe;        /* oklch(99.2% 0.003 215) */
-    --color-rule: #ccd8dc;           /* oklch(87.5% 0.014 220) */
-    --color-ink: #09212f;            /* oklch(23.5% 0.040 238) */
-    --color-ink-2: #374b57;          /* oklch(40.0% 0.032 236) */
-    --color-muted: #566871;          /* oklch(50.5% 0.026 232) */
-    --color-peacock: #007092;        /* oklch(50.0% 0.115 222) */
-    --color-peacock-strong: #005a7a; /* oklch(43.0% 0.105 224) */
-    --color-peacock-soft: #d2edf4;   /* oklch(93.0% 0.030 215) */
-    --color-marigold: #efb146;       /* oklch(80.0% 0.140 78) */
-    --color-marigold-deep: #9d5d17;  /* oklch(54.0% 0.115 62) */
-    --color-marigold-soft: #fdefd2;  /* oklch(95.5% 0.040 85) */
-    --color-navy: #0a2636;           /* oklch(25.5% 0.045 238) */
-    --color-navy-2: #183748;         /* oklch(32.0% 0.048 236) */
-    --color-on-navy: #eef5f7;        /* oklch(96.5% 0.008 215) */
-    --color-on-navy-muted: #b0c1c7;  /* oklch(80.0% 0.020 220) */
-    --color-focus: #0082af;          /* oklch(55.0% 0.150 222) */
-    --color-error: #b6322d;          /* oklch(52.0% 0.170 27) */
-    --color-success: #177c52;        /* oklch(52.0% 0.110 160) */
+    /* Colour (ADR-018): anchored on the logo. Designed in OKLCH, shipped as sRGB hex/rgba (ADR-003). */
+    --color-paper: #f6f5f1;          /* page ground, warm porcelain */
+    --color-paper-2: #eeebe4;        /* sheets, wells */
+    --color-paper-3: #e2ddd2;        /* tracks, pressed states (no muted text on it) */
+    --color-surface: #fcfbf8;        /* card inner surface */
+    --color-rule: #d6d1c5;           /* hairlines */
+    --color-ink: #0e1c2b;            /* text, primary fill: 15.8 on paper */
+    --color-ink-2: #33414f;          /* secondary text: 9.6 */
+    --color-muted: #5b6672;          /* labels on paper, paper-2, surface only: 5.4 / 4.9 / 5.7 */
+    --color-steel: #2b5677;          /* signal: hover, focus, active indicator, lit figure part: 7.1 */
+    --color-steel-strong: #1f4561;   /* text on steel-soft: 8.0 */
+    --color-steel-soft: #dde7ee;     /* soft fills, mesh bloom */
+    --color-champagne: #c8a464;      /* seal: star, rules and figures on navy, marquee separators: 7.0 on navy */
+    --color-champagne-deep: #7f5f24; /* champagne as text on light grounds: 5.4 */
+    --color-champagne-soft: #f4ecdb; /* champagne sheet ground, bloom */
+    --color-navy: #0d2133;           /* field: model, testimonials, footer */
+    --color-navy-2: #17324a;         /* raised surfaces on navy */
+    --color-on-navy: #f1efe8;        /* text on navy: 14.2 (11.5 on navy-2) */
+    --color-on-navy-muted: #b9c2cb;  /* secondary text on navy: 9.1 */
+    --color-focus: #2b5677;          /* focus ring on light grounds */
+    --color-focus-on-navy: #e2c48a;  /* focus ring on navy grounds */
+    --color-error: #a8322c;
+    --color-success: #2f6f4e;
 
-    /* Derived, precomputed in sRGB. */
-    --color-highlight: rgba(255, 255, 255, 0.7);       /* glass top edge only */
-    --color-scrim: rgba(9, 33, 47, 0.45);              /* sheet backdrop */
-    --color-ink-a06: rgba(9, 33, 47, 0.06);            /* hairline rings in shadows */
-    --color-ink-a16: rgba(9, 33, 47, 0.16);            /* tower slab stroke */
-    --color-ink-a24: rgba(9, 33, 47, 0.24);            /* secondary button border */
-    --color-ink-hover: #072f41;                        /* primary hover: ink 82% + peacock 18% */
-    --color-on-navy-rule: rgba(238, 245, 247, 0.14);   /* hairlines on navy */
-    --color-on-navy-a20: rgba(238, 245, 247, 0.2);     /* tower slab stroke on navy */
-    --color-peacock-a35: rgba(0, 112, 146, 0.35);      /* tower mullions */
-    --color-spotlight: rgba(210, 237, 244, 0.7);       /* services tile spotlight */
-    --color-spotlight-0: rgba(210, 237, 244, 0);
-    --color-bloom-peacock: rgba(210, 237, 244, 0.9);   /* mesh */
-    --color-bloom-peacock-0: rgba(210, 237, 244, 0);
-    --color-bloom-marigold: rgba(253, 239, 210, 0.95); /* mesh */
-    --color-bloom-marigold-0: rgba(253, 239, 210, 0);
-    --glass-bg: rgba(250, 253, 254, 0.64);
-    --glass-bg-strong: rgba(250, 253, 254, 0.86);
-    --glass-bg-fallback: rgba(250, 253, 254, 0.94);
-    --glass-border: rgba(250, 253, 254, 0.6);
-    --color-selection: var(--color-peacock-soft);
+    /* Tile tints: gallery meshes only */
+    --tint-sand: #efe6d4;
+    --tint-mist: #e3ebef;
+    --tint-sage: #e2e9e1;
 
-    /* Type */
+    /* Derived, precomputed in sRGB (never color-mix). More alpha steps go through Integration. */
+    --color-ink-a04: rgba(14, 28, 43, 0.04);           /* grid texture */
+    --color-ink-a06: rgba(14, 28, 43, 0.06);           /* hairline rings in shadows */
+    --color-ink-a10: rgba(14, 28, 43, 0.1);
+    --color-ink-a16: rgba(14, 28, 43, 0.16);
+    --color-ink-a24: rgba(14, 28, 43, 0.24);           /* secondary button border */
+    --color-ink-hover: #132639;                        /* primary hover: ink 82% + steel 18% */
+    --color-white-a55: rgba(255, 255, 255, 0.55);      /* glass edges */
+    --color-white-a70: rgba(255, 255, 255, 0.7);
+    --color-white-a85: rgba(255, 255, 255, 0.85);      /* glass top highlight */
+    --color-on-navy-a08: rgba(241, 239, 232, 0.08);
+    --color-on-navy-a12: rgba(241, 239, 232, 0.12);    /* hairlines on navy */
+    --color-on-navy-a20: rgba(241, 239, 232, 0.2);
+    --color-steel-a12: rgba(43, 86, 119, 0.12);
+    --color-steel-a35: rgba(43, 86, 119, 0.35);
+    --color-steel-a45: rgba(43, 86, 119, 0.45);
+    --color-champagne-a12: rgba(200, 164, 100, 0.12);
+    --color-champagne-a18: rgba(200, 164, 100, 0.18);
+    --color-champagne-a35: rgba(200, 164, 100, 0.35);
+    --color-champagne-a0: rgba(200, 164, 100, 0);
+    --color-steel-a0: rgba(43, 86, 119, 0);
+    --color-scrim: rgba(13, 33, 51, 0.55);             /* sheet and dialog backdrop */
+    --color-selection: var(--color-steel-soft);
+
+    /* Bloom pairs: each fades to its own colour at alpha 0 */
+    --color-bloom-steel: rgba(221, 231, 238, 0.9);
+    --color-bloom-steel-0: rgba(221, 231, 238, 0);
+    --color-bloom-champagne: rgba(244, 236, 219, 0.95);
+    --color-bloom-champagne-0: rgba(244, 236, 219, 0);
+    --color-bloom-sand: rgba(239, 230, 212, 0.9);
+    --color-bloom-sand-0: rgba(239, 230, 212, 0);
+    --color-bloom-mist: rgba(227, 235, 239, 0.9);
+    --color-bloom-mist-0: rgba(227, 235, 239, 0);
+    --color-bloom-sage: rgba(226, 233, 225, 0.9);
+    --color-bloom-sage-0: rgba(226, 233, 225, 0);
+    --color-bloom-navy-steel: rgba(43, 86, 119, 0.45);
+    --color-bloom-navy-steel-0: rgba(43, 86, 119, 0);
+    --color-bloom-navy-champagne: rgba(200, 164, 100, 0.18);
+    --color-bloom-navy-champagne-0: rgba(200, 164, 100, 0);
+
+    /* Glass recipes G1 to G5 (components.css). Fallback alpha .94 without backdrop-filter. */
+    --glass-chrome-bg: rgba(252, 251, 248, 0.72);
+    --glass-chrome-bg-strong: rgba(252, 251, 248, 0.9);
+    --glass-panel-bg: rgba(252, 251, 248, 0.58);
+    --glass-plate-bg: rgba(252, 251, 248, 0.68);
+    --glass-navy-bg: rgba(23, 50, 74, 0.55);
+    --glass-fallback: rgba(252, 251, 248, 0.94);
+    --glass-navy-fallback: rgba(23, 50, 74, 0.94);
+    --blur-chrome: blur(18px) saturate(1.6);
+    --blur-panel: blur(24px) saturate(1.5);
+    --blur-plate: blur(14px) saturate(1.4);
+    --blur-navy: blur(20px) saturate(1.3);
+
+    /* Anatomy figures, light set (paper, about, mandate, maquettes). Navy set: .iso--navy below.
+       tools/figures/palette.mjs must match these values. */
+    --anatomy-paper: #fcfbf8;
+    --anatomy-face: #fefdfb;
+    --anatomy-top: #ffffff;
+    --anatomy-shade-0: #d9d4c8;
+    --anatomy-shade-1: #e3dfd5;
+    --anatomy-shade-2: #ebe8e0;
+    --anatomy-shade-3: #f3f1ec;
+    --anatomy-lit-top: #ffffff;
+    --anatomy-lit-shade: #eef1f4;
+    --anatomy-hi: #1d2a36;
+    --anatomy-mid: #8b8f93;
+    --anatomy-lo: #b6b5ae;
+    --anatomy-faint: #d7d3c9;
+    --anatomy-lit: #2b5677;          /* the one watched part (steel) */
+    --anatomy-seal: #c8a464;         /* the crown star only */
+    --anatomy-halo: #8a8576;
+    --anatomy-halo-opacity: 0.28;
+    --anatomy-dot: #3a3f45;
+
+    /* Anatomy figures, navy set values (mapped by .iso--navy below); tools/figures/palette.mjs must match. */
+    --anatomy-navy-paper: #132c42;
+    --anatomy-navy-face: #1b3650;
+    --anatomy-navy-top: #1e3a55;
+    --anatomy-navy-shade-0: #10263a;
+    --anatomy-navy-shade-1: #13293e;
+    --anatomy-navy-shade-2: #162d43;
+    --anatomy-navy-shade-3: #193148;
+    --anatomy-navy-lit-top: #24435f;
+    --anatomy-navy-lit-shade: #1d3a55;
+    --anatomy-navy-hi: #e9e6dd;
+    --anatomy-navy-mid: #7f8e9c;
+    --anatomy-navy-lo: #4a5d70;
+    --anatomy-navy-faint: #2c4459;
+    --anatomy-navy-lit: #e2c48a;
+    --anatomy-navy-halo: #050d16;
+    --anatomy-navy-halo-opacity: 0.8;
+    --anatomy-navy-dot: #e9e6dd;
+
+    --color-mask: #0e1c2b;           /* opaque stop of mask-image gradients (alpha is all that matters) */
+
+    /* Type (§ 3.2). Faces unchanged: Anek Latin 500/600, Figtree 400/600. */
     --font-display: "Anek Latin", "Figtree", ui-sans-serif, system-ui, sans-serif;
     --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
     --weight-body: 400;
     --weight-display: 500;
     --weight-strong: 600;
-    --text-display: clamp(2.625rem, 1.55rem + 5.2vw, 5.75rem);   /* h1: 42 to 92px */
-    --text-display-s: clamp(2.125rem, 1.45rem + 3.2vw, 4rem);    /* statements: 34 to 64px */
-    --text-section: clamp(2rem, 1.45rem + 2.6vw, 3.5rem);        /* h2 and big figures: 32 to 56px */
+    --text-display: clamp(2.75rem, 1.55rem + 5.6vw, 6.5rem);     /* h1: 44 to 104px */
+    --text-display-s: clamp(2.125rem, 1.4rem + 3.4vw, 4.5rem);   /* statements, quote: 34 to 72px */
+    --text-section: clamp(2.125rem, 1.5rem + 2.8vw, 3.75rem);    /* h2: 34 to 60px */
+    --text-numeral: clamp(4rem, 2rem + 8vw, 9rem);               /* graphic-scale numerals, one per section at most */
     --text-figure-s: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);     /* figures in panels and rows: 28 to 40px */
     --text-title: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);    /* h3: 20 to 26px */
-    --text-lead: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);    /* lead: 18 to 21px */
+    --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);   /* lead: 18 to 21px */
     --text-md: 1rem;                                             /* body 16px; 17px from 120rem */
     --text-sm: 0.875rem;                                         /* labels, meta, table heads */
     --text-xs: 0.8125rem;                                        /* dock labels, legal: the floor */
-    --lh-display: 1;
-    --lh-section: 1.05;
+    --lh-display: 0.98;
+    --lh-section: 1.04;
     --lh-title: 1.2;
     --lh-tight: 1.3;
     --lh-body: 1.6;
-    --track-display: -0.015em;
-    --track-section: -0.01em;
+    --track-display: -0.02em;
+    --track-section: -0.015em;
     --measure: 65ch;
     --measure-lead: 48ch;
 
@@ -130,6 +213,10 @@
     --dock-h: 4rem;                                              /* 64px; 3.5rem landscape phones */
     --tap-min: 2.75rem;                                          /* 44px minimum target */
     --tap: 3rem;                                                 /* 48px dock, sheet, form, buttons */
+    --rail-peek: 9vw;                                            /* next card peeking in a mobile rail */
+    --stage-h-m: 44svh;                                          /* mobile sticky figure stage */
+    --bento-row: 7.5rem;                                         /* gallery row unit; 9rem from 48rem */
+    --grid-cell: 4rem;                                           /* architectural grid texture pitch */
 
     /* Radii: mobile values here, desktop at 48rem below */
     --radius-xs: 0.5rem;
@@ -137,12 +224,17 @@
     --radius-md: 1.25rem;
     --radius-lg: 1.5rem;    /* cards, tiles, panels */
     --radius-xl: 1.75rem;   /* sheets, hero visual frame, contact band */
+    --radius-bezel: 6px;    /* bezel padding: inner radius = outer radius minus this */
     --radius-pill: 999px;
 
-    /* Shadows: one per surface; never a border and a wide shadow together */
-    --shadow-1: 0 1px 2px rgba(9, 33, 47, 0.06), 0 0 0 1px var(--color-ink-a06);
-    --shadow-2: 0 18px 40px -18px rgba(9, 33, 47, 0.22), 0 0 0 1px var(--color-ink-a06);
-    --shadow-glass: 0 24px 48px -24px rgba(9, 33, 47, 0.30), 0 0 0 1px var(--color-ink-a06), inset 0 1px 0 var(--color-highlight);
+    /* Shadows: one per surface; never a border and a wide shadow together.
+       Hover shadows (--shadow-2) sit on a pseudo-element whose opacity animates, never on box-shadow itself. */
+    --shadow-1: 0 1px 2px rgba(14, 28, 43, 0.06), 0 0 0 1px var(--color-ink-a06);
+    --shadow-2: 0 18px 40px -18px rgba(14, 28, 43, 0.24), 0 0 0 1px var(--color-ink-a06);
+    --shadow-glass: 0 24px 48px -24px rgba(14, 28, 43, 0.3), inset 0 1px 0 var(--color-white-a85);
+    --shadow-chrome: 0 10px 30px -14px rgba(14, 28, 43, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --shadow-navy: 0 24px 48px -24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(241, 239, 232, 0.08);
+    --shadow-bezel: inset 0 1px 3px 1px #ffffff, 0 0 0 1px var(--color-ink-a06), 0 1px 4px var(--color-ink-a06);
 
     /* Stacking */
     --z-base: 1;
@@ -154,21 +246,62 @@
     --z-toast: 500;
     --z-skip: 600;
 
-    /* Motion */
+    /* Motion (kept) */
     --dur-micro: 120ms;
     --dur-short: 220ms;
     --dur-long: 420ms;
     --dur-enter: 700ms;
-    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-in: cubic-bezier(0.4, 0, 1, 1);
-    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);               /* GSAP power3.out */
+    --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);             /* GSAP expo.out */
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);                    /* GSAP power2.in */
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);            /* GSAP power2.inOut */
+
+    /* Micro-interactions (ADR-022, 60fps.design). Overshoot only on transforms of <= 4px or <= 4% scale, and indicators. */
+    --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);   /* GSAP back.out(1.7) */
+    --ease-spring-soft: cubic-bezier(0.34, 1.36, 0.64, 1);    /* GSAP back.out(1.2), long travel */
+    --ease-fade: cubic-bezier(0.25, 0.1, 0.25, 1);            /* the measured opacity curve */
+    --ease-color: cubic-bezier(0.44, 0, 0.56, 1);
+    --dur-tap: 150ms;
+    --dur-press-in: 90ms;
+    --dur-color: 200ms;
+    --dur-fade: 500ms;
+    --dur-indicator: 320ms;
+    --mi-press: 0.97;        /* buttons, cards */
+    --mi-press-sm: 0.94;     /* dock items, chips, icon buttons */
+    --mi-lift: -2px;         /* linked cards, buttons */
+    --mi-lift-sm: -1px;
+    --mi-nudge: 3px;         /* arrow icons */
+    --mi-pop: 1.04;          /* chip selected settle */
+    --mi-knob: 1.25rem;      /* toggle travel */
+    --marquee-dur: 60s;      /* one loop; sections override per row */
+  }
+
+  /* Anatomy figures, navy set (model): apply .iso--navy on the figure wrapper. */
+  .iso--navy {
+    --anatomy-paper: var(--anatomy-navy-paper);
+    --anatomy-face: var(--anatomy-navy-face);
+    --anatomy-top: var(--anatomy-navy-top);
+    --anatomy-shade-0: var(--anatomy-navy-shade-0);
+    --anatomy-shade-1: var(--anatomy-navy-shade-1);
+    --anatomy-shade-2: var(--anatomy-navy-shade-2);
+    --anatomy-shade-3: var(--anatomy-navy-shade-3);
+    --anatomy-lit-top: var(--anatomy-navy-lit-top);
+    --anatomy-lit-shade: var(--anatomy-navy-lit-shade);
+    --anatomy-hi: var(--anatomy-navy-hi);
+    --anatomy-mid: var(--anatomy-navy-mid);
+    --anatomy-lo: var(--anatomy-navy-lo);
+    --anatomy-faint: var(--anatomy-navy-faint);
+    --anatomy-lit: var(--anatomy-navy-lit);
+    --anatomy-halo: var(--anatomy-navy-halo);
+    --anatomy-halo-opacity: var(--anatomy-navy-halo-opacity);
+    --anatomy-dot: var(--anatomy-navy-dot);
   }
 
   @media (min-width: 48rem) {
     :root {
       --radius-lg: 1.75rem;
       --radius-xl: 2.25rem;
+      --bento-row: 9rem;
     }
   }
 
@@ -185,6 +318,31 @@
       --header-h: 3rem;
       --dock-h: 3.5rem;
     }
+  }
+
+  /* LEGACY v1 names, aliased to the v2 palette so sections not yet rewritten keep rendering.
+     Do not use in new code. Integration deletes this block once no section references them
+     (grep -rn "peacock\|marigold\|color-highlight\|on-navy-rule\|spotlight" css/sections css/chrome.css). */
+  :root {
+    --color-peacock: var(--color-steel);
+    --color-peacock-strong: var(--color-steel-strong);
+    --color-peacock-soft: var(--color-steel-soft);
+    --color-marigold: var(--color-champagne);
+    --color-marigold-deep: var(--color-champagne-deep);
+    --color-marigold-soft: var(--color-champagne-soft);
+    --color-peacock-a35: var(--color-steel-a35);
+    --color-highlight: var(--color-white-a70);
+    --color-on-navy-rule: var(--color-on-navy-a12);
+    --color-spotlight: var(--color-bloom-steel);
+    --color-spotlight-0: var(--color-bloom-steel-0);
+    --color-bloom-peacock: var(--color-bloom-steel);
+    --color-bloom-peacock-0: var(--color-bloom-steel-0);
+    --color-bloom-marigold: var(--color-bloom-champagne);
+    --color-bloom-marigold-0: var(--color-bloom-champagne-0);
+    --glass-bg: var(--glass-panel-bg);
+    --glass-bg-strong: var(--glass-chrome-bg-strong);
+    --glass-bg-fallback: var(--glass-fallback);
+    --glass-border: var(--color-white-a55);
   }
 }
 
@@ -207,7 +365,7 @@
     overflow-x: clip;
     background: var(--color-paper);
     color: var(--color-ink);
-    caret-color: var(--color-peacock);
+    caret-color: var(--color-steel);
     scrollbar-color: var(--color-paper-3) var(--color-paper);
     scroll-behavior: auto;
   }
@@ -285,15 +443,15 @@
   strong, b { font-weight: var(--weight-strong); }
   address { font-style: normal; }
 
-  /* Links: components style .link; plain prose links are peacock and underlined */
+  /* Links: components style .link; plain prose links are steel and underlined */
   a { color: inherit; text-decoration: none; }
   a:not([class]) {
-    color: var(--color-peacock);
+    color: var(--color-steel);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
   }
-  a:not([class]):hover { color: var(--color-peacock-strong); }
+  a:not([class]):hover { color: var(--color-steel-strong); }
 
   /* Focus: instant, never animated, never restyled elsewhere */
   :focus-visible {
@@ -301,8 +459,8 @@
     outline-offset: 2px;
   }
 
-  /* Hero pre-entrance hold (the inline head script adds .enter, removed by hero.js or after 1.6s) */
-  html.enter [data-enter] { opacity: 0; }
+  /* Hero pre-entrance hold (the inline head script adds .js and .enter; .enter is removed by hero.js or after 1.6s) */
+  html.js.enter [data-enter] { opacity: 0; }
 }
 
 /* ---- css/layout.css ---- */
@@ -336,12 +494,6 @@
   @media (min-width: 48rem) { .grid { --cols: 6; } }
   @media (min-width: 64rem) { .grid { --cols: 12; } }
 
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--stack-gap, var(--space-md));
-  }
-
   /* Section shell: the section owns ground and block padding, .container owns width. */
   .section {
     position: relative;
@@ -355,32 +507,72 @@
     border-radius: var(--radius-xl);
   }
 
-  /* Grounds */
+  /* Grounds. Max three stops per gradient; blooms are static and never sit under running text. */
   [data-ground="paper"] { background-color: var(--color-paper); color: var(--color-ink); }
   [data-ground="paper-2"] { background-color: var(--color-paper-2); color: var(--color-ink); }
-  [data-ground="marigold-soft"] { background-color: var(--color-marigold-soft); color: var(--color-ink); }
-  [data-ground="navy"] {
-    background-color: var(--color-navy);
-    color: var(--color-on-navy);
-    --color-focus: var(--color-marigold);
-    --color-rule: var(--color-on-navy-rule);
-    --color-ink-2: var(--color-on-navy-muted);
-    --color-muted: var(--color-on-navy-muted);
+  [data-ground="champagne"],
+  [data-ground="marigold-soft"] { /* marigold-soft: v1 name, delete with the legacy token block */
+    color: var(--color-ink);
+    background:
+      radial-gradient(46% 58% at 90% 8%, var(--color-champagne-a18) 0%, var(--color-champagne-a0) 72%),
+      var(--color-champagne-soft);
   }
-  [data-ground="navy"] a:not([class]) { color: var(--color-marigold); }
+  [data-ground="steel"] {
+    color: var(--color-ink);
+    background:
+      radial-gradient(46% 58% at 6% 10%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%),
+      radial-gradient(50% 60% at 94% 92%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%),
+      var(--color-paper-2);
+  }
   [data-ground="mesh"] {
     color: var(--color-ink);
     background:
-      radial-gradient(48% 56% at 86% 18%, var(--color-bloom-peacock) 0%, var(--color-bloom-peacock-0) 70%),
-      radial-gradient(40% 46% at 8% 92%, var(--color-bloom-marigold) 0%, var(--color-bloom-marigold-0) 72%),
+      radial-gradient(48% 56% at 86% 18%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 70%),
+      radial-gradient(40% 46% at 8% 92%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%),
       var(--color-paper);
   }
-  /* Contact band mirrors the hero: peacock bottom right, marigold top left. */
+  /* Contact band mirrors the hero: steel bottom right, champagne top left. */
   [data-ground="mesh"][data-mesh="mirror"] {
     background:
-      radial-gradient(48% 56% at 86% 88%, var(--color-bloom-peacock) 0%, var(--color-bloom-peacock-0) 70%),
-      radial-gradient(40% 46% at 8% 12%, var(--color-bloom-marigold) 0%, var(--color-bloom-marigold-0) 72%),
+      radial-gradient(48% 56% at 86% 88%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 70%),
+      radial-gradient(40% 46% at 8% 12%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%),
       var(--color-paper);
+  }
+  [data-ground="navy"],
+  [data-ground="navy-mesh"] {
+    background-color: var(--color-navy);
+    color: var(--color-on-navy);
+    --color-focus: var(--color-focus-on-navy);
+    --color-rule: var(--color-on-navy-a12);
+    --color-ink-2: var(--color-on-navy-muted);
+    --color-muted: var(--color-on-navy-muted);
+  }
+  [data-ground="navy-mesh"] {
+    background-image:
+      radial-gradient(50% 60% at 6% 6%, var(--color-bloom-navy-steel) 0%, var(--color-bloom-navy-steel-0) 72%),
+      radial-gradient(46% 56% at 94% 94%, var(--color-bloom-navy-champagne) 0%, var(--color-bloom-navy-champagne-0) 72%);
+  }
+  [data-ground="navy"] a:not([class]),
+  [data-ground="navy-mesh"] a:not([class]) { color: var(--color-champagne); }
+  /* Architectural grid: paper plus two sets of 1px hairlines every --grid-cell, faded at the edges.
+     The texture is a pseudo-element so the mask never touches content; gradients only (html2canvas draws it). */
+  [data-ground="grid"] {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+  [data-ground="grid"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, var(--color-ink-a04) 0 1px, transparent 1px var(--grid-cell)),
+      repeating-linear-gradient(90deg, var(--color-ink-a04) 0 1px, transparent 1px var(--grid-cell));
+    -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, var(--color-mask) 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, var(--color-mask) 40%, transparent 100%);
   }
 
   /* Section head: h2 with an optional lead. Default is a single column up to 48rem wide. */
@@ -412,7 +604,7 @@
 
 /* ---- css/components.css ---- */
 @layer components {
-  /* ---- Icon ---- */
+  /* ---- Icon (ADR-025): three sizes on the 24 grid, each with its own stroke. Never scaled to other sizes. ---- */
   .icon {
     display: inline-block;
     flex-shrink: 0;
@@ -425,9 +617,36 @@
     stroke-linejoin: round;
     vertical-align: -0.25em;
   }
-  .icon--lg { width: 1.5rem; height: 1.5rem; }
+  .icon--lg { width: 1.5rem; height: 1.5rem; stroke-width: 1.6; }
+  .icon--xl { width: 2rem; height: 2rem; stroke-width: 1.25; }
 
-  /* ---- Buttons ---- */
+  /* Arrow nudge (--mi-nudge): any arrow inside a hovered link or button. Diagonal arrows move up and right. */
+  .icon--arrow, .icon--diag { transition: transform var(--dur-tap) var(--ease-spring); }
+
+  /* Feature icon container: a hairline ring, no fill, never a coloured tile. */
+  .icon-ring {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 50%;
+    color: var(--color-steel);
+    transition: border-color var(--dur-color) var(--ease-color), color var(--dur-color) var(--ease-color);
+  }
+  .icon-ring .icon { transition: transform var(--dur-tap) var(--ease-spring); }
+  @media (min-width: 48rem) { .icon-ring { width: 3.5rem; height: 3.5rem; } }
+  @media (hover: hover) {
+    :is(a, button):hover .icon-ring, .icon-ring:is(a, button):hover { border-color: var(--color-steel); }
+    :is(a, button):hover .icon-ring .icon, .icon-ring:is(a, button):hover .icon { transform: translateY(var(--mi-lift-sm)); }
+  }
+  [data-ground="navy"] .icon-ring,
+  [data-ground="navy-mesh"] .icon-ring,
+  .glass-navy .icon-ring,
+  .bezel--navy .icon-ring { border-color: var(--color-on-navy-a20); color: var(--color-champagne); }
+
+  /* ---- Buttons: press, hover lift and arrow nudge (§ 3.8). Overshoot stays within 4 px / 4 %. ---- */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -445,13 +664,19 @@
     text-decoration: none;
     cursor: pointer;
     transition:
-      background-color var(--dur-short) var(--ease-out),
-      border-color var(--dur-short) var(--ease-out),
-      color var(--dur-short) var(--ease-out),
-      transform var(--dur-short) var(--ease-out);
+      background-color var(--dur-color) var(--ease-color),
+      border-color var(--dur-color) var(--ease-color),
+      color var(--dur-color) var(--ease-color),
+      transform var(--dur-tap) var(--ease-spring);
   }
-  .btn .icon--arrow { transition: transform var(--dur-short) var(--ease-out); }
-  .btn:active { transform: translateY(1px) scale(0.985); }
+  .btn:active:not(:disabled) {
+    transform: scale(var(--mi-press));
+    transition:
+      background-color var(--dur-color) var(--ease-color),
+      border-color var(--dur-color) var(--ease-color),
+      color var(--dur-color) var(--ease-color),
+      transform var(--dur-press-in) var(--ease-out);
+  }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 
   .btn--primary { background-color: var(--color-ink); color: var(--color-surface); }
@@ -460,25 +685,33 @@
     border-color: var(--color-ink-a24);
     color: var(--color-ink);
   }
-  [data-ground="navy"] .btn--secondary {
+  [data-ground="navy"] .btn--secondary,
+  [data-ground="navy-mesh"] .btn--secondary {
     border-color: var(--color-on-navy-a20);
     color: var(--color-on-navy);
   }
+  /* A primary button on navy flips to the light fill. */
+  [data-ground="navy"] .btn--primary,
+  [data-ground="navy-mesh"] .btn--primary { background-color: var(--color-on-navy); color: var(--color-navy); }
 
   @media (hover: hover) {
     .btn--primary:hover:not(:disabled) {
       background-color: var(--color-ink-hover);
-      transform: translateY(-1px);
+      transform: translateY(var(--mi-lift-sm));
     }
-    .btn--primary:hover:not(:disabled):active { transform: translateY(1px) scale(0.985); }
+    [data-ground="navy"] .btn--primary:hover:not(:disabled),
+    [data-ground="navy-mesh"] .btn--primary:hover:not(:disabled) { background-color: var(--color-surface); }
+    .btn--primary:hover:not(:disabled):active { transform: scale(var(--mi-press)); }
     .btn--secondary:hover:not(:disabled) { background-color: var(--color-paper-2); }
-    [data-ground="navy"] .btn--secondary:hover:not(:disabled) { background-color: var(--color-navy-2); }
-    .btn:hover:not(:disabled) .icon--arrow { transform: translateX(3px); }
+    [data-ground="navy"] .btn--secondary:hover:not(:disabled),
+    [data-ground="navy-mesh"] .btn--secondary:hover:not(:disabled) { background-color: var(--color-navy-2); }
+    :is(a, button):hover:not(:disabled) .icon--arrow { transform: translateX(var(--mi-nudge)); }
+    :is(a, button):hover:not(:disabled) .icon--diag { transform: translate(2px, -2px); }
   }
 
-  /* ---- Text link: underline draws in peacock on hover, transform-free ---- */
+  /* ---- Text link: underline draws in steel on hover, transform-free ---- */
   .link {
-    --link-line: var(--color-peacock);
+    --link-line: var(--color-steel);
     --link-rule: var(--color-rule);
     padding-bottom: var(--space-3xs);
     color: var(--color-ink);
@@ -488,50 +721,141 @@
       linear-gradient(var(--link-rule), var(--link-rule)) left bottom / 100% 1px no-repeat;
     transition: background-size var(--dur-short) var(--ease-out);
   }
-  [data-ground="navy"] .link {
-    --link-line: var(--color-marigold);
-    --link-rule: var(--color-on-navy-rule);
+  [data-ground="navy"] .link,
+  [data-ground="navy-mesh"] .link {
+    --link-line: var(--color-champagne);
+    --link-rule: var(--color-on-navy-a12);
     color: var(--color-on-navy);
   }
   @media (hover: hover) {
     .link:hover { background-size: 100% 1px, 100% 1px; }
   }
 
-  /* ---- Chip ---- */
+  /* ---- Chip: a static label, or a filter/tab/toggle when it is a button or carries aria state ---- */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
     padding: var(--space-2xs) var(--space-sm);
     border-radius: var(--radius-pill);
-    background-color: var(--color-peacock-soft);
-    color: var(--color-peacock-strong);
+    background-color: var(--color-steel-soft);
+    color: var(--color-steel-strong);
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
   }
-  .chip--live { background-color: var(--color-marigold-soft); color: var(--color-ink); }
+  .chip--live { background-color: var(--color-champagne-soft); color: var(--color-ink); }
+  button.chip, a.chip, .chip[role="tab"] {
+    min-height: var(--tap-min);
+    padding-inline: var(--space-md);
+    border: 1px solid var(--color-rule);
+    background-color: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-color) var(--ease-color),
+      border-color var(--dur-color) var(--ease-color),
+      color var(--dur-color) var(--ease-color),
+      transform var(--dur-tap) var(--ease-spring);
+  }
+  button.chip:active, a.chip:active, .chip[role="tab"]:active {
+    transform: scale(var(--mi-press-sm));
+    transition-duration: var(--dur-color), var(--dur-color), var(--dur-color), var(--dur-press-in);
+    transition-timing-function: var(--ease-color), var(--ease-color), var(--ease-color), var(--ease-out);
+  }
+  .chip[aria-pressed="true"], .chip[aria-selected="true"], .chip[aria-current="true"] {
+    border-color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+  }
+  /* Inside an indicator group the shared pill paints the selected fill instead. */
+  [data-indicator] .chip[aria-pressed="true"],
+  [data-indicator] .chip[aria-selected="true"],
+  [data-indicator] .chip[aria-current="true"] { background-color: transparent; border-color: transparent; }
+  [data-ground="navy"] button.chip, [data-ground="navy-mesh"] button.chip { border-color: var(--color-on-navy-a20); color: var(--color-on-navy); }
+  [data-ground="navy"] .chip[aria-pressed="true"],
+  [data-ground="navy-mesh"] .chip[aria-pressed="true"] { border-color: var(--color-on-navy); background-color: var(--color-on-navy); color: var(--color-navy); }
+  @media (hover: hover) {
+    button.chip:hover:not([aria-pressed="true"]):not([aria-selected="true"]) { border-color: var(--color-steel); }
+  }
 
-  /* ---- Glass ---- */
+  /* ---- Shared indicator (P11, ui.indicator): one pill moves under the active item ---- */
+  [data-indicator] { position: relative; isolation: isolate; }
+  .indicator {
+    position: absolute;
+    z-index: -1;
+    top: var(--ind-t, 0);
+    left: 0;
+    width: var(--ind-base, 0px);
+    height: var(--ind-h, 100%);
+    border-radius: var(--indicator-radius, var(--radius-pill));
+    background: var(--indicator-bg, var(--color-ink));
+    transform-origin: 0 50%;
+    transform: translateX(var(--ind-x, 0px)) scaleX(var(--ind-s, 1));
+    transition: transform var(--dur-indicator) var(--ease-spring-soft), opacity var(--dur-color) var(--ease-color);
+    pointer-events: none;
+  }
+  /* Hidden only while JS has not measured yet; without JS the page has no indicator to hide. */
+  html.js .indicator:not([data-ready]) { opacity: 0; }
+  [data-ground="navy"] .indicator, [data-ground="navy-mesh"] .indicator { --indicator-bg: var(--color-on-navy); }
+
+  /* ---- Glass recipes G1 to G5 (§ 3.4). Only ever over a mesh, a figure, a photograph or a dark ground. ---- */
+  /* G1 chrome: header pill, top bar, dock, sheet */
+  .glass-chrome {
+    position: relative;
+    background: var(--glass-chrome-bg);
+    -webkit-backdrop-filter: var(--blur-chrome);
+    backdrop-filter: var(--blur-chrome);
+    border: 1px solid var(--color-white-a55);
+    box-shadow: var(--shadow-chrome);
+  }
+  .glass-chrome--strong { background: var(--glass-chrome-bg-strong); }
+
+  /* G2 panel: keeps the v1 .glass class and its data-liquid contract */
   .glass {
     position: relative;
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    backdrop-filter: blur(20px) saturate(1.4);
-    border: 1px solid var(--glass-border);
+    background: var(--glass-panel-bg);
+    -webkit-backdrop-filter: var(--blur-panel);
+    backdrop-filter: var(--blur-panel);
+    border: 1px solid var(--color-white-a55);
     box-shadow: var(--shadow-glass);
   }
-  .glass--strong { background: var(--glass-bg-strong); }
+  .glass--strong { background: var(--glass-chrome-bg-strong); }
+
+  /* G3 plate: gallery tile plates, corridor labels (inset highlight only, no outer edge) */
+  .glass-plate {
+    position: relative;
+    border-radius: var(--radius-md);
+    background: var(--glass-plate-bg);
+    -webkit-backdrop-filter: var(--blur-plate);
+    backdrop-filter: var(--blur-plate);
+    box-shadow: inset 0 1px 0 var(--color-white-a85);
+  }
+
+  /* G5 navy glass: testimonial cards, model figure plate, HomeBee card */
+  .glass-navy {
+    position: relative;
+    background: var(--glass-navy-bg);
+    -webkit-backdrop-filter: var(--blur-navy);
+    backdrop-filter: var(--blur-navy);
+    border: 1px solid var(--color-on-navy-a12);
+    box-shadow: var(--shadow-navy);
+    color: var(--color-on-navy);
+  }
+
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass, .glass--strong { background: var(--glass-bg-fallback); }
+    .glass-chrome, .glass-chrome--strong, .glass, .glass--strong, .glass-plate { background: var(--glass-fallback); }
+    .glass-navy { background: var(--glass-navy-fallback); }
   }
   @media (prefers-reduced-transparency: reduce) {
-    .glass, .glass--strong {
+    .glass-chrome, .glass-chrome--strong, .glass, .glass--strong, .glass-plate {
       background: var(--color-surface);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
+    .glass-navy { background: var(--color-navy-2); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
+
   /* The liquid layer paints the refraction; the panel keeps its border and highlight. */
   .glass.is-liquid {
     background: transparent;
@@ -548,6 +872,234 @@
   }
   .glass.is-liquid > :not(.liquid-layer) { position: relative; z-index: 1; }
 
+  /* ---- G4 bezel (not blurred): outer shell, inner surface, concentric radii (Watermelon testimonials-2) ---- */
+  .bezel {
+    padding: var(--radius-bezel);
+    border: 1px solid var(--color-ink-a06);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(180deg, var(--color-steel-a12), var(--color-champagne-a12));
+  }
+  .bezel__inner {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    padding: var(--bezel-pad, clamp(1.5rem, 1.2rem + 1vw, 2rem));
+    border-radius: calc(var(--radius-xl) - var(--radius-bezel));
+    background: var(--color-surface);
+    box-shadow: var(--shadow-bezel);
+    overflow: hidden;
+  }
+  /* Hover wash: opacity 300 ms, scale 1.5 to 1 over 500 ms. */
+  .bezel__inner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 50% 0%, var(--color-steel-a12) 0%, var(--color-steel-a0) 70%);
+    opacity: 0;
+    transform: scale(1.5);
+    pointer-events: none;
+    transition: opacity var(--dur-long) var(--ease-fade), transform var(--dur-fade) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .bezel:hover .bezel__inner::before { opacity: 1; transform: scale(1); }
+  }
+  /* G5 bezel on navy */
+  .bezel--navy {
+    border-color: var(--color-on-navy-a08);
+    background: linear-gradient(180deg, var(--color-on-navy-a12), var(--color-steel-a12));
+    color: var(--color-on-navy);
+  }
+  .bezel--navy .bezel__inner {
+    background: var(--color-navy-2);
+    box-shadow: var(--shadow-navy), 0 0 0 1px var(--color-on-navy-a12);
+  }
+  .bezel--navy .bezel__inner::before {
+    background: radial-gradient(circle at 50% 0%, var(--color-champagne-a12) 0%, var(--color-champagne-a0) 70%);
+  }
+
+  /* ---- Gallery meshes (§ 3.5): two radial blooms over a base ---- */
+  [data-mesh="villa"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-sand) 0%, var(--color-bloom-sand-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-sage) 0%, var(--color-bloom-sage-0) 72%), var(--color-paper); }
+  [data-mesh="plots"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-sage) 0%, var(--color-bloom-sage-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%), var(--color-paper); }
+  [data-mesh="senior"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-mist) 0%, var(--color-bloom-mist-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%), var(--color-paper); }
+  [data-mesh="resort"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-mist) 0%, var(--color-bloom-mist-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-sage) 0%, var(--color-bloom-sage-0) 72%), var(--color-paper); }
+  [data-mesh="pavilion"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-sand) 0%, var(--color-bloom-sand-0) 72%), var(--color-paper); }
+  [data-mesh="desk"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%), var(--color-paper-2); }
+  [data-mesh="dark"] {
+    color: var(--color-on-navy);
+    --color-focus: var(--color-focus-on-navy);
+    background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-navy-steel) 0%, var(--color-bloom-navy-steel-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-navy-champagne) 0%, var(--color-bloom-navy-champagne-0) 72%), var(--color-navy);
+  }
+
+  /* ---- Wordmarks (§ 3.7): typographic logos in our two families, no logo files ---- */
+  .wordmark {
+    display: inline-block;
+    max-width: none;
+    color: var(--color-ink-2);
+    line-height: var(--lh-tight);
+    white-space: nowrap;
+    transition: color var(--dur-color) var(--ease-color);
+  }
+  a.wordmark:hover, .wordmark:focus-visible, .wordmark:focus-within { color: var(--color-ink); }
+  [data-ground="navy"] .wordmark, [data-ground="navy-mesh"] .wordmark { color: var(--color-on-navy-muted); }
+  [data-ground="navy"] a.wordmark:hover, [data-ground="navy-mesh"] a.wordmark:hover { color: var(--color-on-navy); }
+  .wordmark--caps { font-family: var(--font-display); font-weight: var(--weight-strong); text-transform: uppercase; letter-spacing: 0.14em; font-size: 1.125rem; }
+  .wordmark--title { font-family: var(--font-display); font-weight: var(--weight-display); letter-spacing: -0.01em; font-size: 1.5rem; }
+  .wordmark--wide { font-family: var(--font-body); font-weight: var(--weight-strong); text-transform: uppercase; letter-spacing: 0.28em; font-size: var(--text-sm); }
+  .wordmark--ruled { position: relative; padding-block: var(--space-xs); font-family: var(--font-body); font-weight: var(--weight-body); font-size: 1.25rem; }
+  .wordmark--ruled::before, .wordmark--ruled::after { content: ""; position: absolute; left: 0; width: 100%; height: 1px; background: var(--color-rule); }
+  .wordmark--ruled::before { top: 0; }
+  .wordmark--ruled::after { bottom: 0; }
+  /* Marquee separator: a four-point star in champagne (inline SVG, aria-hidden). */
+  .wordmark-star { flex-shrink: 0; width: 0.625rem; height: 0.625rem; fill: var(--color-champagne); }
+
+  /* ---- Marquee (P7, ui.marquee): CSS loop, JS clones the copy and owns pause states ----
+     Markup: .marquee[data-marquee] > .marquee__row[style="--marquee-dur: 70s"][data-dir="reverse"?] > .marquee__copy > items.
+     Without JS or under reduced motion the row is a static, wrapping list. */
+  .marquee {
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .marquee__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
+  .marquee__copy { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: var(--marquee-gap, var(--space-2xl)); }
+  .marquee[data-running] {
+    -webkit-mask-image: linear-gradient(90deg, transparent, var(--color-mask) 8%, var(--color-mask) 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, var(--color-mask) 8%, var(--color-mask) 92%, transparent);
+  }
+  .marquee[data-running] .marquee__row {
+    flex-wrap: nowrap;
+    gap: 0;
+    width: max-content;
+    animation: marquee-scroll var(--marquee-dur) linear infinite;
+  }
+  .marquee[data-running] .marquee__copy { flex-wrap: nowrap; padding-right: var(--marquee-gap, var(--space-2xl)); }
+  .marquee[data-running] .marquee__row[data-dir="reverse"] { animation-direction: reverse; }
+  .marquee[data-paused] .marquee__row { animation-play-state: paused; }
+  @keyframes marquee-scroll {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+  /* Pause button: knob toggle, 44px target, icon crossfade */
+  .marquee-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    border: 1px solid var(--color-rule);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-ink);
+    transition: border-color var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
+  }
+  .marquee-toggle:active { transform: scale(var(--mi-press-sm)); }
+  .marquee-toggle .icon { grid-area: 1 / 1; transition: opacity var(--dur-tap) var(--ease-color); }
+  .marquee-toggle .icon-play { opacity: 0; }
+  .marquee-toggle[aria-pressed="true"] .icon-play { opacity: 1; }
+  .marquee-toggle[aria-pressed="true"] .icon-pause { opacity: 0; }
+  [data-ground="navy"] .marquee-toggle, [data-ground="navy-mesh"] .marquee-toggle { border-color: var(--color-on-navy-a20); color: var(--color-on-navy); }
+  html:not(.motion-ok) .marquee-toggle { display: none; }
+  @media (hover: hover) { .marquee-toggle:hover { border-color: var(--color-steel); } }
+
+  /* ---- Rail (ui.rail): mobile snap list; from 48rem the track is a plain grid (--rail-cols) ----
+     Markup: .rail[data-rail] > .rail__track > .rail__item* ; optional .rail__bar > button[data-rail-prev|next] + [data-rail-count]. */
+  .rail { position: relative; }
+  .rail__track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--rail-cols, 3), minmax(0, 1fr));
+    gap: var(--gap);
+  }
+  .rail__bar { display: none; }
+  @media (max-width: 47.99rem) {
+    .rail__track {
+      display: flex;
+      gap: var(--space-md);
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      padding-block: var(--space-2xs);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .rail__track::-webkit-scrollbar { display: none; }
+    .rail__item { flex: 0 0 calc(100% - var(--rail-peek) * 2); min-width: 0; scroll-snap-align: start; }
+    .rail__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    html:not(.js) .rail__bar { display: none; }
+  }
+  .rail__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+  .rail__buttons { display: flex; gap: var(--space-xs); }
+  .rail__btn {
+    display: inline-grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    border: 1px solid var(--color-rule);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-ink);
+    transition: border-color var(--dur-color) var(--ease-color), opacity var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
+  }
+  .rail__btn:active:not([aria-disabled="true"]) { transform: scale(var(--mi-press-sm)); }
+  .rail__btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+  [data-ground="navy"] .rail__btn, [data-ground="navy-mesh"] .rail__btn { border-color: var(--color-on-navy-a20); color: var(--color-on-navy); }
+  @media (hover: hover) { .rail__btn:hover:not([aria-disabled="true"]) { border-color: var(--color-steel); } }
+
+  /* ---- Sticky stack (P5, ui.stack): under 48rem each card sticks below the header; the previous one
+     scales back and dims as the next arrives. From 48rem the list is the section's own grid. ---- */
+  .stack { display: grid; gap: var(--space-md); }
+  @media (max-width: 47.99rem) {
+    html.motion-ok .stack > * {
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-md) + var(--i, 0) * 0.75rem);
+      transform-origin: top center;
+    }
+    html.motion-ok .stack > *::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--color-ink);
+      opacity: var(--stack-dim, 0);
+      pointer-events: none;
+    }
+  }
+
+  /* ---- Progress ring (W13): a conic ring driven by --p (0 to 100), for sticky-figure step progress ---- */
+  .progress-ring {
+    --p: 0;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: conic-gradient(var(--color-steel) calc(var(--p) * 1%), var(--color-rule) 0);
+  }
+  .progress-ring::after {
+    content: "";
+    position: absolute;
+    inset: 0.15rem;
+    border-radius: 50%;
+    background: var(--progress-ring-bg, var(--color-surface));
+  }
+  /* Linear sibling: a 2px hairline scaled by --p (header progress). */
+  .progress-line {
+    --p: 0;
+    height: 2px;
+    background: var(--color-steel);
+    transform-origin: 0 50%;
+    transform: scaleX(calc(var(--p) / 100));
+  }
+
   /* ---- Panel and card ---- */
   .panel {
     padding: var(--space-lg);
@@ -556,16 +1108,47 @@
   @media (min-width: 48rem) { .panel { padding: var(--space-xl); } }
 
   .card {
-    padding: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    position: relative;
+    padding: var(--space-lg);
     border-radius: var(--radius-lg);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-1);
   }
-  a.card { transition: box-shadow var(--dur-short) var(--ease-out); }
-  @media (hover: hover) { a.card:hover { box-shadow: var(--shadow-2); } }
+  @media (min-width: 48rem) { .card { padding: var(--space-xl); } }
+  /* Linked cards: the hover shadow fades in on a pseudo-element (never animate box-shadow), lift and press are transforms. */
+  a.card {
+    display: block;
+    isolation: isolate;
+    transition: transform var(--dur-tap) var(--ease-spring);
+  }
+  a.card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--shadow-2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-color) var(--ease-color);
+  }
+  a.card:active { transform: scale(var(--mi-press)); transition-duration: var(--dur-press-in); transition-timing-function: var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    a.card:hover { transform: translateY(var(--mi-lift)); }
+    a.card:hover:active { transform: scale(var(--mi-press)); }
+    a.card:hover::after { opacity: 1; }
+  }
 
-  /* ---- Figures ---- */
-  [data-count] { display: inline-block; font-variant-numeric: tabular-nums; }
+  /* ---- Figures: tabular numerals everywhere (F6) ---- */
+  [data-count], .figure, .numeral, .stat__value { font-variant-numeric: tabular-nums; }
+  [data-count] { display: inline-block; }
+  .numeral {
+    font-family: var(--font-display);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-numeral);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-display);
+  }
   .stat { display: flex; flex-direction: column; gap: var(--space-2xs); max-width: none; }
   .stat__value { display: block; }
   .stat__label {
@@ -603,7 +1186,8 @@
   }
   .skip-link:focus-visible { transform: translateY(0); }
 
-  /* ---- The Storeys tower (hero and #model). Size it with --tower-max-h. ---- */
+  /* ---- LEGACY: the v1 Storeys tower (hero stand-in and v1 #model). WS-A deletes this block together with
+     src/partials/shared/tower.html; nothing new may use it. ---- */
   .tower {
     --tower-max-h: 22rem;
     display: block;
@@ -613,7 +1197,6 @@
     margin-inline: auto;
   }
   @media (min-width: 64rem) { .tower { --tower-max-h: min(70svh, 40rem); } }
-
   .tower__ground { stroke: var(--color-ink-a16); stroke-width: 1.5; }
   .tower__floor { transition: opacity var(--dur-long) var(--ease-out); }
   .tower__slab {
@@ -624,12 +1207,12 @@
   }
   .tower__mullions {
     fill: none;
-    stroke: var(--color-peacock-a35);
+    stroke: var(--color-steel-a35);
     stroke-width: 16;
     stroke-dasharray: 2 14;
     transition: stroke var(--dur-long) var(--ease-out);
   }
-  .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-champagne); }
   .tower__label {
     display: none;
     fill: var(--color-ink);
@@ -638,34 +1221,46 @@
     font-weight: var(--weight-strong);
     transition: fill var(--dur-long) var(--ease-out);
   }
-  .tower__num { fill: var(--color-peacock); }
+  .tower__num { fill: var(--color-steel); }
   .tower__crown { transform-box: fill-box; transform-origin: center; }
   @media (min-width: 48rem) { .tower__label { display: inline; } }
-
-  /* States, set by #model: todo is dim, active is sealed in marigold. */
   .tower__floor[data-state="todo"] { opacity: 0.35; }
-  .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-marigold); stroke-width: 2.5; }
-  .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-champagne); stroke-width: 2.5; }
+  .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-champagne); }
   .tower__floor[data-state="active"] .tower__label { fill: var(--color-ink); }
-
-  /* Navy variant: wrap the include in .tower--navy. */
   .tower--navy .tower__ground { stroke: var(--color-on-navy-a20); }
   .tower--navy .tower__slab { fill: var(--color-navy-2); stroke: var(--color-on-navy-a20); }
   .tower--navy .tower__mullions { stroke: var(--color-on-navy-a20); }
-  .tower--navy .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower--navy .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-champagne); }
   .tower--navy .tower__label { fill: var(--color-on-navy); }
-  .tower--navy .tower__num { fill: var(--color-marigold); }
-  .tower--navy .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-marigold); }
-  .tower--navy .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower--navy .tower__num { fill: var(--color-champagne); }
+  .tower--navy .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-champagne); }
+  .tower--navy .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-champagne); }
   .tower--navy .tower__floor[data-state="active"] .tower__label { fill: var(--color-on-navy); }
 
-  /* Reduced motion: colour and opacity only, no movement. */
+  /* ---- Reduced motion: no transforms, colour and opacity only, within 150 ms ---- */
   @media (prefers-reduced-motion: reduce) {
-    .btn { transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
-    .btn .icon--arrow { transition: none; }
-    .btn:active, .btn--primary:hover:not(:disabled) { transform: none; }
-    .btn:hover:not(:disabled) .icon--arrow { transform: none; }
+    .btn, button.chip, a.chip, .chip[role="tab"] {
+      transition: background-color var(--dur-tap) var(--ease-color), border-color var(--dur-tap) var(--ease-color), color var(--dur-tap) var(--ease-color);
+    }
+    .btn:active:not(:disabled), .btn--primary:hover:not(:disabled), .btn--primary:hover:not(:disabled):active,
+    button.chip:active, a.chip:active, .chip[role="tab"]:active,
+    a.card:active, a.card:hover, a.card:hover:active,
+    .marquee-toggle:active, .rail__btn:active { transform: none; }
+    .icon--arrow, .icon--diag, .icon-ring .icon { transition: none; }
+    :is(a, button):hover:not(:disabled) .icon--arrow, :is(a, button):hover:not(:disabled) .icon--diag { transform: none; }
+    .indicator { transition: opacity var(--dur-tap) var(--ease-color); }
+    .bezel__inner::before { transform: none; transition: opacity var(--dur-tap) var(--ease-color); }
+    a.card, .marquee-toggle, .rail__btn { transition: border-color var(--dur-tap) var(--ease-color), opacity var(--dur-tap) var(--ease-color); }
+    a.card::after { transition: opacity var(--dur-tap) var(--ease-color); }
   }
+}
+
+/* ---- css/figure.css ---- */
+/* Figures and sticky stories. Owner: WS-A. STUB from F0: wrap everything in @layer figure. */
+@layer figure {
+  .figure-art { display: block; max-width: 40rem; margin-inline: auto; color: var(--color-ink-2); }
+  .iso-svg { display: block; width: 100%; height: auto; }
 }
 
 /* ---- css/chrome.css ---- */
@@ -1339,6 +1934,18 @@
   @media (min-width: 80rem) {
     .about__assoc { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
+}
+
+/* ---- css/sections/mandate.css ---- */
+@layer sections {
+  /* #mandate: STUB from F0. The owner replaces this file (wrap everything in @layer sections). */
+  .mandate { }
+}
+
+/* ---- css/sections/founder.css ---- */
+@layer sections {
+  /* #founder: STUB from F0. The owner replaces this file (wrap everything in @layer sections). */
+  .founder { }
 }
 
 /* ---- css/sections/catalysts.css ---- */
@@ -2187,6 +2794,12 @@
     .alliances__homebee-stats { grid-column: 3 / 10; }
     .alliances__homebee-caption { grid-column: 10 / 13; font-size: var(--text-sm); }
   }
+}
+
+/* ---- css/sections/testimonials.css ---- */
+@layer sections {
+  /* #testimonials: STUB from F0. The owner replaces this file (wrap everything in @layer sections). */
+  .testimonials { }
 }
 
 /* ---- css/sections/why.css ---- */

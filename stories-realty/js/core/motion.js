@@ -1,24 +1,29 @@
-// GSAP wiring and the two automatic behaviours (heading reveal, counters). See docs/HANDOFF.md § 5.5.
+// GSAP wiring, the automatic behaviours (heading reveal, counters) and the scroll primitives
+// rise, unmask, parallax and draw (V2-PLAN § 4.2). See docs/HANDOFF.md § 5.5 and the v2 delta.
 import { qsa } from './dom.js';
+import { env } from './env.js';
 
 const NO_PREF = '(prefers-reduced-motion: no-preference)';
 const nf = new Intl.NumberFormat('en-IN');
 
 export function initMotion() {
-  const { gsap, ScrollTrigger, SplitText } = window;
+  const { gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin } = window;
   const root = document.documentElement;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enabled = Boolean(gsap) && !reduced;
   let mm;
   let refreshTimer = 0;
 
-  if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText].filter(Boolean));
+  if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true }); // no re-layout when a phone's address bar moves
   if (enabled) root.classList.add('motion-ok');
 
   // Runs setup under gsap.matchMedia so reduced motion and breakpoint changes revert it. No-op without GSAP.
+  // query: a media-query string, or a tier name ('desk', 'wide', 'mob') resolved through env.mq.
   function media(query, setup) {
     if (typeof query === 'function') { setup = query; query = ''; }
     if (!gsap) return;
+    if (query && env.mq[query]) query = env.mq[query];
     mm = mm || gsap.matchMedia();
     mm.add(query ? `${query} and ${NO_PREF}` : NO_PREF, setup);
   }
@@ -61,6 +66,81 @@ export function initMotion() {
     refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 100);
   }
 
+  const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
+  const inactive = () => !enabled || !ScrollTrigger;
+
+  // P2 rise batch: targets fade and rise once as they enter. Call inside motion.media(). Returns the ScrollTriggers.
+  // Phones get 16 px and a tighter stagger. Leaves no inline style behind.
+  function rise(targets, { y, stagger, start = 'top 88%', batchMax = 8 } = {}) {
+    const els = inactive() ? [] : toArray(targets);
+    if (!els.length) return [];
+    const phone = env.mob();
+    const dist = y ?? (phone ? 16 : 24);
+    const gap = stagger ?? (phone ? 0.05 : 0.06);
+    gsap.set(els, { autoAlpha: 0, y: dist });
+    return ScrollTrigger.batch(els, {
+      start,
+      once: true,
+      batchMax,
+      onEnter: (batch) => gsap.to(batch, {
+        autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: gap, overwrite: true,
+        clearProps: 'opacity,visibility,transform',
+      }),
+    });
+  }
+
+  // P3 mask reveal: clip-path inset opens once as the element enters; [data-unmask-media] inside settles 1.12 to 1.
+  // The corner radius is read from --r on the element. from: 'bottom' (default; the mask rises), 'top' (phones: opens
+  // top-down), or an inset() argument such as '0 100% 0 0'. Max 6 concurrent per batch.
+  function unmask(targets, { from, start = 'top 88%' } = {}) {
+    const els = inactive() ? [] : toArray(targets);
+    if (!els.length) return [];
+    const phone = env.mob();
+    const edge = from ?? (phone ? 'top' : 'bottom');
+    const inset = edge === 'top' ? '0% 0% 100% 0%' : edge === 'bottom' ? '100% 0% 0% 0%' : edge;
+    const radius = new Map(els.map((el) => [el, getComputedStyle(el).getPropertyValue('--r').trim() || '0px']));
+    const clip = (el, box) => `inset(${box} round ${radius.get(el)})`;
+    const media = new Map(els.map((el) => [el, qsa('[data-unmask-media]', el)]));
+    els.forEach((el) => {
+      gsap.set(el, { clipPath: clip(el, inset) });
+      gsap.set(media.get(el), { scale: 1.12 });
+    });
+    return ScrollTrigger.batch(els, {
+      start,
+      once: true,
+      batchMax: 6,
+      onEnter: (batch) => {
+        gsap.to(batch, {
+          clipPath: (i, el) => clip(el, '0% 0% 0% 0%'), duration: phone ? 0.7 : 0.9, ease: 'expo.out',
+          stagger: 0.08, overwrite: true, clearProps: 'clipPath',
+        });
+        gsap.to(batch.flatMap((el) => media.get(el)), { scale: 1, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' });
+      },
+    });
+  }
+
+  // P4 parallax: pictures and blooms only, never text. yPercent -amount to +amount scrubbed over the element's transit.
+  // The element must overflow its frame by amount percent (scale it or oversize it in CSS). Off under saveData.
+  function parallax(el, { amount = 6, trigger } = {}) {
+    if (inactive() || !el || env.saveData) return null;
+    const a = env.mob() ? amount * 0.6 : amount;
+    return gsap.fromTo(el, { yPercent: -a }, {
+      yPercent: a, ease: 'none',
+      scrollTrigger: { trigger: trigger || el.parentElement || el, start: 'top bottom', end: 'bottom top', scrub: true },
+    });
+  }
+
+  // P9 line draw: DrawSVGPlugin, once as the first path enters. paths: selector, element or array.
+  function draw(paths, { trigger, duration = 1.2, stagger = 0.1, start = 'top 85%', ease = 'power2.inOut' } = {}) {
+    const els = inactive() || !DrawSVGPlugin ? [] : toArray(paths);
+    if (!els.length) return null;
+    return gsap.fromTo(els, { drawSVG: '0% 0%' }, {
+      drawSVG: '0% 100%', duration, ease, stagger,
+      scrollTrigger: { trigger: trigger || els[0], start, once: true },
+      onComplete: () => gsap.set(els, { clearProps: 'strokeDasharray,strokeDashoffset' }),
+    });
+  }
+
   // Automatic: every [data-reveal="heading"] rises line by line once, plus the lead that follows it.
   if (SplitText) {
     media(() => {
@@ -70,7 +150,7 @@ export function initMotion() {
           type: 'lines',
           mask: 'lines',
           autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.6, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
         });
         const head = heading.closest('.section-head');
         const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
@@ -90,7 +170,7 @@ export function initMotion() {
     else window.addEventListener('load', refresh, { once: true });
   }
 
-  return { enabled, gsap, ScrollTrigger, SplitText, media, inView, countUp, refresh };
+  return { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, inView, countUp, refresh, rise, unmask, parallax, draw };
 }
 
 export default initMotion;

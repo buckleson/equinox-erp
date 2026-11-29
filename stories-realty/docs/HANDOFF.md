@@ -461,3 +461,152 @@ guard and a reason of 24 characters or more that mentions this page.
   layout.css; never raise the dock above dialogs (`--z-dock` < `--z-sheet`).
 - **The ₹ sign looks different from the digits.** It comes from Figtree's latin-ext file by
   design (ADR-004); do not add a font.
+
+---
+
+## 12. v2 delta (written by F0, Foundation; read this after §§ 1 to 11, it wins where they differ)
+
+Contract: `docs/V2-PLAN.md`. Everything above still holds unless this section or an ADR (017 to 026) says otherwise.
+
+### 12.1 Run and ship
+
+```bash
+node build.mjs             # builds index.html, css/site.css, js/site.js, js/vendor.js (all generated, never hand-edit)
+node build.mjs --check     # exit 1 when a generated file is stale
+node build.mjs --release   # exit 1 while any [data-placeholder] element remains (expected today: testimonials)
+```
+
+The build prints `DRAFT: n elements` (`data-draft`) and `PLACEHOLDER: n elements` (`data-placeholder`).
+**Deploy:** CI copies `index.html`, `assets/`, `css/`, `js/` to the Pages root; that is still enough. `js/vendor.js` is
+inside `js/`. `assets/vendor/{gsap,ScrollTrigger,SplitText,Flip,Observer,DrawSVGPlugin}.min.js` are the *sources* of
+`js/vendor.js` and are also deployed (never requested by the page; harmless). `src/`, `tools/`, `docs/`, `tests/` are not deployed.
+`assets/figures/**` (WS-A output) and `assets/img/projects|photos/` (optional photos) live under `assets/`, so they deploy.
+
+### 12.2 Ownership (V2-PLAN § 10)
+
+| Owner | Files |
+|---|---|
+| F0 (this section, done) | `build.mjs`, `src/index.template.html`, `src/photo-slots.json`, `css/{tokens,base,layout,components,utilities}.css`, `js/main.js`, `js/core/{env,motion,ui,dom}.js`, `assets/vendor/`, `assets/icons/sprite.svg`, `ATTRIBUTIONS.md` |
+| WS-A | `tools/figures/**`, `assets/figures/**`, `src/partials/figures/**`, `src/partials/{model,mandate}.html`, `css/figure.css`, `css/sections/{model,mandate}.css`, `js/core/figure.js`, `js/sections/{model,mandate}.js`; deletes `src/partials/shared/tower.html` and the LEGACY tower block in `css/components.css` (see 12.8) |
+| WS-B | `src/partials/{header,dock,sheet,hero,proof,about,founder,catalysts}.html`, `css/chrome.css`, `css/sections/{hero,proof,about,founder,catalysts}.css`, `js/chrome/nav.js`, `js/sections/{hero,proof,about,founder,catalysts}.js` |
+| WS-C | `src/partials/{services,cases,capital,nri}.html`, `css/sections/{services,cases,capital,nri}.css`, `js/sections/{services,cases,capital,nri}.js` |
+| WS-D | `src/partials/{alliances,testimonials,why,team,faq,contact,footer}.html`, `css/sections/{alliances,testimonials,why,team,faq,contact,footer}.css`, `css/liquid.css`, `js/sections/{alliances,testimonials,why,team,faq,contact}.js`, `js/core/liquid.js` |
+
+Every file above already exists (stub or v1 content), so no workstream touches a shared file. Stubs are marked "STUB from F0"
+in their first line. Needs in a shared file: write it under "Requests for Integration" and use a section-scoped property.
+
+### 12.3 Build facts
+
+- Section order (`SECTIONS` in `build.mjs`, also the include order in the template): `home proof about mandate founder
+  catalysts services model cases capital nri alliances testimonials why team faq contact` + footer. `css/sections/<name>.css`
+  per name (`home` uses `hero.css`; the hero partial is `hero.html`). CSS order: tokens, base, layout, components,
+  **figure**, chrome, sections, liquid, utilities. Layer order (declared in tokens.css): `reset, tokens, base, layout,
+  components, figure, chrome, sections, liquid, utilities`; `css/figure.css` wraps in `@layer figure`.
+- **Hallmark stamp:** the `/* Hallmark ·` lines at the top of `css/tokens.css` are emitted first in `css/site.css`
+  (and removed from the tokens banner section). Edit the stamp in tokens.css only.
+- **Bundler:** modules registered in `main.js` still need exactly one export (`export default function init`) and may now
+  import only from `core/{dom,env,motion,ui,figure}.js` (no `as`). Core files (`dom, env, motion, ui, figure`) share one
+  scope in the bundle: do not export two things with the same name. `core/figure.js` has no default export.
+- **Registry** adds `about mandate founder catalysts alliances testimonials team`; each needs `data-module="<name>"` on its
+  section (the partials of the existing sections already have it).
+- **Photo slots:** put `<!-- @photo <slot> -->` inside an element carrying `data-slot-host`. Slots are defined in
+  `src/photo-slots.json` (21: `case-<slug>` x19, `founder-portrait`, `hero-photo`). If the slot's `file` exists, the build
+  emits `<img class width height alt sizes loading="lazy" decoding="async" data-photo="<slot>">` at the marker and adds
+  `data-has-photo` to the host's opening tag; otherwise nothing. Style `[data-has-photo]` and `.case__media`. An unknown
+  slot or a marker outside a host fails the build. Dropping a WebP at the listed path and rebuilding is the whole procedure.
+- **Placeholders:** any element with `data-placeholder` is counted; `--release` fails while one exists (ADR-023).
+- **Lint adds:** unresolved `@photo` marker; unknown photo slot. `figures/*.html` includes fail as missing includes.
+- `js/vendor.js` = `gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin` min files, unmodified, in that order.
+  The template loads it with one `<script defer src="js/vendor.js">`.
+
+### 12.4 Tokens (css/tokens.css, § 3 of the plan)
+
+New names; use these, never literals. Colour: `--color-paper|paper-2|paper-3|surface|rule|ink|ink-2|muted`,
+`--color-steel|steel-strong|steel-soft`, `--color-champagne|champagne-deep|champagne-soft`, `--color-navy|navy-2|on-navy|on-navy-muted`,
+`--color-focus` (`--color-focus-on-navy` is applied by navy grounds), `--color-error|success`, `--tint-sand|mist|sage`.
+Alpha steps: `--color-ink-a04|a06|a10|a16|a24`, `--color-white-a55|a70|a85`, `--color-on-navy-a08|a12|a20`,
+`--color-steel-a12|a35|a45|a0`, `--color-champagne-a12|a18|a35|a0`, `--color-scrim`, `--color-ink-hover`, `--color-mask`.
+Blooms: `--color-bloom-{steel,champagne,sand,mist,sage,navy-steel,navy-champagne}` and `-0` (same colour, alpha 0).
+Glass: `--glass-{chrome-bg,chrome-bg-strong,panel-bg,plate-bg,navy-bg,fallback,navy-fallback}`, `--blur-{chrome,panel,plate,navy}`.
+Anatomy: `--anatomy-*` (light, on `:root`), the navy set mapped by the `.iso--navy` class (values in `--anatomy-navy-*`).
+Type: `--text-display|display-s|section|numeral|figure-s|title|lead|md|sm|xs`, `--lh-*`, `--track-display|section`.
+Layout: `--rail-peek`, `--stage-h-m`, `--bento-row` (7.5rem, 9rem from 48rem), `--grid-cell`, `--radius-bezel`.
+Shadows: `--shadow-1|2|glass|chrome|navy|bezel`. Motion: v1 `--dur-*`/`--ease-*` plus `--ease-spring|spring-soft|fade|color`,
+`--dur-tap|press-in|color|fade|indicator`, `--mi-press|press-sm|lift|lift-sm|nudge|pop|knob`, `--marquee-dur`.
+**LEGACY aliases** (peacock, marigold, `--color-highlight`, `--color-on-navy-rule`, `--color-spotlight*`, `--color-bloom-peacock|marigold*`,
+`--glass-bg*`, `--glass-border`, `[data-ground="marigold-soft"]`) keep v1 sections rendering until their owners rewrite them.
+Do not use them in new code; Integration deletes the block (`grep -rn "peacock\|marigold" css/ js/ src/`).
+
+### 12.5 Shared CSS (components.css, layout.css)
+
+Grounds (`data-ground`): `paper paper-2 champagne steel mesh navy navy-mesh grid` (+ `mesh` with `data-mesh="mirror"`).
+Glass: `.glass-chrome[--strong]` (G1), `.glass` (G2, liquid contract unchanged), `.glass-plate` (G3), `.bezel > .bezel__inner` (G4),
+`.glass-navy` and `.bezel--navy` (G5). `--bezel-pad` sets the inner padding. Meshes: `[data-mesh="villa|plots|senior|resort|pavilion|desk|dark"]`.
+`.btn` (+ `--primary|--secondary`, navy-aware), `.chip` (static label; `button.chip`, `a.chip` or `[role=tab]` are filters/tabs
+with `aria-pressed|selected|current`), `.link`, `.icon` / `--lg` / `--xl` (+ `.icon--arrow`, `.icon--diag` for the nudge),
+`.icon-ring`, `.wordmark--caps|title|wide|ruled`, `.wordmark-star`, `.numeral`, `.stat`, `.card` (a.card lifts), `.progress-ring`
+(`--p` 0 to 100), `.progress-line` (`--p`), `.indicator` (made by `ui.indicator`), `.marquee*`, `.marquee-toggle`, `.rail*`, `.stack`.
+`.stack` (v1's flex helper is gone; it was unused) is the P5 sticky stack: sticky only under 48rem with `html.motion-ok`.
+Hover effects are always inside `@media (hover: hover)`; reduced motion removes transforms and keeps colour/opacity at 150 ms.
+Rules that cost sloplint FAILs in v1 and stay fixed: an indicator or entrance is hidden only under `html.js`; no `box-shadow`
+transition (hover shadows fade a pseudo-element's opacity); tabular numerals on every figure class.
+
+### 12.6 JS contract
+
+```js
+// env (js/core/env.js): env.mq adds desk, wide, mob; env.desk(), env.wide(), env.mob() are live checks.
+// motion (ctx.motion): motion.media('desk' | 'wide' | 'mob' | '(query)' | fn, setup)   // tier names resolve through env.mq,
+//   "and (prefers-reduced-motion: no-preference)" is appended; revert on change.
+//   motion.Flip, motion.Observer, motion.DrawSVGPlugin join gsap, ScrollTrigger, SplitText (all registered).
+//   motion.rise(targets, { y, stagger, start, batchMax })       // P2, returns ScrollTriggers; call inside media()
+//   motion.unmask(targets, { from: 'bottom'|'top'|'<inset>' })  // P3, radius from --r, [data-unmask-media] inside
+//   motion.parallax(el, { amount = 6, trigger })                // P4, pictures and blooms only; the element must overflow its frame
+//   motion.draw(paths, { trigger, duration, stagger, start })   // P9, DrawSVG
+//   (all four no-op without GSAP, under reduced motion, and parallax under saveData; they leave no inline style behind)
+// ui (import { marquee, indicator, rail, stack } from '../core/ui.js'; also ctx.ui):
+//   marquee(rootEl)               // P7: .marquee[data-marquee] > .marquee__row[--marquee-dur][data-dir="reverse"] > .marquee__copy
+//   indicator(groupEl, opts)      // P11: returns { update(), destroy() }; follows aria-selected|pressed|current or data-state="active"
+//   rail(rootEl)                  // .rail[data-rail] > .rail__track > .rail__item; [data-rail-prev|next], [data-rail-count]
+//   stack(listEl)                 // P5: under 48rem only
+// figure (import { figure } from '../core/figure.js'): STUB, WS-A implements figure(root, ctx) per V2-PLAN § 6.5.
+```
+
+Marquee markup, toggle and groups are documented at the top of `js/core/ui.js` (`[data-marquee-group]`, `[data-marquee-scope]`,
+`[data-marquee-toggle]` with `data-label-pause|play`). Pause reasons appear in `data-paused` on the root. A marquee is a
+static wrapping list until JS clones its copy, so no JS or reduced motion shows every item.
+Phases that need a page-level timing call `motion.refresh()` (after fonts, figures, filters, FAQ height changes).
+
+### 12.7 Motion tiers
+
+`desk` (64rem+, hover, fine pointer), `wide` (48rem+), `mob` (under 48rem), reduced. Distances halve on `mob` (rise 16 px,
+parallax x0.6). No `pin`, no `normalizeScroll`, no ScrollSmoother; `ScrollTrigger.config({ ignoreMobileResize: true })` is set.
+v1 Don'ts lifted by ADR-017: card/tile scroll reveals (P2, P3), parallax on pictures, overshoot on micro-interactions (ADR-022),
+sticky figures on phones, two marquee loops. Still banned: scroll-jacking, animating layout properties or shadows, motion on
+running text, loops without a pause control, motion without a reduced-motion end state.
+
+### 12.8 Tools copied for the workstreams (all under `tools/`, none deployed)
+
+| Path | What | Used by |
+|---|---|---|
+| `tools/anatomy/kit/` | the full Anatomy kit (`iso-kit.mjs`, `lathe.mjs`, `tube.mjs`, `audit.mjs`, `iso.css`, plus the 3D/turn extras we do not use) | WS-A vendors the five files into `tools/figures/kit/` |
+| `tools/anatomy/{SKILL.md,README.md,LICENSE,SECURITY.md}`, `tools/anatomy/references/` | the skill's method and craft/motion/kit/verify/walkthrough notes | WS-A |
+| `tools/anatomy/scripts/` | `capture.mjs`, `lines.mjs` (+ `line-ends.mjs`), `drive.mjs`, `session.mjs`, `chrome-port.mjs`, `inline-kit.mjs`, `fingerprint.mjs`, `turn-check.mjs` (they resolve `../kit`) | WS-A, Integration (`lines.mjs` must print `line ends: 0`) |
+| `tools/watermelon/` | `LICENSE` and the 14 source files named in § 5 of the plan, one folder per source (`blocks_faq_faq-5/index.tsx`, `animated-components_fluid-tabs/original.tsx`, `components_accordion/variant-1.tsx`, ...) | WS-B (W11, W13), WS-C (W6 to W10), WS-D (W1 to W5, W12), WS-A (W14) |
+| `tools/hallmark/` | `sloplint.mjs`, `sloplint-render.mjs`, LICENSE: `node tools/hallmark/sloplint.mjs index.html css/site.css --genre editorial` | Integration, every owner |
+| `tools/taste/` | `copy-lint.mjs`, `consistency.mjs`, LICENSE | Integration |
+| `tools/lucide/`, `tools/brand/` | v1 (Lucide sprite source, WhatsApp mark) | icons |
+
+New sprite symbols: `clipboard-list message-square-quote chevron-left plus minus maximize-2 lightbulb scale megaphone
+user-check network vault chart-column arrow-left` (all existed in Lucide, no substitutions). `i-sparkles` is kept until its
+users (`#services` v1) are rewritten; WS-C swaps it for `i-lightbulb`, then Integration removes it.
+
+### 12.9 Known state after F0
+
+- Stubs (h2 and an empty `init`): `mandate`, `founder`, `testimonials` partials, `figures/{storeys,mandate}.html`,
+  `css/figure.css`, `css/sections/{mandate,founder,testimonials}.css`, `js/sections/{about,mandate,founder,catalysts,alliances,testimonials,team}.js`.
+- `#about` is still the v1 founder block (WS-B rewrites it as the new about and moves founder content to `#founder`).
+- The hero partial no longer includes `shared/tower.html` (WS-B uses `storeys-finished.svg`, or a temporary inline copy);
+  the `.tower__*` selectors in v1 hero.js are dead, so GSAP logs "target not found" warnings until WS-B rewrites the hero.
+- sloplint on the current build: FAIL 62 (`.nav__indicator`, `.dock__indicator`, in `css/chrome.css`, WS-B) and REFLEX 38iii /
+  68 (v1 `#cases`, WS-C) remain; FAIL 20, 24a and every token-literal FAIL are cleared.
+- The tests were not touched by F0 and still target v1 markup; the test author works from `docs/V2-TEST-NOTES.md`.

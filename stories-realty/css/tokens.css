@@ -1,9 +1,12 @@
-/* Hallmark · v2.0.0 · theme: custom · idea: "seven storeys, seven stages: the STORIES Model drawn as the building a mandate raises" · vibe: "porcelain, peacock and marigold; architectural calm" · paper: light porcelain hue 215 · display: Anek Latin semi-condensed grotesk 500 · body: Figtree · accent: chromatic-peacock 222 · posture: full palette (field navy, signal peacock, seal marigold) · hero: stage, text left, Storeys tower diagram right · nav: floating pill on desktop, bottom dock on mobile · footer: mast on navy · job: hire · signature: the Storeys tower built floor by floor · imagery: labelled diagrams (tower, ledger, corridors), no photographs yet, three slots · copy: verbatim (client copy from CONTENT.md) */
-/* Hallmark · pre-emit critique: P4 H4 E4 S5 R3 V4 · weakest: R, the brief asks for glass, mesh, spotlight and a magnetic button; each is held to one or two places and every other surface stays flat */
-/* Hallmark · waive 29 · two fixed radial blooms, hero and contact band, never animated, never under running text · the client brief asks for gradient-mesh glass layers on this light page */
+/* Hallmark · v2.0.0 · theme: custom (by request) · redesign: full · idea: "the model room: a developer's sales gallery where the work is shown as architect's models" · vibe: "warm porcelain, star-steel and champagne; architect's maquettes under glass" · paper: warm porcelain · display: Anek Latin 500 · body: Figtree · accent: star-steel · posture: full palette (field navy, signal steel, seal champagne) · hero: stage, text left, glass stage with the finished STORIES building right · nav: floating glass pill with progress hairline; top bar plus bottom dock on mobile · footer: navy mast with wordmark sign-off · job: hire · signature: the STORIES Model building assembling storey by storey (Anatomy figure) · imagery: Anatomy isometric figures and maquettes from real facts, diagrams of real data, no photographs (optional slots injected at build) · copy: verbatim (client copy from CONTENT.md, drafts marked) */
+/* Hallmark · pre-emit critique: P4 H4 E5 S5 R4 V5 · weakest: P, a long client IA; every section has its own composition and a picture or motion */
+/* Hallmark · waive 29 · glass recipes G1 to G5 always over a mesh, figure or navy ground; blooms static, never under running text · the client asks for glassmorphism on this page */
+/* Hallmark · waive 80 · isometric Anatomy figures and maquettes: every part maps to a real stage, desk or typology from CONTENT.md · the client asked for Anatomy figures and decided against photographs */
+/* Hallmark · waive 12 · overshoot only on micro transforms ≤ 4 px or ≤ 4 % and indicators · the client asks for the 60fps.design micro-easing on this page */
+/* Hallmark · answered 46a · 10 testimonials are placeholders by client request, data-placeholder, visible sample note, build --release fails until replaced (ADR-023) */
 
 /* Layer order, declared once. Every other stylesheet wraps its rules in one of these. */
-@layer reset, tokens, base, layout, components, chrome, sections, liquid, utilities;
+@layer reset, tokens, base, layout, components, figure, chrome, sections, liquid, utilities;
 
 /* Fonts: self-hosted, ADR-004. url() is relative to css/site.css. */
 @font-face {
@@ -35,73 +38,153 @@
   :root {
     color-scheme: light;
 
-    /* Colour: designed in OKLCH (comments), shipped as sRGB hex/rgba (ADR-003). */
-    --color-paper: #f3f8fa;          /* oklch(97.6% 0.006 215) */
-    --color-paper-2: #e8f1f3;        /* oklch(95.2% 0.010 215) */
-    --color-paper-3: #d9e5e9;        /* oklch(91.5% 0.014 215) */
-    --color-surface: #fafdfe;        /* oklch(99.2% 0.003 215) */
-    --color-rule: #ccd8dc;           /* oklch(87.5% 0.014 220) */
-    --color-ink: #09212f;            /* oklch(23.5% 0.040 238) */
-    --color-ink-2: #374b57;          /* oklch(40.0% 0.032 236) */
-    --color-muted: #566871;          /* oklch(50.5% 0.026 232) */
-    --color-peacock: #007092;        /* oklch(50.0% 0.115 222) */
-    --color-peacock-strong: #005a7a; /* oklch(43.0% 0.105 224) */
-    --color-peacock-soft: #d2edf4;   /* oklch(93.0% 0.030 215) */
-    --color-marigold: #efb146;       /* oklch(80.0% 0.140 78) */
-    --color-marigold-deep: #9d5d17;  /* oklch(54.0% 0.115 62) */
-    --color-marigold-soft: #fdefd2;  /* oklch(95.5% 0.040 85) */
-    --color-navy: #0a2636;           /* oklch(25.5% 0.045 238) */
-    --color-navy-2: #183748;         /* oklch(32.0% 0.048 236) */
-    --color-on-navy: #eef5f7;        /* oklch(96.5% 0.008 215) */
-    --color-on-navy-muted: #b0c1c7;  /* oklch(80.0% 0.020 220) */
-    --color-focus: #0082af;          /* oklch(55.0% 0.150 222) */
-    --color-error: #b6322d;          /* oklch(52.0% 0.170 27) */
-    --color-success: #177c52;        /* oklch(52.0% 0.110 160) */
+    /* Colour (ADR-018): anchored on the logo. Designed in OKLCH, shipped as sRGB hex/rgba (ADR-003). */
+    --color-paper: #f6f5f1;          /* page ground, warm porcelain */
+    --color-paper-2: #eeebe4;        /* sheets, wells */
+    --color-paper-3: #e2ddd2;        /* tracks, pressed states (no muted text on it) */
+    --color-surface: #fcfbf8;        /* card inner surface */
+    --color-rule: #d6d1c5;           /* hairlines */
+    --color-ink: #0e1c2b;            /* text, primary fill: 15.8 on paper */
+    --color-ink-2: #33414f;          /* secondary text: 9.6 */
+    --color-muted: #5b6672;          /* labels on paper, paper-2, surface only: 5.4 / 4.9 / 5.7 */
+    --color-steel: #2b5677;          /* signal: hover, focus, active indicator, lit figure part: 7.1 */
+    --color-steel-strong: #1f4561;   /* text on steel-soft: 8.0 */
+    --color-steel-soft: #dde7ee;     /* soft fills, mesh bloom */
+    --color-champagne: #c8a464;      /* seal: star, rules and figures on navy, marquee separators: 7.0 on navy */
+    --color-champagne-deep: #7f5f24; /* champagne as text on light grounds: 5.4 */
+    --color-champagne-soft: #f4ecdb; /* champagne sheet ground, bloom */
+    --color-navy: #0d2133;           /* field: model, testimonials, footer */
+    --color-navy-2: #17324a;         /* raised surfaces on navy */
+    --color-on-navy: #f1efe8;        /* text on navy: 14.2 (11.5 on navy-2) */
+    --color-on-navy-muted: #b9c2cb;  /* secondary text on navy: 9.1 */
+    --color-focus: #2b5677;          /* focus ring on light grounds */
+    --color-focus-on-navy: #e2c48a;  /* focus ring on navy grounds */
+    --color-error: #a8322c;
+    --color-success: #2f6f4e;
 
-    /* Derived, precomputed in sRGB. */
-    --color-highlight: rgba(255, 255, 255, 0.7);       /* glass top edge only */
-    --color-scrim: rgba(9, 33, 47, 0.45);              /* sheet backdrop */
-    --color-ink-a06: rgba(9, 33, 47, 0.06);            /* hairline rings in shadows */
-    --color-ink-a16: rgba(9, 33, 47, 0.16);            /* tower slab stroke */
-    --color-ink-a24: rgba(9, 33, 47, 0.24);            /* secondary button border */
-    --color-ink-hover: #072f41;                        /* primary hover: ink 82% + peacock 18% */
-    --color-on-navy-rule: rgba(238, 245, 247, 0.14);   /* hairlines on navy */
-    --color-on-navy-a20: rgba(238, 245, 247, 0.2);     /* tower slab stroke on navy */
-    --color-peacock-a35: rgba(0, 112, 146, 0.35);      /* tower mullions */
-    --color-spotlight: rgba(210, 237, 244, 0.7);       /* services tile spotlight */
-    --color-spotlight-0: rgba(210, 237, 244, 0);
-    --color-bloom-peacock: rgba(210, 237, 244, 0.9);   /* mesh */
-    --color-bloom-peacock-0: rgba(210, 237, 244, 0);
-    --color-bloom-marigold: rgba(253, 239, 210, 0.95); /* mesh */
-    --color-bloom-marigold-0: rgba(253, 239, 210, 0);
-    --glass-bg: rgba(250, 253, 254, 0.64);
-    --glass-bg-strong: rgba(250, 253, 254, 0.86);
-    --glass-bg-fallback: rgba(250, 253, 254, 0.94);
-    --glass-border: rgba(250, 253, 254, 0.6);
-    --color-selection: var(--color-peacock-soft);
+    /* Tile tints: gallery meshes only */
+    --tint-sand: #efe6d4;
+    --tint-mist: #e3ebef;
+    --tint-sage: #e2e9e1;
 
-    /* Type */
+    /* Derived, precomputed in sRGB (never color-mix). More alpha steps go through Integration. */
+    --color-ink-a04: rgba(14, 28, 43, 0.04);           /* grid texture */
+    --color-ink-a06: rgba(14, 28, 43, 0.06);           /* hairline rings in shadows */
+    --color-ink-a10: rgba(14, 28, 43, 0.1);
+    --color-ink-a16: rgba(14, 28, 43, 0.16);
+    --color-ink-a24: rgba(14, 28, 43, 0.24);           /* secondary button border */
+    --color-ink-hover: #132639;                        /* primary hover: ink 82% + steel 18% */
+    --color-white-a55: rgba(255, 255, 255, 0.55);      /* glass edges */
+    --color-white-a70: rgba(255, 255, 255, 0.7);
+    --color-white-a85: rgba(255, 255, 255, 0.85);      /* glass top highlight */
+    --color-on-navy-a08: rgba(241, 239, 232, 0.08);
+    --color-on-navy-a12: rgba(241, 239, 232, 0.12);    /* hairlines on navy */
+    --color-on-navy-a20: rgba(241, 239, 232, 0.2);
+    --color-steel-a12: rgba(43, 86, 119, 0.12);
+    --color-steel-a35: rgba(43, 86, 119, 0.35);
+    --color-steel-a45: rgba(43, 86, 119, 0.45);
+    --color-champagne-a12: rgba(200, 164, 100, 0.12);
+    --color-champagne-a18: rgba(200, 164, 100, 0.18);
+    --color-champagne-a35: rgba(200, 164, 100, 0.35);
+    --color-champagne-a0: rgba(200, 164, 100, 0);
+    --color-steel-a0: rgba(43, 86, 119, 0);
+    --color-scrim: rgba(13, 33, 51, 0.55);             /* sheet and dialog backdrop */
+    --color-selection: var(--color-steel-soft);
+
+    /* Bloom pairs: each fades to its own colour at alpha 0 */
+    --color-bloom-steel: rgba(221, 231, 238, 0.9);
+    --color-bloom-steel-0: rgba(221, 231, 238, 0);
+    --color-bloom-champagne: rgba(244, 236, 219, 0.95);
+    --color-bloom-champagne-0: rgba(244, 236, 219, 0);
+    --color-bloom-sand: rgba(239, 230, 212, 0.9);
+    --color-bloom-sand-0: rgba(239, 230, 212, 0);
+    --color-bloom-mist: rgba(227, 235, 239, 0.9);
+    --color-bloom-mist-0: rgba(227, 235, 239, 0);
+    --color-bloom-sage: rgba(226, 233, 225, 0.9);
+    --color-bloom-sage-0: rgba(226, 233, 225, 0);
+    --color-bloom-navy-steel: rgba(43, 86, 119, 0.45);
+    --color-bloom-navy-steel-0: rgba(43, 86, 119, 0);
+    --color-bloom-navy-champagne: rgba(200, 164, 100, 0.18);
+    --color-bloom-navy-champagne-0: rgba(200, 164, 100, 0);
+
+    /* Glass recipes G1 to G5 (components.css). Fallback alpha .94 without backdrop-filter. */
+    --glass-chrome-bg: rgba(252, 251, 248, 0.72);
+    --glass-chrome-bg-strong: rgba(252, 251, 248, 0.9);
+    --glass-panel-bg: rgba(252, 251, 248, 0.58);
+    --glass-plate-bg: rgba(252, 251, 248, 0.68);
+    --glass-navy-bg: rgba(23, 50, 74, 0.55);
+    --glass-fallback: rgba(252, 251, 248, 0.94);
+    --glass-navy-fallback: rgba(23, 50, 74, 0.94);
+    --blur-chrome: blur(18px) saturate(1.6);
+    --blur-panel: blur(24px) saturate(1.5);
+    --blur-plate: blur(14px) saturate(1.4);
+    --blur-navy: blur(20px) saturate(1.3);
+
+    /* Anatomy figures, light set (paper, about, mandate, maquettes). Navy set: .iso--navy below.
+       tools/figures/palette.mjs must match these values. */
+    --anatomy-paper: #fcfbf8;
+    --anatomy-face: #fefdfb;
+    --anatomy-top: #ffffff;
+    --anatomy-shade-0: #d9d4c8;
+    --anatomy-shade-1: #e3dfd5;
+    --anatomy-shade-2: #ebe8e0;
+    --anatomy-shade-3: #f3f1ec;
+    --anatomy-lit-top: #ffffff;
+    --anatomy-lit-shade: #eef1f4;
+    --anatomy-hi: #1d2a36;
+    --anatomy-mid: #8b8f93;
+    --anatomy-lo: #b6b5ae;
+    --anatomy-faint: #d7d3c9;
+    --anatomy-lit: #2b5677;          /* the one watched part (steel) */
+    --anatomy-seal: #c8a464;         /* the crown star only */
+    --anatomy-halo: #8a8576;
+    --anatomy-halo-opacity: 0.28;
+    --anatomy-dot: #3a3f45;
+
+    /* Anatomy figures, navy set values (mapped by .iso--navy below); tools/figures/palette.mjs must match. */
+    --anatomy-navy-paper: #132c42;
+    --anatomy-navy-face: #1b3650;
+    --anatomy-navy-top: #1e3a55;
+    --anatomy-navy-shade-0: #10263a;
+    --anatomy-navy-shade-1: #13293e;
+    --anatomy-navy-shade-2: #162d43;
+    --anatomy-navy-shade-3: #193148;
+    --anatomy-navy-lit-top: #24435f;
+    --anatomy-navy-lit-shade: #1d3a55;
+    --anatomy-navy-hi: #e9e6dd;
+    --anatomy-navy-mid: #7f8e9c;
+    --anatomy-navy-lo: #4a5d70;
+    --anatomy-navy-faint: #2c4459;
+    --anatomy-navy-lit: #e2c48a;
+    --anatomy-navy-halo: #050d16;
+    --anatomy-navy-halo-opacity: 0.8;
+    --anatomy-navy-dot: #e9e6dd;
+
+    --color-mask: #0e1c2b;           /* opaque stop of mask-image gradients (alpha is all that matters) */
+
+    /* Type (§ 3.2). Faces unchanged: Anek Latin 500/600, Figtree 400/600. */
     --font-display: "Anek Latin", "Figtree", ui-sans-serif, system-ui, sans-serif;
     --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
     --weight-body: 400;
     --weight-display: 500;
     --weight-strong: 600;
-    --text-display: clamp(2.625rem, 1.55rem + 5.2vw, 5.75rem);   /* h1: 42 to 92px */
-    --text-display-s: clamp(2.125rem, 1.45rem + 3.2vw, 4rem);    /* statements: 34 to 64px */
-    --text-section: clamp(2rem, 1.45rem + 2.6vw, 3.5rem);        /* h2 and big figures: 32 to 56px */
+    --text-display: clamp(2.75rem, 1.55rem + 5.6vw, 6.5rem);     /* h1: 44 to 104px */
+    --text-display-s: clamp(2.125rem, 1.4rem + 3.4vw, 4.5rem);   /* statements, quote: 34 to 72px */
+    --text-section: clamp(2.125rem, 1.5rem + 2.8vw, 3.75rem);    /* h2: 34 to 60px */
+    --text-numeral: clamp(4rem, 2rem + 8vw, 9rem);               /* graphic-scale numerals, one per section at most */
     --text-figure-s: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);     /* figures in panels and rows: 28 to 40px */
     --text-title: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);    /* h3: 20 to 26px */
-    --text-lead: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);    /* lead: 18 to 21px */
+    --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);   /* lead: 18 to 21px */
     --text-md: 1rem;                                             /* body 16px; 17px from 120rem */
     --text-sm: 0.875rem;                                         /* labels, meta, table heads */
     --text-xs: 0.8125rem;                                        /* dock labels, legal: the floor */
-    --lh-display: 1;
-    --lh-section: 1.05;
+    --lh-display: 0.98;
+    --lh-section: 1.04;
     --lh-title: 1.2;
     --lh-tight: 1.3;
     --lh-body: 1.6;
-    --track-display: -0.015em;
-    --track-section: -0.01em;
+    --track-display: -0.02em;
+    --track-section: -0.015em;
     --measure: 65ch;
     --measure-lead: 48ch;
 
@@ -129,6 +212,10 @@
     --dock-h: 4rem;                                              /* 64px; 3.5rem landscape phones */
     --tap-min: 2.75rem;                                          /* 44px minimum target */
     --tap: 3rem;                                                 /* 48px dock, sheet, form, buttons */
+    --rail-peek: 9vw;                                            /* next card peeking in a mobile rail */
+    --stage-h-m: 44svh;                                          /* mobile sticky figure stage */
+    --bento-row: 7.5rem;                                         /* gallery row unit; 9rem from 48rem */
+    --grid-cell: 4rem;                                           /* architectural grid texture pitch */
 
     /* Radii: mobile values here, desktop at 48rem below */
     --radius-xs: 0.5rem;
@@ -136,12 +223,17 @@
     --radius-md: 1.25rem;
     --radius-lg: 1.5rem;    /* cards, tiles, panels */
     --radius-xl: 1.75rem;   /* sheets, hero visual frame, contact band */
+    --radius-bezel: 6px;    /* bezel padding: inner radius = outer radius minus this */
     --radius-pill: 999px;
 
-    /* Shadows: one per surface; never a border and a wide shadow together */
-    --shadow-1: 0 1px 2px rgba(9, 33, 47, 0.06), 0 0 0 1px var(--color-ink-a06);
-    --shadow-2: 0 18px 40px -18px rgba(9, 33, 47, 0.22), 0 0 0 1px var(--color-ink-a06);
-    --shadow-glass: 0 24px 48px -24px rgba(9, 33, 47, 0.30), 0 0 0 1px var(--color-ink-a06), inset 0 1px 0 var(--color-highlight);
+    /* Shadows: one per surface; never a border and a wide shadow together.
+       Hover shadows (--shadow-2) sit on a pseudo-element whose opacity animates, never on box-shadow itself. */
+    --shadow-1: 0 1px 2px rgba(14, 28, 43, 0.06), 0 0 0 1px var(--color-ink-a06);
+    --shadow-2: 0 18px 40px -18px rgba(14, 28, 43, 0.24), 0 0 0 1px var(--color-ink-a06);
+    --shadow-glass: 0 24px 48px -24px rgba(14, 28, 43, 0.3), inset 0 1px 0 var(--color-white-a85);
+    --shadow-chrome: 0 10px 30px -14px rgba(14, 28, 43, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --shadow-navy: 0 24px 48px -24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(241, 239, 232, 0.08);
+    --shadow-bezel: inset 0 1px 3px 1px #ffffff, 0 0 0 1px var(--color-ink-a06), 0 1px 4px var(--color-ink-a06);
 
     /* Stacking */
     --z-base: 1;
@@ -153,21 +245,62 @@
     --z-toast: 500;
     --z-skip: 600;
 
-    /* Motion */
+    /* Motion (kept) */
     --dur-micro: 120ms;
     --dur-short: 220ms;
     --dur-long: 420ms;
     --dur-enter: 700ms;
-    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-in: cubic-bezier(0.4, 0, 1, 1);
-    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);               /* GSAP power3.out */
+    --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);             /* GSAP expo.out */
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);                    /* GSAP power2.in */
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);            /* GSAP power2.inOut */
+
+    /* Micro-interactions (ADR-022, 60fps.design). Overshoot only on transforms of <= 4px or <= 4% scale, and indicators. */
+    --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);   /* GSAP back.out(1.7) */
+    --ease-spring-soft: cubic-bezier(0.34, 1.36, 0.64, 1);    /* GSAP back.out(1.2), long travel */
+    --ease-fade: cubic-bezier(0.25, 0.1, 0.25, 1);            /* the measured opacity curve */
+    --ease-color: cubic-bezier(0.44, 0, 0.56, 1);
+    --dur-tap: 150ms;
+    --dur-press-in: 90ms;
+    --dur-color: 200ms;
+    --dur-fade: 500ms;
+    --dur-indicator: 320ms;
+    --mi-press: 0.97;        /* buttons, cards */
+    --mi-press-sm: 0.94;     /* dock items, chips, icon buttons */
+    --mi-lift: -2px;         /* linked cards, buttons */
+    --mi-lift-sm: -1px;
+    --mi-nudge: 3px;         /* arrow icons */
+    --mi-pop: 1.04;          /* chip selected settle */
+    --mi-knob: 1.25rem;      /* toggle travel */
+    --marquee-dur: 60s;      /* one loop; sections override per row */
+  }
+
+  /* Anatomy figures, navy set (model): apply .iso--navy on the figure wrapper. */
+  .iso--navy {
+    --anatomy-paper: var(--anatomy-navy-paper);
+    --anatomy-face: var(--anatomy-navy-face);
+    --anatomy-top: var(--anatomy-navy-top);
+    --anatomy-shade-0: var(--anatomy-navy-shade-0);
+    --anatomy-shade-1: var(--anatomy-navy-shade-1);
+    --anatomy-shade-2: var(--anatomy-navy-shade-2);
+    --anatomy-shade-3: var(--anatomy-navy-shade-3);
+    --anatomy-lit-top: var(--anatomy-navy-lit-top);
+    --anatomy-lit-shade: var(--anatomy-navy-lit-shade);
+    --anatomy-hi: var(--anatomy-navy-hi);
+    --anatomy-mid: var(--anatomy-navy-mid);
+    --anatomy-lo: var(--anatomy-navy-lo);
+    --anatomy-faint: var(--anatomy-navy-faint);
+    --anatomy-lit: var(--anatomy-navy-lit);
+    --anatomy-halo: var(--anatomy-navy-halo);
+    --anatomy-halo-opacity: var(--anatomy-navy-halo-opacity);
+    --anatomy-dot: var(--anatomy-navy-dot);
   }
 
   @media (min-width: 48rem) {
     :root {
       --radius-lg: 1.75rem;
       --radius-xl: 2.25rem;
+      --bento-row: 9rem;
     }
   }
 
@@ -184,5 +317,30 @@
       --header-h: 3rem;
       --dock-h: 3.5rem;
     }
+  }
+
+  /* LEGACY v1 names, aliased to the v2 palette so sections not yet rewritten keep rendering.
+     Do not use in new code. Integration deletes this block once no section references them
+     (grep -rn "peacock\|marigold\|color-highlight\|on-navy-rule\|spotlight" css/sections css/chrome.css). */
+  :root {
+    --color-peacock: var(--color-steel);
+    --color-peacock-strong: var(--color-steel-strong);
+    --color-peacock-soft: var(--color-steel-soft);
+    --color-marigold: var(--color-champagne);
+    --color-marigold-deep: var(--color-champagne-deep);
+    --color-marigold-soft: var(--color-champagne-soft);
+    --color-peacock-a35: var(--color-steel-a35);
+    --color-highlight: var(--color-white-a70);
+    --color-on-navy-rule: var(--color-on-navy-a12);
+    --color-spotlight: var(--color-bloom-steel);
+    --color-spotlight-0: var(--color-bloom-steel-0);
+    --color-bloom-peacock: var(--color-bloom-steel);
+    --color-bloom-peacock-0: var(--color-bloom-steel-0);
+    --color-bloom-marigold: var(--color-bloom-champagne);
+    --color-bloom-marigold-0: var(--color-bloom-champagne-0);
+    --glass-bg: var(--glass-panel-bg);
+    --glass-bg-strong: var(--glass-chrome-bg-strong);
+    --glass-bg-fallback: var(--glass-fallback);
+    --glass-border: var(--color-white-a55);
   }
 }
