@@ -159,7 +159,6 @@ export default function init(root, { env, motion }) {
       delete status.dataset.state;
     }
   });
-  on(form, 'change', hideResult);
   on(form, 'focusout', (event) => {
     const name = event.target.name;
     if (name in checks && (event.target.value !== '' || touched.has(name))) {
@@ -169,6 +168,7 @@ export default function init(root, { env, motion }) {
   });
 
   // Services tiles (and any [data-interest] link) preselect the interest, then move to the name field.
+  // A smooth scroll over this long page takes well over a second, so far links jump instead of gliding.
   on(document, 'click', (event) => {
     const trigger = event.target.closest && event.target.closest('[data-interest]');
     if (!trigger) return;
@@ -177,6 +177,14 @@ export default function init(root, { env, motion }) {
     if (select && Array.from(select.options).some((o) => o.value === value)) {
       select.value = value;
       hideResult();
+    }
+    const far = Math.abs(root.getBoundingClientRect().top) > window.innerHeight * 2;
+    if (far && !event.defaultPrevented && trigger.hash === '#contact') {
+      event.preventDefault();
+      history.pushState(null, '', '#contact');
+      root.scrollIntoView({ behavior: 'instant', block: 'start' });
+      control('name').focus({ preventScroll: true });
+      return;
     }
     setTimeout(() => control('name').focus({ preventScroll: true }), env.reducedMotion ? 0 : 450);
   });

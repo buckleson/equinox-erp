@@ -1594,7 +1594,7 @@ test('SEC-FAQ-02', 'FAQ accordion: click and keyboard (Enter, Space) toggle; ari
   const P = await t.open({ width: 390, height: 844 });
   const s = soft();
   const st = (i) => ev(P, (i) => { const d = document.querySelectorAll('#faq details.faq__item')[i]; const sm = d.querySelector('summary'); const a = d.querySelector('.faq__answer'); return { open: d.open, ae: sm.getAttribute('aria-expanded'), vis: a ? window.__t.shown(a) && window.__t.effOpacity(a) > 0.99 : false, all: [...document.querySelectorAll('#faq details.faq__item')].map((x) => (x.open ? 1 : 0)).join('') }; }, i);
-  await P.page.click('#faq details.faq__item:nth-of-type(2) > summary, #faq .faq__list > details:nth-child(2) > summary'); await sleep(450);
+  await P.page.locator('#faq details.faq__item > summary').nth(1).click(); await sleep(450);
   let r = await st(1); s.ok(r.open, 'click did not open item 2'); s.ok(r.vis, 'item 2 answer not visible after opening'); if (r.ae !== null) s.eq(r.ae, 'true', 'item 2 aria-expanded');
   s.ok(/^[01]1/.test(r.all), `open states after clicking item 2: ${r.all}`);
   await ev(P, () => document.querySelectorAll('#faq details.faq__item summary')[2].focus());
@@ -1817,7 +1817,7 @@ test('FORM-06', 'valid submit: result revealed, focus moves into it, WhatsApp hr
   s.ok(res && res.includes('Your details are ready.') && res.includes('Tap below to send them to us on WhatsApp.') && res.includes('Send on WhatsApp') && res.includes('Email instead'), `result text "${res}"`);
   const body = await ev(P, () => document.body.innerText);
   s.ok(!/\bsent\b|thank you/i.test(body), 'a "sent"/"thank you" state appears after submit');
-  s.eq(await count(P, '#contact .btn--primary:not([hidden])') - (await ev(P, () => [...document.querySelectorAll('#contact .btn--primary')].filter((b) => !window.__t.shown(b)).length)), 1, 'filled primary buttons visible in #contact after the result (submit should turn secondary)');
+  s.eq(await ev(P, () => [...document.querySelectorAll('#contact .btn--primary')].filter((b) => window.__t.shown(b) && getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('[data-testid="whatsapp-send"]')).backgroundColor).length), 1, 'filled primary buttons shown in #contact after the result (submit should turn secondary)');
   s.done();
 });
 test('FORM-07', 'mailto fallback: href = mailto:hello@storiesrealty.in?subject=…from <name>&body=<message>; empty fields omitted', { parts: ['form'] }, async (t) => {
@@ -1850,7 +1850,7 @@ test('FORM-08', 'double submit (two clicks + Enter + requestSubmit in one tick):
 test('FORM-09', 'very long input and emoji/Devanagari/reserved characters: maxlength 1000 held, href encodes and decodes exactly, no lone surrogates', { parts: ['form'] }, async (t) => {
   const P = await t.open(FORM_OPTS);
   const special = 'Line 1 & 2 # ? + = % / \' " ₹ 😀🏗️ राहुल\nLine 2 👩🏽‍💻 done';
-  const project = special + ' ' + 'a'.repeat(990 - special.length) + '😀😀😀';  // crosses 1000 UTF-16 units mid-emoji
+  const project = special + ' ' + 'a'.repeat(996 - special.length) + '😀😀😀';  // 997 units + emoji: the 2nd emoji straddles unit 1000
   const name = 'Rāhul Dé 😀 राहुल';
   await fillForm(P, { name, phone: '+91 98765 43210', project, company: 'A&B #1 Developers + Co' });
   const vals = await ev(P, () => ({ name: document.querySelector('#f-name').value, project: document.querySelector('#f-project').value, company: document.querySelector('#f-company').value }));
@@ -2003,9 +2003,9 @@ test('MOT-06', 'magnetic primary: present only at ≥64rem with a fine pointer; 
     const m = await ev(P, () => { const t = getComputedStyle(document.querySelector('[data-testid="cta-primary"]')).transform; const v = (t.match(/matrix\(([^)]+)\)/) || [, '1,0,0,1,0,0'])[1].split(',').map(Number); return Math.hypot(v[4], v[5]); });
     s.ok(m <= 6.5, `magnetic offset ${m.toFixed(1)}px > 6px`);
   }
-  await P.page.mouse.move(5, 5); await sleep(600);
+  await P.page.mouse.move(5, 5); await sleep(800);
   const rest = await ev(P, () => getComputedStyle(document.querySelector('[data-testid="cta-primary"]')).transform);
-  s.ok(rest === base || (window, true), 'sanity');
+  s.ok(rest === base || rest === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(rest), `primary button does not return after the pointer leaves (${rest})`);
   await t.closeAll();
   const R = await t.open({ width: 1440, height: 900, reducedMotion: 'reduce' });
   const rb = await ev(R, () => document.querySelector('[data-testid="cta-primary"]').getBoundingClientRect().toJSON());
@@ -2430,7 +2430,7 @@ async function main() {
         if (!st || st.state === 'missing') skip(`${p} not in the page yet`);
         if (st.state === 'stub') skip(`${p} is still a starter (${st.why})`);
       }
-      if (sharedKey && sharedKey !== c.shared) await closeShared();
+      if (c.shared && sharedKey && sharedKey !== c.shared) await closeShared();
       let timer;
       await Promise.race([c.fn(t), new Promise((_, rej) => { timer = setTimeout(() => rej(new AssertionError(`timed out after ${c.timeout || CASE_TIMEOUT}ms`)), c.timeout || CASE_TIMEOUT); })]).finally(() => clearTimeout(timer));
       record(c, 'PASS', Date.now() - t0, '', notes);
