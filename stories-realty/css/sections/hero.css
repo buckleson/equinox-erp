@@ -1,4 +1,5 @@
-/* hero section styles. */
+/* #home hero (WS-B, V2-PLAN § 7.1): text left, a glass stage right holding the finished STORIES building,
+   two G2 glass cards overlapping the stage's edges. */
 @layer sections {
   .hero {
     padding-block: calc(var(--header-h) + var(--space-lg)) var(--section-pad-tight);
@@ -16,6 +17,7 @@
     gap: var(--space-xl);
     align-items: start;
   }
+  .hero__grid > * { min-width: 0; }
   .hero__copy {
     display: flex;
     flex-direction: column;
@@ -31,39 +33,61 @@
     flex-direction: column;
     gap: var(--space-sm);
   }
+  .hero__actions .btn { width: 100%; }
   @media (min-width: 30rem) {
     .hero__actions { flex-direction: row; flex-wrap: wrap; }
+    .hero__actions .btn { width: auto; }
   }
+  /* The magnetic button moves by GSAP transforms, so its CSS transition lists colours only. */
   .btn--magnetic {
     transition:
-      background-color var(--dur-short) var(--ease-out),
-      border-color var(--dur-short) var(--ease-out),
-      color var(--dur-short) var(--ease-out);
+      background-color var(--dur-color) var(--ease-color),
+      border-color var(--dur-color) var(--ease-color),
+      color var(--dur-color) var(--ease-color);
   }
 
-  /* Visual: panel and tower. Mobile stacks them, tablet puts them side by side. */
+  /* ---- The stage (W11): a well with its own mesh, the building anchored bottom centre, clipped by the well ---- */
   .hero__visual {
     position: relative;
-    display: grid;
-    gap: var(--space-lg);
     min-width: 0;
   }
-  .hero__tower { min-width: 0; }
-  .hero .tower { --tower-max-h: 22rem; }
-  .hero__photo { display: none; }
-  .hero__visual.has-photo .hero__photo {
-    display: block;
-    overflow: hidden;
+  .hero__stage {
+    --r: var(--radius-xl);
+    position: relative;
+    overflow: clip;
     aspect-ratio: 4 / 5;
     border-radius: var(--radius-xl);
+    box-shadow: inset 0 0 0 1px var(--color-ink-a06), inset 0 2px 14px var(--color-ink-a06);
   }
-  .hero__photo img { width: 100%; height: 100%; object-fit: cover; }
-  .hero__visual.has-photo .hero__tower { display: none; }
+  .hero__figure {
+    position: absolute;
+    left: 0;
+    bottom: -2%;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  /* Optional photo (injected at build only when the file exists): fills the well and replaces the drawing. */
+  .hero__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero__stage[data-has-photo] .hero__figure { display: none; }
 
-  html.enter .hero .tower__floor { transition: none; }
+  /* The temporary stand-in building (an isometric block built from the Anatomy tokens). */
+  .hi-shadow { fill: var(--color-ink-a10); }
+  .hi-l, .hi-r, .hi-t { stroke: var(--anatomy-mid); stroke-width: 1; stroke-linejoin: round; }
+  .hi-l { fill: var(--anatomy-shade-1); }
+  .hi-r { fill: var(--anatomy-shade-0); }
+  .hi-t { fill: var(--anatomy-top); }
+  .hi-plat.hi-l { fill: var(--anatomy-shade-2); }
+  .hi-plat.hi-r { fill: var(--anatomy-shade-1); }
+  .hi-plat.hi-t { fill: var(--anatomy-shade-3); }
+  .hi-g { fill: var(--color-steel-soft); stroke: var(--color-steel-a35); stroke-width: 0.75; }
+  .hi-g-r { fill: var(--color-steel-a12); }
+  .hi-lit.hi-l, .hi-lit.hi-r, .hi-lit.hi-t { fill: var(--color-steel-soft); stroke: var(--anatomy-lit); stroke-width: 1.25; }
+  .hi-star { fill: var(--anatomy-seal); }
 
-  /* Panel */
-  .hero__panel { min-width: 0; }
+  /* ---- Cards (G2 glass, only ever over the stage) ---- */
+  .hero__panel { min-width: 0; padding: var(--space-lg); border-radius: var(--radius-lg); }
   .hero__panel-title {
     max-width: none;
     font-size: var(--text-title);
@@ -73,75 +97,94 @@
   .hero__points {
     display: grid;
     gap: var(--space-xs);
-    margin-block: var(--space-md);
+    margin-top: var(--space-md);
   }
-  .hero__point { display: flex; gap: var(--space-xs); align-items: flex-start; }
-  .hero__point .icon { margin-top: var(--space-3xs); color: var(--color-peacock-strong); }
+  .hero__point { display: flex; gap: var(--space-xs); align-items: flex-start; font-size: var(--text-md); line-height: var(--lh-tight); }
+  .hero__point .icon { margin-top: 0.1em; color: var(--color-steel); }
   .hero__stat {
     display: flex;
     flex-direction: column;
     gap: var(--space-2xs);
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--color-ink-a16);
+    max-width: none;
+    padding: var(--space-md) var(--space-lg);
+    border-radius: var(--radius-lg);
   }
   .hero__stat .figure { font-size: var(--text-figure-s); }
   .hero__stat-label {
+    max-width: 20ch;
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
     color: var(--color-ink-2);
   }
 
+  /* Phones: the stage first; card 2 overlaps its top right, card 1 overlaps its bottom edge and then flows on. */
+  .hero__stat {
+    position: absolute;
+    z-index: var(--z-base);
+    top: var(--space-md);
+    right: var(--space-sm);
+    max-width: calc(100% - 2 * var(--space-sm));
+  }
+  .hero__panel {
+    position: relative;
+    z-index: var(--z-base);
+    margin: calc(var(--space-xl) * -1) var(--space-sm) 0;
+  }
+
   @media (min-width: 48rem) {
-    .hero__visual {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: center;
-      gap: var(--gap);
+    .hero__stage { aspect-ratio: 4 / 3; }
+    .hero__figure { left: 15%; width: 70%; bottom: -4%; }
+    .hero__visual { padding-bottom: var(--space-xl); }
+    .hero__panel {
+      position: absolute;
+      left: var(--space-lg);
+      bottom: 0;
+      margin: 0;
+      width: min(22rem, 52%);
     }
-    .hero .tower { --tower-max-h: 26rem; }
-    .hero__visual.has-photo .hero__photo { grid-column: 1 / -1; }
+    .hero__stat { top: var(--space-lg); right: var(--space-lg); }
   }
 
   @media (min-width: 64rem) {
     .hero {
       display: flex;
       align-items: center;
-      min-height: max(100svh, 40rem);
+      min-height: max(100svh, 44rem);
       padding-block: calc(var(--header-h) + var(--space-md)) var(--space-3xl);
     }
     .hero__grid {
+      width: min(100% - 2 * var(--gutter), var(--container));
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--gap);
       align-items: center;
     }
-    .hero__copy { grid-column: 1 / 6; }
+    .hero__copy { grid-column: 1 / 7; }
     .hero__lead { max-width: 40ch; }
     .hero__title { font-size: var(--text-display-s); }
-    .hero__visual { grid-column: 6 / -1; }
-    .hero .tower { --tower-max-h: min(56svh, 32rem); }
+    .hero__visual { grid-column: 7 / -1; padding-bottom: 0; }
+    .hero__stage { aspect-ratio: 1 / 1.08; }
+    .hero__figure { left: -6%; width: 112%; bottom: -3%; }
+    .hero__panel {
+      left: -12%;
+      bottom: 8%;
+      width: min(19rem, 66%);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .hero__points { margin-top: var(--space-sm); gap: var(--space-xs); }
+    .hero__point { font-size: var(--text-sm); }
+    .hero__stat { top: 6%; right: -4%; }
   }
-  /* From 80rem the panel floats over the tower's lower left. */
   @media (min-width: 80rem) {
     .hero__title { font-size: var(--text-display); }
-    .hero__copy { grid-column: 1 / 7; }
-    .hero__visual { grid-column: 7 / -1; display: block; }
-    .hero .tower {
-      --tower-max-h: min(60svh, 38rem);
-      width: auto;
-      max-width: 100%;
-      height: var(--tower-max-h);
-      margin-inline: auto 0;
-    }
-    .hero__panel {
-      position: absolute;
-      z-index: var(--z-base);
-      left: -10%;
-      bottom: 6%;
-      width: min(20rem, 56%);
-    }
-    .hero__visual.has-photo .hero__photo { max-height: min(70svh, 40rem); }
+    .hero__panel { width: min(22rem, 68%); padding: var(--space-lg); }
+    .hero__point { font-size: var(--text-md); }
   }
   @media (orientation: landscape) and (max-height: 30rem) and (max-width: 63.99rem) {
     .hero { padding-block-start: calc(var(--header-h) + var(--space-md)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn--magnetic { transition: background-color var(--dur-tap) var(--ease-color), border-color var(--dur-tap) var(--ease-color), color var(--dur-tap) var(--ease-color); }
   }
 }

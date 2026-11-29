@@ -1,110 +1,42 @@
-/* proof section styles: the numbers ticker. */
+/* #proof wordmark marquee (WS-B, V2-PLAN § 7.2): 22 project, developer and partner names set as typographic
+   wordmarks, one slow loop with a pause control. A static wrapping grid without JS or with reduced motion. */
 @layer sections {
-  .proof { border-block: 1px solid var(--color-rule); }
-  .ticker {
-    position: relative;
+  .proof {
+    --marquee-dur: 70s;
+    --marquee-gap: var(--space-2xl);
+    border-block: 1px solid var(--color-rule);
+  }
+  @media (max-width: 47.99rem) {
+    .proof { --marquee-dur: 55s; --marquee-gap: var(--space-xl); }
+  }
+  .proof__inner {
     display: flex;
     align-items: center;
-    min-height: 6rem;
-    overflow: clip;
+    gap: var(--space-md);
+    padding: var(--space-xl) var(--gutter);
   }
-  @media (min-width: 64rem) { .ticker { min-height: 7rem; } }
+  .proof__marquee { flex: 1; min-width: 0; }
 
-  .ticker__track {
-    display: flex;
-    width: max-content;
-    animation: ticker-run 45s linear infinite;
+  /* Static (no JS, reduced motion, no GSAP): a centred wrapping grid, stars hidden. */
+  .proof .marquee__copy {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg) var(--space-md);
+    justify-items: center;
+    text-align: center;
   }
-  .ticker__item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    flex-shrink: 0;
+  @media (min-width: 64rem) {
+    .proof .marquee__copy { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
-  .ticker__figure { font-size: var(--text-figure-s); white-space: nowrap; }
-  .ticker__label {
-    max-width: 9rem;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-strong);
-    line-height: var(--lh-tight);
-    color: var(--color-muted);
-  }
-  .ticker__star {
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-inline: var(--space-xl);
-    color: var(--color-marigold-deep);
-  }
+  .proof .marquee__item { display: flex; align-items: center; justify-content: center; gap: var(--marquee-gap); min-width: 0; }
+  .proof .wordmark { white-space: normal; }
+  .proof .wordmark-star { display: none; }
 
-  @keyframes ticker-run {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-
-  /* Soft edges and the pause control */
-  .ticker::before, .ticker::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    z-index: var(--z-base);
-    width: var(--space-3xl);
-    pointer-events: none;
-  }
-  .ticker::before { left: 0; background: linear-gradient(90deg, var(--color-paper-2), transparent); }
-  .ticker::after { right: 0; background: linear-gradient(270deg, var(--color-paper-2), transparent); }
-  .ticker__toggle {
-    position: absolute;
-    top: 50%;
-    right: var(--gutter);
-    z-index: calc(var(--z-base) + 1);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--tap-min);
-    height: var(--tap-min);
-    margin-top: calc(var(--tap-min) / -2);
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background-color: var(--color-surface);
-    box-shadow: var(--shadow-1);
-    color: var(--color-ink);
-    transition: background-color var(--dur-short) var(--ease-out);
-  }
-  @media (hover: hover) { .ticker__toggle:hover { background-color: var(--color-paper); } }
-  .ticker__play, .ticker__toggle[aria-pressed="true"] .ticker__pause { display: none; }
-  .ticker__toggle[aria-pressed="true"] .ticker__play { display: inline-block; }
-  html:not(.js) .ticker__toggle { display: none; }
-
-  /* Pauses: toggle, hover, focus inside, off-screen */
-  .ticker:has(.ticker__toggle[aria-pressed="true"]) .ticker__track,
-  .ticker:focus-within .ticker__track,
-  .ticker[data-offscreen] .ticker__track { animation-play-state: paused; }
-  @media (hover: hover) {
-    .ticker:hover .ticker__track { animation-play-state: paused; }
-  }
-
-  /* Reduced motion: no marquee, a static wrapped grid of the eight real items */
-  @media (prefers-reduced-motion: reduce) {
-    .ticker { padding-block: var(--space-lg); }
-    .ticker::before, .ticker::after, .ticker__toggle { display: none; }
-    .ticker__track {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-lg) var(--gap);
-      width: min(100% - 2 * var(--gutter), var(--container));
-      margin-inline: auto;
-      animation: none;
-    }
-    .ticker__item { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); padding: 0; }
-    .ticker__item[aria-hidden="true"], .ticker__star { display: none; }
-    .ticker__label { margin: 0; max-width: none; }
-  }
-  @media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
-    .ticker__track { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
-  @media (prefers-reduced-motion: reduce) and (min-width: 64rem) {
-    .ticker__track { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  }
+  /* Motion on: one nowrap row from the first paint, so starting the loop shifts nothing. */
+  html.motion-ok .proof__inner { height: 5rem; padding-block: 0; }
+  @media (min-width: 48rem) { html.motion-ok .proof__inner { height: 6rem; } }
+  html.motion-ok .proof .marquee__copy { display: flex; flex-wrap: nowrap; gap: var(--marquee-gap); justify-items: normal; text-align: left; }
+  html.motion-ok .proof .marquee__item { flex-shrink: 0; justify-content: flex-start; }
+  html.motion-ok .proof .wordmark { white-space: nowrap; }
+  html.motion-ok .proof .wordmark-star { display: block; }
 }

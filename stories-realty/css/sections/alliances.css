@@ -1,112 +1,191 @@
-/* alliances: partner names as type, offers, the promise, HomeBee figures. All text is ink or ink-2. */
+/* alliances (V2-PLAN 7.12): champagne sheet, a wall of twelve wordmark glass plates, an offers bezel, a scrubbed
+   promise, and the HomeBee navy card. Brand names are type, never logos. All text is ink or ink-2 on champagne. */
 @layer sections {
-  .alliances .stat__label,
-  .alliances .offer__label { color: var(--color-ink-2); }
-
-  .alliances__partners {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    border-top: 1px solid var(--color-ink-a24);
-  }
-  .partner {
-    display: grid;
-    gap: var(--space-3xs);
-    align-content: center;
-    min-height: 5.5rem;
-    padding: var(--space-md) 0;
-    border-bottom: 1px solid var(--color-ink-a24);
-  }
-  .partner__name {
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: var(--text-title);
-    line-height: var(--lh-title);
-  }
-  .partner__note { font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-ink-2); }
-  .partner__group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3xs) var(--space-md);
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: var(--text-title);
-    line-height: var(--lh-title);
-  }
-  .partner--more .partner__name { color: var(--color-ink); }
-
-  @media (min-width: 48rem) {
-    .alliances__partners { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .partner { padding-inline: var(--space-lg); }
-    .partner:nth-child(odd) { padding-left: 0; }
-    .partner:nth-child(even) { border-left: 1px solid var(--color-ink-a24); }
-  }
-  @media (min-width: 64rem) {
-    .alliances__partners { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .partner:nth-child(odd) { padding-left: var(--space-lg); }
-    .partner:nth-child(4n + 1) { padding-left: 0; border-left: 0; }
-    .partner:nth-child(4n + 2),
-    .partner:nth-child(4n + 3),
-    .partner:nth-child(4n) { border-left: 1px solid var(--color-ink-a24); }
-  }
-
-  .alliances__offers {
+  /* ---- Wall: 2 columns on a phone, 3 from 48rem, 4 from 64rem; the strip closes it full width ---- */
+  .alliances__wall {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--gap);
-    margin-top: var(--space-2xl);
+    gap: var(--space-sm);
   }
-  .offer {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+  .ally {
+    display: grid;
+    align-content: center;
+    justify-items: center;
     gap: var(--space-2xs);
-    min-height: 6.5rem;
-    padding: var(--space-md);
-    border-radius: var(--radius-lg);
-    background-color: var(--color-surface);
-    box-shadow: var(--shadow-1);
+    min-width: 0;
+    min-height: 6rem;
+    padding: var(--space-md) var(--space-sm);
+    text-align: center;
+    isolation: isolate;
+    box-shadow: inset 0 1px 0 var(--color-white-a85), 0 0 0 1px var(--color-white-a55);
+    transition: transform var(--dur-tap) var(--ease-spring);
   }
-  .offer__figure { font-size: var(--text-figure-s); }
-  .offer__label { font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); }
-  .offer__label--lone {
+  .ally::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--shadow-2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-color) var(--ease-color);
+  }
+  .ally .wordmark {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    transition: color 0.4s var(--ease-color);
+  }
+  /* Phone sizes: the wordmark recipes shrink so the longest names (Marriott International, Lamborghini) fit two columns. */
+  .ally .wordmark--caps { font-size: 0.9375rem; letter-spacing: 0.12em; }
+  .ally .wordmark--title { font-size: 1.1875rem; }
+  .ally .wordmark--wide { font-size: var(--text-xs); letter-spacing: 0.2em; }
+  .ally .wordmark--ruled { font-size: 1.0625rem; padding-inline: var(--space-sm); }
+  .ally__note {
+    font-size: var(--text-sm);
+    line-height: var(--lh-tight);
+    color: var(--color-ink-2);
+  }
+  .ally--strip {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: var(--space-2xs) var(--space-md);
+    min-height: 4.5rem;
+  }
+  .ally__more {
     font-family: var(--font-display);
     font-weight: var(--weight-display);
-    font-size: var(--text-title);
-    line-height: var(--lh-title);
+    font-size: var(--text-figure-s);
+    line-height: 1;
+    letter-spacing: var(--track-section);
     color: var(--color-ink);
+  }
+  .ally--strip .ally__note { font-size: var(--text-md); font-weight: var(--weight-strong); }
+
+  @media (min-width: 48rem) {
+    .alliances__wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); }
+    .ally { min-height: 7rem; padding-inline: var(--space-md); }
+    .ally .wordmark--caps { font-size: 1.0625rem; letter-spacing: 0.14em; }
+    .ally .wordmark--title { font-size: 1.375rem; }
+    .ally .wordmark--wide { font-size: var(--text-sm); letter-spacing: 0.24em; }
+    .ally .wordmark--ruled { font-size: 1.1875rem; }
+  }
+  @media (min-width: 64rem) {
+    .alliances__wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ally { min-height: 8rem; }
+    .ally .wordmark--caps { font-size: 1.125rem; }
+    .ally .wordmark--title { font-size: 1.5rem; }
+    .ally .wordmark--wide { letter-spacing: 0.28em; }
+    .ally .wordmark--ruled { font-size: 1.25rem; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ally:hover { transform: translateY(var(--mi-lift)); }
+    .ally:hover::after { opacity: 1; }
+    .ally:hover .wordmark { color: var(--color-ink); }
+  }
+  .ally:active { transform: scale(var(--mi-press)); transition-duration: var(--dur-press-in); transition-timing-function: var(--ease-out); }
+
+  /* ---- Offers: one bezel, four cells, vertical hairlines ---- */
+  .alliances__offers-shell { margin-top: var(--space-xl); }
+  .alliances__offers {
+    --offer-rule: var(--color-rule);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    list-style: none;
+  }
+  .offer {
+    display: grid;
+    align-content: center;
+    gap: var(--space-2xs);
+    min-width: 0;
+    padding: var(--space-lg);
+  }
+  .offer + .offer { border-top: 1px solid var(--offer-rule); }
+  .offer__figure {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-figure-s);
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-section);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+  }
+  .offer__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    color: var(--color-ink-2);
+  }
+  @media (min-width: 48rem) {
+    .alliances__offers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .offer + .offer { border-top: 0; }
+    .offer:nth-child(n + 3) { border-top: 1px solid var(--offer-rule); }
+    .offer:nth-child(even) { border-left: 1px solid var(--offer-rule); }
   }
   @media (min-width: 64rem) {
     .alliances__offers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .offer { padding: var(--space-lg); }
+    .offer { padding: var(--space-xl) var(--space-lg); }
+    .offer:nth-child(n + 3) { border-top: 0; }
+    .offer:nth-child(even) { border-left: 0; }
+    .offer + .offer { border-left: 1px solid var(--offer-rule); }
   }
 
+  /* ---- The promise: a clip wipe scrubbed to scroll (alliances.js). Padding keeps descenders inside the clip. ---- */
   .alliances__line {
     max-width: 18ch;
     margin-block: var(--space-3xl);
+    padding-block: 0.12em;
     font-family: var(--font-display);
     font-weight: var(--weight-display);
     font-size: var(--text-display-s);
     line-height: var(--lh-display);
     letter-spacing: var(--track-section);
+    color: var(--color-ink);
     text-wrap: balance;
   }
+  @media (min-width: 64rem) { .alliances__line { max-width: 24ch; margin-block: var(--space-4xl); } }
 
-  .alliances__homebee { display: grid; gap: var(--space-lg); }
+  /* ---- HomeBee: a dark block in a light section (G5 bezel, opaque inner so text keeps its contrast) ---- */
+  .alliances__homebee { --r: var(--radius-xl); --color-rule: var(--color-on-navy-a12); --color-muted: var(--color-on-navy-muted); }
+  .alliances__homebee .bezel__inner {
+    --bezel-pad: var(--space-lg);
+    display: grid;
+    gap: var(--space-lg);
+    background:
+      radial-gradient(46% 70% at 100% 0%, var(--color-bloom-navy-champagne) 0%, var(--color-bloom-navy-champagne-0) 72%),
+      radial-gradient(50% 80% at 0% 100%, var(--color-bloom-navy-steel) 0%, var(--color-bloom-navy-steel-0) 72%),
+      var(--color-navy-2);
+  }
+  .alliances__homebee-title { color: var(--color-on-navy); }
   .alliances__homebee-stats { display: grid; gap: var(--space-md); }
-  .alliances__homebee-stats .stat__value { font-size: var(--text-section); }
-  .alliances__homebee-caption { color: var(--color-ink-2); }
+  .alliances__homebee .stat__value { font-size: var(--text-section); line-height: var(--lh-section); color: var(--color-on-navy); }
+  .alliances__homebee .stat__label { color: var(--color-on-navy-muted); }
+  .alliances__homebee-caption { color: var(--color-on-navy-muted); }
   @media (min-width: 48rem) {
     .alliances__homebee-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
   }
   @media (min-width: 64rem) {
-    .alliances__homebee {
+    .alliances__homebee .bezel__inner {
+      --bezel-pad: var(--space-xl);
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--gap);
       align-items: center;
-      padding: var(--space-xl);
     }
     .alliances__homebee-title { grid-column: 1 / 3; }
     .alliances__homebee-stats { grid-column: 3 / 10; }
     .alliances__homebee-caption { grid-column: 10 / 13; font-size: var(--text-sm); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ally, .ally:active { transform: none; transition: none; }
+    .ally::after { transition: opacity var(--dur-tap) var(--ease-color); }
+    .ally .wordmark { transition: color var(--dur-tap) var(--ease-color); }
+    .ally:hover { transform: none; }
   }
 }

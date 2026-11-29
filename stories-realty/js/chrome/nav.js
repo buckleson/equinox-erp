@@ -1,49 +1,49 @@
-// js/chrome/nav.js  owner: Dev A
-// Header, dock and More sheet: scroll-spy, header state, sheet behaviour.
+// js/chrome/nav.js  owner: WS-B
+// Header, dock and More sheet: scroll-spy, the shared indicator (P11), top bar hide on scroll (phones), progress
+// hairline (desktop), header state, sheet behaviour (open, close, drag to dismiss).
 import { qs, qsa, on } from '../core/dom.js';
 
-export default function init(root, { env }) {
+export default function init(root, { env, motion, ui }) {
   if (!root) return;
   const nav = qs('#primary-nav', root);
   const dock = qs('#dock');
   const sheet = qs('#more-sheet');
   const more = qs('[data-testid="dock-more"]');
 
+  if (ui) {
+    // Items are the links; the pill follows aria-current by itself.
+    if (nav) ui.indicator(nav, { items: 'a', pop: false });
+    if (dock) ui.indicator(dock, { items: 'a, button' });
+  }
   spy(nav, dock);
   scrolled(root);
-  if (sheet && more) setupSheet(sheet, more, env);
+  if (sheet && more) setupSheet(sheet, more, env, motion);
+  hideOnScroll(root, motion);
+  progress(root, motion);
 }
 
-// Marks the item of the section crossing the middle of the viewport, moves the indicator under it.
+// Sections without a link of their own belong to a neighbour in the desktop pill; the dock matches exactly.
+const NAV_ALIAS = { mandate: 'about', founder: 'about', catalysts: 'about', testimonials: 'alliances', why: 'alliances' };
+
+// Marks the item of the section crossing the middle of the viewport.
 function spy(nav, dock) {
   const sections = qsa('main > section[id]');
   const groups = [
-    { box: nav, links: nav ? qsa('.nav__link', nav) : [], ind: nav && qs('.nav__indicator', nav), place: placeNav },
-    { box: dock, links: dock ? qsa('a.dock__item', dock) : [], ind: dock && qs('.dock__indicator', dock), place: placeDock },
-  ].filter((g) => g.box && g.links.length);
+    { links: nav ? qsa('.nav__link', nav) : [], alias: NAV_ALIAS },
+    { links: dock ? qsa('a.dock__item', dock) : [], alias: {} },
+  ].filter((g) => g.links.length);
   if (!sections.length || !groups.length) return;
 
   const visible = new Set();
   let current = null;
-  const placed = new WeakSet();
 
   const paint = () => {
     for (const g of groups) {
-      let hit = null;
+      const target = g.alias[current] || current;
       for (const a of g.links) {
-        const isCur = current && a.getAttribute('href') === `#${current}`;
-        if (isCur) { a.setAttribute('aria-current', 'true'); hit = a; } else a.removeAttribute('aria-current');
+        if (target && a.getAttribute('href') === `#${target}`) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
       }
-      if (hit) {
-        if (!placed.has(g.ind)) {
-          g.ind.style.transition = 'none';
-          g.place(g, hit);
-          void g.ind.offsetWidth;
-          g.ind.style.transition = '';
-          placed.add(g.ind);
-        } else g.place(g, hit);
-        g.box.dataset.active = '';
-      } else delete g.box.dataset.active;
     }
   };
 
@@ -60,32 +60,6 @@ function spy(nav, dock) {
     }, { rootMargin: '-45% 0px -54% 0px' });
     sections.forEach((s) => io.observe(s));
   }
-
-  // Keep the indicator on its item when layout changes (resize, font load).
-  if ('ResizeObserver' in window) {
-    const ro = new ResizeObserver(() => {
-      for (const g of groups) {
-        const hit = g.links.find((a) => a.hasAttribute('aria-current'));
-        if (hit) g.place(g, hit);
-      }
-    });
-    groups.forEach((g) => ro.observe(g.box));
-  }
-}
-
-function placeNav(g, link) {
-  const box = g.box.getBoundingClientRect();
-  const r = link.getBoundingClientRect();
-  if (!r.width) return;
-  g.ind.style.setProperty('--x', `${r.left - box.left}px`);
-  g.ind.style.setProperty('--s', String(r.width / g.ind.offsetWidth));
-}
-
-function placeDock(g, link) {
-  const box = g.box.getBoundingClientRect();
-  const r = link.getBoundingClientRect();
-  if (!r.width) return;
-  g.ind.style.setProperty('--x', `${r.left + r.width / 2 - box.left - g.box.clientLeft - g.ind.offsetWidth / 2}px`);
 }
 
 // Header .is-scrolled once the hero's top sentinel has left the viewport.
@@ -95,7 +69,58 @@ function scrolled(header) {
   new IntersectionObserver(([e]) => header.classList.toggle('is-scrolled', !e.isIntersecting)).observe(sentinel);
 }
 
-function setupSheet(sheet, more, env) {
+// Phones: the top bar leaves on scroll down (after the first screen) and returns on any scroll up. It stays while the
+// sheet or the project viewer is open and while focus is inside it. Transform only, so nothing shifts.
+function hideOnScroll(header, motion) {
+  if (!motion.enabled || !motion.ScrollTrigger) return;
+  const html = document.documentElement;
+  motion.media('(max-width: 63.99rem)', () => {
+    const { gsap, ScrollTrigger } = motion;
+    let hidden = false;
+    const set = (hide) => {
+      if (hide === hidden) return;
+      hidden = hide;
+      gsap.to(header, { yPercent: hide ? -110 : 0, duration: 0.35, ease: 'power3.out', overwrite: true });
+    };
+    const pinned = () => html.hasAttribute('data-scroll-lock') || Boolean(document.querySelector('#case-viewer[open]')) || header.matches(':focus-within');
+    const st = ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate(self) {
+        if (pinned()) { set(false); return; }
+        if (self.direction === 1 && self.scroll() > window.innerHeight) set(true);
+        else if (self.direction === -1) set(false);
+      },
+    });
+    const off = on(header, 'focusin', () => set(false));
+    return () => {
+      st.kill();
+      off();
+      gsap.set(header, { clearProps: 'transform' });
+      hidden = false;
+    };
+  });
+  // The sheet announces itself so the bar is never left hidden behind it.
+  document.addEventListener('stories:chrome-show', () => {
+    if (motion.gsap) motion.gsap.to(header, { yPercent: 0, duration: 0.2, ease: 'power3.out', overwrite: true });
+  });
+}
+
+// Desktop: the champagne hairline along the pill's lower edge follows the document scroll (scrubbed, linear).
+function progress(header, motion) {
+  const line = qs('.site-header__progress', header);
+  if (!line || !motion.enabled || !motion.ScrollTrigger) return;
+  motion.media('(min-width: 64rem)', () => {
+    const tween = motion.gsap.fromTo(line, { scaleX: 0 }, {
+      scaleX: 1,
+      ease: 'none',
+      scrollTrigger: { start: 0, end: 'max', scrub: true },
+    });
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); motion.gsap.set(line, { clearProps: 'transform' }); };
+  });
+}
+
+function setupSheet(sheet, more, env, motion) {
   const html = document.documentElement;
   let closeTimer = 0;
 
@@ -107,19 +132,27 @@ function setupSheet(sheet, more, env) {
   function open() {
     if (sheet.open || env.desktop()) return;
     clearTimeout(closeTimer);
+    document.dispatchEvent(new CustomEvent('stories:chrome-show'));
     sheet.showModal();
     sync(true);
     void sheet.offsetHeight; // commit the closed position so the slide runs
     sheet.classList.add('is-open');
+    if (motion.enabled) {
+      motion.gsap.fromTo(qsa('.sheet__link', sheet), { y: 12, autoAlpha: 0 }, {
+        y: 0, autoAlpha: 1, duration: 0.45, ease: 'power3.out', stagger: 0.03, delay: 0.06, clearProps: 'opacity,visibility,transform',
+      });
+    }
   }
 
   function close({ instant = false } = {}) {
     if (!sheet.open) return;
     sheet.classList.remove('is-open');
+    sheet.style.transform = ''; // a drag leaves an inline offset: clear it so the slide-out transition runs from there
     sync(false);
     const done = () => {
       clearTimeout(closeTimer);
       if (sheet.open) sheet.close();
+      sheet.style.transform = '';
       more.focus({ preventScroll: true });
     };
     if (instant) done();
@@ -129,7 +162,7 @@ function setupSheet(sheet, more, env) {
   on(more, 'click', () => (sheet.open ? close() : open()));
   on(qs('.sheet__close', sheet), 'click', () => close());
   on(sheet, 'cancel', (e) => { e.preventDefault(); close(); });
-  on(sheet, 'close', () => { sheet.classList.remove('is-open'); sync(false); });
+  on(sheet, 'close', () => { sheet.classList.remove('is-open'); sheet.style.transform = ''; sync(false); });
   on(sheet, 'click', (e) => {
     const link = e.target.closest && e.target.closest('a[href]');
     if (link) {
@@ -147,6 +180,38 @@ function setupSheet(sheet, more, env) {
       if (outside) close();
     }
   });
+
+  // Drag the handle or title row down to dismiss: follows the finger, closes past 90 px or a quick flick.
+  const grab = qs('.sheet__grab', sheet);
+  if (grab && !env.reducedMotion) {
+    let startY = 0;
+    let dy = 0;
+    let t0 = 0;
+    let live = false;
+    on(grab, 'pointerdown', (e) => {
+      if (e.button || (e.target.closest && e.target.closest('button'))) return;
+      live = true;
+      startY = e.clientY;
+      dy = 0;
+      t0 = e.timeStamp;
+      grab.setPointerCapture?.(e.pointerId);
+      sheet.classList.add('is-dragging');
+    });
+    on(grab, 'pointermove', (e) => {
+      if (!live) return;
+      dy = Math.max(0, e.clientY - startY);
+      sheet.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    const release = (e) => {
+      if (!live) return;
+      live = false;
+      sheet.classList.remove('is-dragging');
+      const fast = dy / Math.max(1, e.timeStamp - t0) > 0.6;
+      if (dy > 90 || (fast && dy > 24)) { close(); } else sheet.style.transform = '';
+    };
+    on(grab, 'pointerup', release);
+    on(grab, 'pointercancel', release);
+  }
 
   const mq = window.matchMedia(env.mq.desktop);
   mq.addEventListener('change', (e) => { if (e.matches) close({ instant: true }); });

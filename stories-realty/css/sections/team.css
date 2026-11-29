@@ -1,44 +1,94 @@
-/* team: two groups of open plates on a paper-2 sheet. */
+/* team (V2-PLAN 7.15): credits. Names, roles and years set in type, no portraits, no initials. Two groups side by
+   side from 64rem (7/5), compact rows on a phone. Row hover: a steel wash slides in, the years turn steel. */
 @layer sections {
   .team__groups { display: grid; gap: var(--space-2xl); }
-  .team__group-title { margin-bottom: var(--space-md); }
-
-  .team__list { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); column-gap: var(--gap); }
-  .member {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-md);
-    padding-block: var(--space-md);
-    border-top: 1px solid var(--color-rule);
-  }
-  .member__initials {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 3rem;
-    height: 3rem;
-    border-radius: var(--radius-pill);
-    background-color: var(--color-peacock-soft);
-    color: var(--color-peacock-strong);
-    font-family: var(--font-display);
+  .team__group-title {
+    margin-bottom: var(--space-sm);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
     font-weight: var(--weight-strong);
-    font-size: var(--text-md);
-    letter-spacing: 0.02em;
+    line-height: var(--lh-tight);
+    color: var(--color-muted);
   }
-  .member__body { min-width: 0; display: grid; gap: var(--space-3xs); justify-items: start; }
-  .member__name { font-weight: var(--weight-strong); line-height: var(--lh-tight); }
-  .member__role { color: var(--color-ink-2); line-height: var(--lh-tight); }
-  .member__years { margin-top: var(--space-2xs); }
-  .team .chip { background-color: var(--color-surface); }
+
+  .team__list { border-bottom: 1px solid var(--color-ink-a16); }
+  .member {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-md);
+    min-height: 4.25rem;
+    padding: var(--space-sm) var(--space-sm);
+  }
+  /* Hairline above the row; it draws in on reveal (team.js scales it from 0). */
+  .member::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--color-ink-a16);
+    transform: scaleX(var(--hair, 1));
+    transform-origin: 0 50%;
+  }
+  /* Hover wash: slides in from the left, transform only. */
+  .member::after {
+    content: "";
+    position: absolute;
+    inset: 1px 0 0;
+    z-index: -1;
+    border-radius: var(--radius-sm);
+    background: var(--color-steel-soft);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--dur-long) var(--ease-out);
+    pointer-events: none;
+  }
+  .member__who { min-width: 0; display: grid; gap: var(--space-3xs); }
+  .member__name {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-title);
+    line-height: var(--lh-title);
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+  .member__role { max-width: none; font-size: var(--text-sm); line-height: var(--lh-tight); color: var(--color-ink-2); }
+  .member__years {
+    max-width: none;
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-figure-s);
+    line-height: 1;
+    letter-spacing: var(--track-section);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--color-ink);
+    transition: color var(--dur-color) var(--ease-color);
+  }
+  .member__figure { display: inline-block; font-variant-numeric: tabular-nums; }
+  /* A touch lights the row too (the wash stays hover only, so a tap leaves nothing stuck). */
+  @media (hover: hover) and (pointer: fine) {
+    .member:hover::after { transform: scaleX(1); }
+    .member:hover .member__years { color: var(--color-steel); }
+  }
 
   @media (min-width: 48rem) {
-    .team__group[data-level="leadership"] .team__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .team__group[data-level="middle"] .team__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .member { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-lg) var(--space-xl); gap: var(--space-sm); }
+    .member { min-height: 5rem; padding-block: var(--space-md); padding-inline: var(--space-md); }
+    .member__role { font-size: var(--text-md); }
   }
   @media (min-width: 64rem) {
-    .team__group[data-level="leadership"] .team__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .team__group[data-level="middle"] .team__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .team__groups { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: start; }
+    .team__group[data-level="leadership"] { grid-column: 1 / 8; }
+    .team__group[data-level="middle"] { grid-column: 8 / -1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .member::after { transform: none; opacity: 0; transition: opacity var(--dur-tap) var(--ease-color); }
+    .member:hover::after { transform: none; opacity: 1; }
+    .member__years { transition: color var(--dur-tap) var(--ease-color); }
   }
 }

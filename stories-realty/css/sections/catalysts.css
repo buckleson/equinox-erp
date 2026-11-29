@@ -1,42 +1,49 @@
-/* catalysts: three pain points as ruled rows with CSS counters */
+/* #catalysts pain points (WS-B, V2-PLAN § 7.6): a sticky head with three bezel cards beside it; on phones a sticky
+   stacked deck (ui.stack, P5). Numerals are CSS counters in outline type. */
 @layer sections {
   .catalysts__grid { display: grid; gap: var(--head-gap); }
   .catalysts__grid > * { min-width: 0; }
   .catalysts__head { margin-bottom: 0; }
 
-  .catalysts__list { counter-reset: catalyst; border-top: 1px solid var(--color-rule); }
-  .catalysts__item {
-    counter-increment: catalyst;
-    display: grid;
-    gap: var(--space-xs);
-    padding-block: var(--space-xl);
-    border-bottom: 1px solid var(--color-rule);
-  }
-  .catalysts__item::before {
+  .catalysts__list { counter-reset: catalyst; display: grid; gap: var(--space-md); }
+  .catalysts__item { --r: var(--radius-xl); counter-increment: catalyst; }
+  .catalysts__item .bezel__inner { display: grid; gap: var(--space-md); align-content: start; }
+  .catalysts__num { display: block; }
+  .catalysts__num::before {
     content: counter(catalyst, decimal-leading-zero);
+    display: block;
     font-family: var(--font-display);
     font-weight: var(--weight-display);
-    font-size: var(--text-figure-s);
+    font-size: var(--text-numeral);
     line-height: var(--lh-display);
+    letter-spacing: var(--track-display);
     font-variant-numeric: tabular-nums;
-    color: var(--color-peacock);
+    color: var(--color-champagne-a35);
   }
-  .catalysts__item p { color: var(--color-ink-2); }
+  .catalysts__text { display: grid; gap: var(--space-xs); min-width: 0; }
+  .catalysts__text p { color: var(--color-ink-2); }
 
+  @media (min-width: 48rem) {
+    .catalysts__list { gap: var(--gap); }
+    .catalysts__item .bezel__inner {
+      grid-template-columns: 8rem minmax(0, 1fr);
+      column-gap: var(--space-xl);
+      align-items: start;
+      --bezel-pad: var(--space-xl);
+    }
+  }
   @media (min-width: 64rem) {
     .catalysts__grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--gap);
       align-items: start;
     }
-    .catalysts__head { grid-column: 1 / 6; }
-    .catalysts__list { grid-column: 6 / -1; }
-    .catalysts__item {
-      grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1.5fr);
-      column-gap: var(--gap);
-      align-items: start;
-      padding-block: var(--space-2xl);
+    .catalysts__head {
+      grid-column: 1 / 6;
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-lg));
     }
-    .catalysts__item:first-child { padding-top: var(--space-xl); }
+    .catalysts__list { grid-column: 6 / -1; }
+    .catalysts__item .bezel__inner { --bezel-pad: var(--space-xl); padding: var(--space-xl); }
   }
 }

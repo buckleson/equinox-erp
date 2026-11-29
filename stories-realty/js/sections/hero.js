@@ -1,8 +1,9 @@
-// js/sections/hero.js  owner: Dev A
-// Hero entrance (once), the stories:hero-entered event and the magnetic primary button.
-import { qs, qsa } from '../core/dom.js';
+// js/sections/hero.js  owner: WS-B
+// Hero entrance (once), the stories:hero-entered event, the scroll-out drift and the magnetic primary button.
+// V2-PLAN § 7.1. The authored HTML is the end state: without JS or with reduced motion nothing here runs.
+import { qs } from '../core/dom.js';
 
-export default function init(root, { motion }) {
+export default function init(root, { env, motion }) {
   if (!root) return;
   const html = document.documentElement;
   let finished = false;
@@ -13,24 +14,25 @@ export default function init(root, { motion }) {
     html.classList.remove('enter');
     html.dataset.hero = 'entered';
     document.dispatchEvent(new CustomEvent('stories:hero-entered'));
+    scrollOut(root, env, motion);
   };
 
   const hasEntrance = motion.enabled && motion.SplitText && html.classList.contains('enter');
   if (!hasEntrance) finish();
-  else motion.media(() => entrance(root, motion, finish));
+  else motion.media(() => entrance(root, env, motion, finish));
 
   magnetic(root, motion);
 }
 
-function entrance(root, motion, finish) {
+function entrance(root, env, motion, finish) {
   const { gsap, SplitText } = motion;
   const title = qs('.hero__title', root);
   const lead = qs('.hero__lead', root);
   const actions = qs('.hero__actions', root);
-  const panel = qs('.hero__panel', root);
-  const visual = qs('.hero__visual', root);
-  const floors = qsa('.tower__floor', root);
-  const crown = qs('.tower__crown', root);
+  const stage = qs('.hero__stage', root);
+  const figure = qs('.hero__figure', root);
+  const card1 = qs('.hero__panel', root);
+  const card2 = qs('.hero__stat', root);
   const stat = qs('.hero__stat .figure', root);
   let split;
   let started = false;
@@ -41,23 +43,29 @@ function entrance(root, motion, finish) {
     if (started || dead) return;
     started = true;
     split = SplitText.create(title, { type: 'lines', mask: 'lines' });
-    // Wrappers were held by html.enter; reveal them, their contents carry the motion.
-    gsap.set([title, actions, visual], { autoAlpha: 1 });
+    const radius = getComputedStyle(stage).getPropertyValue('--r').trim() || '0px';
+    const clip = (box) => `inset(${box} round ${radius})`;
+    const from = env.mob() ? clip('0% 0% 14% 0%') : clip('10% 10% 10% 10%');
+    const held = [title, lead, actions, stage, card1, card2].filter(Boolean);
+    // The head script holds every [data-enter] at opacity 0; take over with explicit end states.
+    gsap.set(held, { autoAlpha: 1 });
 
     tl = gsap.timeline({
       defaults: { ease: 'power3.out' },
       onComplete() {
         split.revert();
-        gsap.set([title, actions, visual, lead, panel, crown, ...floors, ...actions.children], { clearProps: 'all' });
+        gsap.set([...held, figure, ...actions.children], { clearProps: 'all' });
         finish();
       },
     });
-    tl.from(split.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 0)
-      .from(floors, { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.06 }, 0.1)
-      .from([lead, ...actions.children], { y: 12, autoAlpha: 0, duration: 0.52, stagger: 0.06 }, 0.35)
-      .from(panel, { y: 12, autoAlpha: 0, duration: 0.5 }, 0.7)
-      .from(crown, { scale: 0.9, autoAlpha: 0, duration: 0.4, ease: 'expo.out' }, 0.75);
-    if (stat) tl.call(() => motion.countUp(stat, { duration: 1 }), null, 0.7);
+    tl.from(split.lines, { yPercent: 100, duration: 0.8, ease: 'expo.out', stagger: 0.08 }, 0)
+      .fromTo(stage, { clipPath: from }, { clipPath: clip('0% 0% 0% 0%'), duration: 1, ease: 'expo.out' }, 0.15)
+      .fromTo(figure, { scale: 1.08, y: 24, transformOrigin: '50% 100%' }, { scale: 1, y: 0, duration: 1.2, ease: 'expo.out' }, 0.15)
+      .fromTo(lead, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6 }, 0.35)
+      .fromTo(actions.children, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.06 }, 0.41)
+      .fromTo(card1, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, ease: 'expo.out' }, 0.7)
+      .fromTo(card2, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.55, ease: 'expo.out' }, 0.8);
+    if (stat) tl.call(() => motion.countUp(stat, { duration: 1 }), null, 0.9);
   };
 
   // Fonts are preloaded; wait briefly so the line split uses final metrics, never longer.
@@ -72,7 +80,42 @@ function entrance(root, motion, finish) {
   };
 }
 
-// The primary button leans toward a close fine pointer, never more than 6px.
+// After the entrance: as the hero leaves, the figure eases up (scale 1 to 1.05) and the cards drift (card 1 up 40 px,
+// card 2 up 24 px). Phones use 0.6 of those amounts. Card 1 stays put while liquid glass is on: its refraction is a still.
+function scrollOut(root, env, motion) {
+  if (!motion.enabled || !motion.ScrollTrigger) return;
+  const html = document.documentElement;
+  motion.media(() => {
+    const { gsap } = motion;
+    const k = env.mob() ? 0.6 : 1;
+    const figure = qs('.hero__figure', root);
+    const card1 = qs('.hero__panel', root);
+    const card2 = qs('.hero__stat', root);
+    const trigger = { trigger: root, start: 'top top', end: 'bottom top', scrub: true };
+    const tl = gsap.timeline({ scrollTrigger: trigger, defaults: { ease: 'none' } });
+    if (figure) tl.fromTo(figure, { scale: 1, transformOrigin: '50% 100%' }, { scale: 1 + 0.05 * k }, 0);
+    if (card2) tl.fromTo(card2, { y: 0 }, { y: -24 * k }, 0);
+    const st = motion.ScrollTrigger.create({
+      ...trigger,
+      scrub: undefined,
+      onUpdate(self) {
+        if (!card1) return;
+        const state = html.dataset.liquidState;
+        if (state === 'on' || state === 'pending') return;
+        gsap.set(card1, { y: -40 * k * self.progress });
+      },
+    });
+    return () => {
+      st.kill();
+      tl.scrollTrigger?.kill();
+      tl.kill();
+      gsap.set([figure, card1, card2].filter(Boolean), { clearProps: 'transform' });
+    };
+  });
+}
+
+// The primary button leans toward a close fine pointer, never more than 6px, and presses to 0.97 (GSAP owns its
+// transform here, so the CSS :active scale cannot apply).
 function magnetic(root, motion) {
   const btn = qs('.btn--magnetic', root);
   if (!btn || !motion.gsap) return;
@@ -108,11 +151,19 @@ function magnetic(root, motion) {
       if (!frame) frame = requestAnimationFrame(update);
     };
     const leave = () => { x(0); y(0); };
+    const down = () => gsap.to(btn, { scale: 0.97, duration: 0.09, ease: 'power3.out', overwrite: 'auto' });
+    const up = () => gsap.to(btn, { scale: 1, duration: 0.15, ease: 'back.out(1.7)', overwrite: 'auto' });
     document.addEventListener('pointermove', move, { passive: true });
     document.documentElement.addEventListener('pointerleave', leave);
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
     return () => {
       document.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('pointerleave', leave);
+      btn.removeEventListener('pointerdown', down);
+      btn.removeEventListener('pointerup', up);
+      btn.removeEventListener('pointerleave', up);
       cancelAnimationFrame(frame);
       gsap.set(btn, { clearProps: 'transform' });
     };

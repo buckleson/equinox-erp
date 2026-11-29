@@ -1,4 +1,4 @@
-/* liquid glass layers (Dev D). The CSS glass in components.css is the fallback; this only styles the injected layer. */
+/* liquid glass layers (Dev D). The CSS glass in components.css (G2) is the fallback; this only styles the injected layer. */
 @layer liquid {
   .liquid-layer {
     position: absolute;
@@ -32,14 +32,14 @@
     border-radius: inherit;
     clip-path: inset(2px round var(--radius-lg));
   }
-  /* A faint tint keeps text contrast steady over whatever the refraction shows. */
+  /* A faint tint (the G2 panel colour) keeps text contrast steady over whatever the refraction shows. */
   .liquid-layer::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: var(--glass-bg);
-    opacity: 0.35;
+    background: var(--glass-panel-bg);
+    opacity: 0.5;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,92 @@
+/* testimonials (V2-PLAN 7.13): SAMPLE quotes on navy, two opposite marquee rows of double-bezel cards.
+   Static fallback (no JS, reduced motion): each row is a horizontal snap rail. */
 @layer sections {
-  /* #testimonials: STUB from F0. The owner replaces this file (wrap everything in @layer sections). */
-  .testimonials { }
+  .testimonials { overflow: clip; padding-bottom: var(--section-pad-tight); }
+  .testimonials__head .section-head { margin-bottom: var(--space-xl); }
+
+  .testimonials__rows { position: relative; display: grid; gap: var(--space-lg); --marquee-gap: var(--space-lg); }
+
+  /* One pause button for both rows. On a phone it sits in flow above the rows, from 64rem beside the heading. */
+  .testimonials__toggle { margin: 0 var(--gutter) 0 auto; }
+  @media (min-width: 64rem) {
+    .testimonials__toggle { position: absolute; z-index: 2; top: calc(-1 * (var(--tap-min) + var(--space-xl))); right: var(--gutter); margin: 0; }
+  }
+
+  /* The rows bleed to the sheet edges; padding keeps lift and shadows inside the mask. */
+  .marquee--quotes { padding-block: var(--space-xs); --marquee-dur: 80s; }
+  .marquee--quotes[data-row="2"] { --marquee-dur: 95s; }
+  @media (max-width: 47.99rem) {
+    .marquee--quotes { --marquee-dur: 60s; }
+    .marquee--quotes[data-row="2"] { --marquee-dur: 70s; }
+  }
+  .marquee--quotes .marquee__copy { align-items: stretch; list-style: none; padding-left: 0; margin: 0; }
+  .marquee--quotes .marquee__copy > li { display: flex; flex: 0 0 auto; width: min(82vw, 22rem); }
+  @media (min-width: 48rem) { .marquee--quotes .marquee__copy > li { width: 24rem; } }
+
+  /* Not running (no JS, reduced motion): a snap rail. */
+  .marquee--quotes:not([data-running]) .marquee__row {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .marquee--quotes:not([data-running]) .marquee__row::-webkit-scrollbar { display: none; }
+  .marquee--quotes:not([data-running]) .marquee__copy { flex-wrap: nowrap; }
+  .marquee--quotes:not([data-running]) .marquee__copy > li { scroll-snap-align: start; }
+  .marquee--quotes .marquee__row:focus-visible { outline-offset: -2px; }
+  /* Both rows hold still while either is hovered or holds focus (the primitive pauses the row itself). */
+  @media (hover: hover) and (pointer: fine) {
+    .testimonials__rows:hover .marquee__row,
+    .testimonials__rows:focus-within .marquee__row { animation-play-state: paused; }
+  }
+
+  .testimonials__nav { display: flex; justify-content: flex-end; gap: var(--space-xs); padding-inline: var(--gutter); }
+  .testimonials__nav[hidden] { display: none; }
+
+  /* ---- The card: double bezel on navy (G5), quote icon, text, attribution pinned to the bottom ---- */
+  .quote { display: flex; flex: 1; flex-direction: column; min-width: 0; margin: 0; }
+  .quote__inner {
+    --bezel-pad: var(--space-lg);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+  .quote__icon { color: var(--color-champagne); }
+  .quote__text { margin: 0; }
+  .quote__text p {
+    max-width: none;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    color: var(--color-on-navy);
+  }
+  .quote__by {
+    margin-top: auto;
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-on-navy-a12);
+    font-size: var(--text-sm);
+    line-height: var(--lh-tight);
+    color: var(--color-on-navy-muted);
+  }
+  .quote__role { font-weight: var(--weight-strong); color: var(--color-on-navy); }
+  @media (hover: hover) and (pointer: fine) {
+    .quote { transition: transform var(--dur-tap) var(--ease-spring); }
+    .quote:hover { transform: translateY(var(--mi-lift)); }
+  }
+
+  .testimonials__note {
+    max-width: none;
+    margin-top: var(--space-xl);
+    font-size: var(--text-sm);
+    line-height: var(--lh-tight);
+    color: var(--color-on-navy-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quote, .quote:hover { transform: none; transition: none; }
+  }
 }

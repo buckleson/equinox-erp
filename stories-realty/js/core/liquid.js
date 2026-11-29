@@ -9,7 +9,12 @@ const GUARD_QUERIES = {
   transparency: '(prefers-reduced-transparency: reduce)',
 };
 const root = document.documentElement;
-const setState = (state) => { root.dataset.liquidState = state; };
+// html[data-liquid-state] is the contract (off, pending, on, failed). The event lets motion code react: the hero
+// card must hold still while the refraction is on (V2-PLAN 7.19), so hero.js can read the attribute and listen here.
+const setState = (state) => {
+  root.dataset.liquidState = state;
+  document.dispatchEvent(new CustomEvent('stories:liquid-state', { detail: state }));
+};
 const matches = (query) => window.matchMedia(query).matches;
 
 // A throwaway canvas: tells us whether WebGL works and how large a texture may be (the snapshot is the whole page).
