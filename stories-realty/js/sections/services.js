@@ -54,11 +54,13 @@ export default function init(root, { motion }) {
   motion.media('mob', () => {
     const { gsap } = motion;
     const stops = [];
-    if (track) {
-      gsap.set(track, { x: 40, autoAlpha: 0 });
+    const cards = track ? qsa('.rail__item', track) : [];
+    if (cards.length) {
+      gsap.set(cards, { x: 40, autoAlpha: 0 });
       stops.push(motion.inView(railRoot || track, () => {
-        gsap.to(track, { x: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
+        gsap.to(cards, { x: 0, autoAlpha: 1, duration: 0.7, stagger: 0.04, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
       }, { rootMargin: '0px 0px -8% 0px' }));
+      stops.push(() => gsap.set(cards, { clearProps: 'transform,opacity,visibility' }));
     }
     const play = prepareStrip('.services__line-v');
     if (play && lead) {

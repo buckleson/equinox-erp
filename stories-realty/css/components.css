@@ -393,7 +393,8 @@
   .marquee-toggle[aria-pressed="true"] .icon-play { opacity: 1; }
   .marquee-toggle[aria-pressed="true"] .icon-pause { opacity: 0; }
   [data-ground="navy"] .marquee-toggle, [data-ground="navy-mesh"] .marquee-toggle { border-color: var(--color-on-navy-a20); color: var(--color-on-navy); }
-  html:not(.motion-ok) .marquee-toggle { display: none; }
+  [data-marquee-scope]:not(:has(.marquee[data-running])) .marquee-toggle,
+  .marquee:not([data-running]) ~ .marquee-toggle { display: none; }
   @media (hover: hover) { .marquee-toggle:hover { border-color: var(--color-steel); } }
 
   /* ---- Rail (ui.rail): mobile snap list; from 48rem the track is a plain grid (--rail-cols) ----
@@ -420,6 +421,7 @@
       scrollbar-width: none;
     }
     .rail__track::-webkit-scrollbar { display: none; }
+    .rail__track::after { content: ""; flex: 0 0 max(0px, calc(var(--rail-peek) * 2 - var(--space-md))); }
     .rail__item { flex: 0 0 calc(100% - var(--rail-peek) * 2); min-width: 0; scroll-snap-align: start; }
     .rail__bar {
       display: flex;

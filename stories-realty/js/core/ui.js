@@ -31,13 +31,13 @@ function setReason(root, reason, active) {
 }
 
 export function marquee(root) {
-  if (!root || !_motion) return noop;
+  if (!root) return noop;
   const scope = root.closest('[data-marquee-scope]') || root;
   const group = root.closest('[data-marquee-group]') || root;
   const peers = () => (group === root ? [root] : qsa('[data-marquee]', group));
   const owner = (scope === root ? root : qsa('[data-marquee]', scope)[0]) === root; // the first root in a scope binds the toggles
 
-  _motion.media(() => {
+  const setup = () => {
     const cleanups = [];
     const clones = [];
     // Fill: k copies must cover the viewport, then the same k again so translating by -50% loops seamlessly.
@@ -60,9 +60,15 @@ export function marquee(root) {
     cleanups.push(
       on(root, 'pointerenter', (e) => finePointer(e) && setReason(root, 'hover', true)),
       on(root, 'pointerleave', (e) => finePointer(e) && setReason(root, 'hover', false)),
-      on(root, 'focusin', () => setReason(root, 'focus', true)),
-      on(root, 'focusout', (e) => { if (!root.contains(e.relatedTarget)) setReason(root, 'focus', false); }),
     );
+    // Focus anywhere in the scope (the marquee and its toggle) pauses every marquee of that scope.
+    if (owner) {
+      const roots = () => (scope === root ? [root] : qsa('[data-marquee]', scope));
+      cleanups.push(
+        on(scope, 'focusin', () => roots().forEach((el) => setReason(el, 'focus', true))),
+        on(scope, 'focusout', (e) => { if (!scope.contains(e.relatedTarget)) roots().forEach((el) => setReason(el, 'focus', false)); }),
+      );
+    }
 
     let resume = 0;
     const touchHold = (hold) => {
@@ -102,8 +108,17 @@ export function marquee(root) {
       root.removeAttribute('data-paused');
       reasons.delete(root);
     };
-  });
-  return noop;
+  };
+  // Pure CSS keyframes drive the loop, so nothing here needs GSAP: run under no-preference, undo under reduce.
+  const mq = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  let teardown = null;
+  const sync = () => {
+    if (mq.matches && !teardown) teardown = setup();
+    else if (!mq.matches && teardown) { teardown(); teardown = null; }
+  };
+  sync();
+  mq.addEventListener?.('change', sync);
+  return () => { mq.removeEventListener?.('change', sync); if (teardown) { teardown(); teardown = null; } };
 }
 
 // ---- P11 indicator ----------------------------------------------------------------------------------------------

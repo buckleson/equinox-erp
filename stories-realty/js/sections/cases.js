@@ -376,10 +376,12 @@ export default function init(root, { env, motion }) {
 
   // ---- Events ----
   on(grid, 'click', (event) => {
-    const btn = event.target.closest('.case__open');
+    const tile = event.target.closest('.case');
+    if (!tile || event.target.closest('a')) return;
+    const btn = qs('.case__open', tile);
     if (!btn) return;
     event.preventDefault();
-    open(btn.closest('.case'), btn);
+    open(tile, btn);
   });
   on(prevBtn, 'click', () => step(-1));
   on(nextBtn, 'click', () => step(1));

@@ -107,7 +107,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-steel);
   }
-  .about__more { align-self: flex-start; margin-top: auto; display: inline-flex; align-items: center; gap: var(--space-xs); font-weight: var(--weight-strong); }
+  .about__more { align-self: flex-start; min-height: var(--tap-min); margin-top: auto; display: inline-flex; align-items: center; gap: var(--space-xs); font-weight: var(--weight-strong); }
   .about__card--brokerage p { font-size: var(--text-lead); line-height: var(--lh-tight); color: var(--color-ink-2); }
 
   /* ---- Numbers: hairline grid, figures set in the display face ---- */
@@ -217,6 +217,18 @@
   /* Phones: the stack's cards are opaque, with room to scale back under the next one. */
   @media (max-width: 47.99rem) {
     .about__figure .figure { font-size: var(--text-figure-s); font-variant-numeric: tabular-nums; }
+    /* Page length (V2-FIX-PLAN T5, T6): icon ring beside the title; tighter figure cells and mandate rows. */
+    .about__diff-item {
+      grid-template-columns: auto 1fr;
+      column-gap: var(--space-md);
+      align-items: start;
+      padding: var(--space-md);
+    }
+    .about__diff-item .icon-ring { grid-row: 1 / span 2; }
+    .about__diff-item p { grid-column: 2; }
+    .about__figure { padding-block: var(--space-sm); }
+    .about__figure::before { top: var(--space-sm); bottom: var(--space-sm); }
+    .about__parts li { padding-block: var(--space-xs); }
   }
 
   @media (prefers-reduced-motion: reduce) {

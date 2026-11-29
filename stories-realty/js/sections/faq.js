@@ -82,6 +82,8 @@ export default function init(root, { motion, ui }) {
     ui.indicator(chipBar, { items: 'a.chip' });
     const byId = new Map(chips.map((chip) => [chip.hash.slice(1), chip]));
     let lock = 0;
+    let relock = 0;
+    let pick = () => {};
     const setCurrent = (chip) => {
       if (chip.getAttribute('aria-current') === 'true') return;
       chips.forEach((c) => { if (c === chip) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
@@ -94,15 +96,24 @@ export default function init(root, { motion, ui }) {
     chips.forEach((chip) => on(chip, 'click', () => {
       setCurrent(chip);
       lock = performance.now() + 1100;
+      clearTimeout(relock);
+      relock = setTimeout(pick, 1120); // the observer never re-reports a state that did not change: re-pick when the lock ends
     }));
     if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver((entries) => {
+      // Groups inside the band are tracked even while the click lock holds, so the lock never loses a state.
+      const groups = qsa('.faq__group', root);
+      const inBand = new Set();
+      pick = () => {
         if (performance.now() < lock) return;
-        const hit = entries.filter((e) => e.isIntersecting).pop();
-        const chip = hit && byId.get(hit.target.id);
+        const hit = groups.filter((g) => inBand.has(g)).pop();
+        const chip = hit && byId.get(hit.id);
         if (chip) setCurrent(chip);
+      };
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) inBand.add(e.target); else inBand.delete(e.target); });
+        pick();
       }, { rootMargin: '-30% 0px -60% 0px' });
-      qsa('.faq__group', root).forEach((g) => io.observe(g));
+      groups.forEach((g) => io.observe(g));
     }
   }
 

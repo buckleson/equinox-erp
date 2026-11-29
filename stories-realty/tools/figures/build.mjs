@@ -20,7 +20,41 @@ const PREVIEW = flag("--preview");
 const AUDIT = flag("--audit");
 
 const outputs = [];                                   // { path, text }
-const add = (path, text) => outputs.push({ path, text });
+// Output reductions (PERF-08), lossless: the default tone "lo" is implied by .iso-line (figure.css), and relative
+// lines with a zero component are written as h/v. Only paths made of M, l, z (and one H) are rewritten.
+const NUM = /-?(?:\d+\.?\d*|\.\d+)/g;
+function shortenPath(d) {
+  if (/[^MlzHhVv0-9eE.,\s-]/.test(d) || /[eE]/.test(d)) return d;
+  const parts = d.match(/[MlzH][^MlzH]*/g);
+  if (!parts || parts.join("") !== d) return d;
+  let out = "";
+  for (const seg of parts) {
+    const c = seg[0], nums = seg.slice(1).match(NUM) || [];
+    if (c === "l") {
+      if (nums.length % 2) return d;
+      let last = "";
+      let body = "";
+      for (let i = 0; i < nums.length; i += 2) {
+        const x = nums[i], y = nums[i + 1];
+        let cmd, args;
+        if (parseFloat(y) === 0) { cmd = "h"; args = [x]; }
+        else if (parseFloat(x) === 0) { cmd = "v"; args = [y]; }
+        else { cmd = "l"; args = [x, y]; }
+        const a = args.reduce((acc, n, j) => acc + (j && !n.startsWith("-") ? " " : "") + n, "");
+        if (cmd === last && cmd === "l") body += (a.startsWith("-") ? "" : " ") + a;
+        else body += cmd + a;
+        last = cmd;
+      }
+      out += body;
+    } else if (c === "M") {
+      if (nums.length !== 2) return d;
+      out += seg.replace(/\s+$/, "");
+    } else out += seg;
+  }
+  return out;
+}
+const slim = (t) => t.replace(/ data-tone="lo"/g, "").replace(/ d="([^"]*)"/g, (m, d) => ` d="${shortenPath(d)}"`);
+const add = (path, text) => outputs.push({ path, text: /\.(html|svg)$/.test(path) ? slim(text) : text });
 const sizeOf = (t) => `${(Buffer.byteLength(t) / 1024).toFixed(1)} KB`;
 
 // Standalone SVG: styles embedded from palette.mjs, transparent ground, no plate.

@@ -17,9 +17,12 @@
   }
   .proof__marquee { flex: 1; min-width: 0; }
 
-  /* Static (no JS, reduced motion, no GSAP): a centred wrapping grid, stars hidden. */
+  /* Static (no JS, reduced motion, no GSAP): a centred wrapping grid, stars hidden. The copy must not keep the
+     base flex-shrink: 0 or it overflows the row instead of wrapping. */
   .proof .marquee__copy {
     display: grid;
+    flex: 1 1 100%;
+    min-width: 0;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-lg) var(--space-md);
     justify-items: center;
@@ -32,11 +35,11 @@
   .proof .wordmark { white-space: normal; }
   .proof .wordmark-star { display: none; }
 
-  /* Motion on: one nowrap row from the first paint, so starting the loop shifts nothing. */
-  html.motion-ok .proof__inner { height: 5rem; padding-block: 0; }
-  @media (min-width: 48rem) { html.motion-ok .proof__inner { height: 6rem; } }
-  html.motion-ok .proof .marquee__copy { display: flex; flex-wrap: nowrap; gap: var(--marquee-gap); justify-items: normal; text-align: left; }
-  html.motion-ok .proof .marquee__item { flex-shrink: 0; justify-content: flex-start; }
-  html.motion-ok .proof .wordmark { white-space: nowrap; }
-  html.motion-ok .proof .wordmark-star { display: block; }
+  /* Loop running (JS sets data-running): one nowrap row, a fixed-height band. */
+  .proof__inner:has(.marquee[data-running]) { height: 5rem; padding-block: 0; }
+  @media (min-width: 48rem) { .proof__inner:has(.marquee[data-running]) { height: 6rem; } }
+  .proof .marquee[data-running] .marquee__copy { display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: var(--marquee-gap); justify-items: normal; text-align: left; }
+  .proof .marquee[data-running] .marquee__item { flex-shrink: 0; justify-content: flex-start; }
+  .proof .marquee[data-running] .wordmark { white-space: nowrap; }
+  .proof .marquee[data-running] .wordmark-star { display: block; }
 }

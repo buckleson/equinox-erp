@@ -188,4 +188,17 @@
     .ally .wordmark { transition: color var(--dur-tap) var(--ease-color); }
     .ally:hover { transform: none; }
   }
+
+  /* Phone trims (V2-FIX-PLAN T10 to T12): a shorter page without removing anything */
+  @media (max-width: 47.99rem) {
+    .alliances__wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
+    .ally { min-height: 4.5rem; padding-block: var(--space-sm); }
+    .alliances__offers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .offer { padding: var(--space-md); }
+    .offer + .offer { border-top: 0; }
+    .offer:nth-child(n + 3) { border-top: 1px solid var(--offer-rule); }
+    .offer:nth-child(even) { border-left: 1px solid var(--offer-rule); }
+    .alliances__homebee-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
+    .alliances__homebee .stat__value { font-size: var(--text-figure-s); }
+  }
 }
