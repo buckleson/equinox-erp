@@ -1,7 +1,9 @@
 name: Deploy to GitHub Pages
 # One Pages site serves both projects:
-#   /          -> Sterlitee ERP demo   (branch claude/tender-ritchie-7ncuj0)
-#   /stories/  -> STORIES Realty site  (branch claude/stories-realty-site)
+#   /      -> STORIES Realty site  (branch claude/stories-realty-site)
+#   /erp/  -> Sterlitee ERP demo   (branch claude/tender-ritchie-7ncuj0)
+# The github-pages environment only accepts deploys from the ERP branch, so
+# pushes to the Stories branch are deployed by dispatching this workflow there.
 on:
   push:
     branches: [main, claude/tender-ritchie-7ncuj0, claude/stories-realty-site]
@@ -36,14 +38,18 @@ jobs:
           enablement: true
       - name: Stage combined static site
         run: |
-          mkdir -p _site/stories
-          (cd erp && cp -r index.html app.js data.js styles.css vendor .nojekyll ../_site/)
+          mkdir -p _site/erp
+          touch _site/.nojekyll
+          (cd erp && cp -r index.html app.js data.js styles.css vendor ../_site/erp/)
           cd stories/stories-realty
           if [ -f build.mjs ]; then node build.mjs; fi
-          if [ ! -f index.html ]; then echo "Stories site not built yet; skipping"; exit 0; fi
-          cp -r index.html assets ../../_site/stories/
-          for f in css js; do [ -d "$f" ] && cp -r "$f" ../../_site/stories/; done
-          ls -R ../../_site | head -50
+          if [ -f index.html ]; then
+            cp -r index.html assets ../../_site/
+            for f in css js; do if [ -d "$f" ]; then cp -r "$f" ../../_site/; fi; done
+          else
+            echo '<!doctype html><meta http-equiv="refresh" content="0;url=erp/">' > ../../_site/index.html
+          fi
+          find ../../_site -maxdepth 2 | head -40
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
