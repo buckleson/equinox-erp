@@ -1,6 +1,22 @@
 <header id="site-header" class="site-header" data-testid="site-header" data-module="nav" data-html2canvas-ignore>
-  <div class="container">
-    <a class="brand" href="#home" aria-label="STORIES Realty, back to top">STORIES Realty</a>
+  <div class="site-header__bar container">
+    <a class="brand" href="#home" aria-label="STORIES Realty, back to top">
+      <img class="brand__mark" src="assets/img/stories-mark.png" width="128" height="128" alt="">
+      <span class="brand__name">STORIES</span>
+      <span class="brand__suffix">Realty</span>
+    </a>
+    <nav id="primary-nav" class="nav" aria-label="Primary">
+      <ul class="nav__list">
+        <li><a class="nav__link" href="#about">About</a></li>
+        <li><a class="nav__link" href="#services">Services</a></li>
+        <li><a class="nav__link" href="#model">Our model</a></li>
+        <li><a class="nav__link" href="#cases">Case studies</a></li>
+        <li><a class="nav__link" href="#nri">NRI desk</a></li>
+        <li><a class="nav__link" href="#alliances">Alliances</a></li>
+        <li><a class="nav__link" href="#team">Team</a></li>
+      </ul>
+      <span class="nav__indicator" aria-hidden="true"></span>
+    </nav>
     <a class="btn btn--primary" href="#contact" data-testid="header-cta">Work with us<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
   </div>
 </header>

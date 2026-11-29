@@ -1,3 +1,52 @@
-/* faq section styles. Keep every rule inside this layer. */
+/* faq: native details accordion, hairline rows, fade-only answer. */
 @layer sections {
+  .faq__layout { display: grid; gap: var(--space-xl); align-items: start; }
+  .faq__head { margin-bottom: 0; }
+  .faq__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+
+  .faq__list { border-bottom: 1px solid var(--color-rule); }
+  .faq__item { border-top: 1px solid var(--color-rule); }
+  .faq__q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    min-height: 3.5rem;
+    padding-block: var(--space-md);
+    list-style: none;
+    font-size: 1.125rem;
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    transition: color var(--dur-short) var(--ease-out);
+  }
+  .faq__q::-webkit-details-marker { display: none; }
+  .faq__q-text { min-width: 0; overflow-wrap: break-word; }
+  .faq__chevron {
+    color: var(--color-muted);
+    transition: transform var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+  }
+  .faq__item[open] .faq__chevron { transform: rotate(180deg); color: var(--color-peacock); }
+  @media (hover: hover) { .faq__q:hover { color: var(--color-peacock-strong); } }
+  .faq__q:focus-visible { outline-offset: -2px; border-radius: var(--radius-xs); }
+
+  .faq__answer { padding-bottom: var(--space-lg); }
+  .faq__answer p { color: var(--color-ink-2); }
+  .faq__item[open] .faq__answer { animation: faq-in var(--dur-short) var(--ease-out) both; }
+  @keyframes faq-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (min-width: 64rem) {
+    .faq__layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
+    .faq__head { grid-column: 1 / 5; position: sticky; top: calc(var(--header-h) + var(--space-lg)); }
+    .faq__list { grid-column: 6 / -1; }
+    .faq__actions { flex-direction: column; align-items: flex-start; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq__item[open] .faq__answer { animation: none; }
+    .faq__chevron { transition: color var(--dur-short) var(--ease-out); }
+    .faq__item[open] .faq__chevron { transform: none; }
+  }
 }

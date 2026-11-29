@@ -1,3 +1,168 @@
 // js/core/liquid.js  owner: Dev D
-// Starter: main.js calls the default export after window.load, with ctx = { env, motion }.
-export default function init(ctx) {}
+// Progressive enhancement (ADR-007): real refraction on two showcase panels, desktop only, loaded lazily.
+// Everything fails silently back to the CSS glass already on the panels. main.js calls the default export after window.load.
+const MAX_PANELS = 2;
+const GUARD_QUERIES = {
+  width: '(min-width: 64rem)',
+  pointer: '(hover: hover) and (pointer: fine)',
+  motion: '(prefers-reduced-motion: no-preference)',
+  transparency: '(prefers-reduced-transparency: reduce)',
+};
+const root = document.documentElement;
+const setState = (state) => { root.dataset.liquidState = state; };
+const matches = (query) => window.matchMedia(query).matches;
+
+// A throwaway canvas: tells us whether WebGL works and how large a texture may be (the snapshot is the whole page).
+function probeWebGL() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return null;
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return { max };
+  } catch (err) {
+    return null;
+  }
+}
+
+function deviceAllows(params) {
+  if (params.get('liquid') === 'on') return true;
+  if (!matches(GUARD_QUERIES.width) || !matches(GUARD_QUERIES.pointer) || !matches(GUARD_QUERIES.motion)) return false;
+  if (matches(GUARD_QUERIES.transparency)) return false;
+  if (navigator.connection?.saveData === true) return false;
+  if (navigator.deviceMemory !== undefined && navigator.deviceMemory < 4) return false;
+  return true;
+}
+
+function loadScript(path) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL(path, import.meta.url).href;
+    script.async = false;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`could not load ${path}`));
+    document.head.appendChild(script);
+  });
+}
+
+const idle = () => new Promise((resolve) => {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(resolve, { timeout: 3000 });
+  else setTimeout(resolve, 200);
+});
+
+// After the hero entrance (event, or 2.5 s) and font loading.
+function whenSettled() {
+  const hero = new Promise((resolve) => {
+    if (root.dataset.hero === 'entered') { resolve(); return; }
+    document.addEventListener('stories:hero-entered', resolve, { once: true });
+    setTimeout(resolve, 2500);
+  });
+  const fonts = document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+  return Promise.all([hero, fonts]).then(idle);
+}
+
+// The library snapshots document.body as one texture and the full page is taller than a GPU texture may be.
+// Each panel therefore gets its own snapshot of a band of the page around it (html2canvas crops with y/height),
+// and the instance's getPosition is pointed at the panel's place inside that band. The panels are not fixed,
+// so the background behind them never moves relative to them and one still snapshot stays correct while scrolling.
+const BAND = 480;
+let crop = null;
+
+function wrapSnapshot() {
+  if (window.html2canvas.__banded) return;
+  const original = window.html2canvas;
+  const banded = (element, options) => original(element, crop ? { ...options, ...crop } : options);
+  banded.__banded = true;
+  window.html2canvas = banded;
+}
+
+function mount(panel) {
+  const box = panel.getBoundingClientRect();
+  const scrollY = () => window.pageYOffset || root.scrollTop || 0;
+  const pageTop = box.top + scrollY();
+  const pageHeight = Math.max(document.body.scrollHeight, root.scrollHeight);
+  const y = Math.max(0, Math.floor(pageTop - BAND));
+  crop = { y, height: Math.min(pageHeight, Math.ceil(pageTop + box.height + BAND)) - y };
+
+  // Start a fresh capture for this panel (the previous one is already uploaded to its own texture).
+  Container.pageSnapshot = null;
+  Container.isCapturing = false;
+  Container.waitingForSnapshot = [];
+
+  const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 28;
+  // Container is a global lexical binding from container.js, not a window property.
+  const glass = new Container({ type: 'rounded', borderRadius: radius, tintOpacity: 0.12 });
+  glass.canvas.style.boxShadow = 'none'; // the panel already carries --shadow-glass
+  const centerInBand = pageTop - y + box.height / 2;
+  glass.getPosition = () => {
+    const r = glass.canvas.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: centerInBand - scrollY() };
+  };
+  const layer = document.createElement('div');
+  layer.className = 'liquid-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.appendChild(glass.element);
+  panel.insertBefore(layer, panel.firstChild);
+  return { panel, glass, layer };
+}
+
+// Container logs its own failures and never reports back, so poll its flags.
+function untilReady(glass) {
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const poll = () => {
+      if (glass.webglInitialized) resolve(true);
+      else if (!Container.isCapturing && !Container.pageSnapshot) resolve(false);
+      else if (performance.now() - started > 20000) resolve(false);
+      else setTimeout(poll, 100);
+    };
+    poll();
+  });
+}
+
+export default async function init({ env } = {}) {
+  setState('off');
+  const params = env?.params || new URLSearchParams(location.search);
+  if (params.get('liquid') === 'off') return;
+
+  try {
+    const panels = Array.from(document.querySelectorAll('[data-liquid]')).slice(0, MAX_PANELS);
+    if (!panels.length || !deviceAllows(params)) return;
+    const gl = probeWebGL();
+    if (!gl) return;
+
+    setState('pending');
+    await whenSettled();
+    // Re-check: the visitor may have resized or changed a preference while we waited.
+    if (!deviceAllows(params)) { setState('off'); return; }
+
+    await loadScript('../../assets/vendor/html2canvas.min.js');
+    await loadScript('../../assets/vendor/liquid-glass/container.js');
+    await loadScript('../../assets/vendor/liquid-glass/button.js'); // only so the Button identifier exists; never instantiated
+    if (typeof Container === 'undefined' || typeof html2canvas === 'undefined') { setState('failed'); return; }
+    wrapSnapshot();
+
+    const mounted = [];
+    for (const panel of panels) {
+      const entry = mount(panel);
+      mounted.push(entry);
+      if (!(await untilReady(entry.glass))) { teardown(mounted); setState('failed'); return; }
+    }
+    mounted.forEach((m) => m.panel.classList.add('is-liquid'));
+    setState('on');
+
+    // Teardown on resize below desktop or a changed preference. No re-init in the same page view.
+    const stop = () => { if (!deviceAllows(params)) { teardown(mounted); setState('off'); } };
+    Object.values(GUARD_QUERIES).forEach((q) => window.matchMedia(q).addEventListener('change', stop));
+  } catch (err) {
+    setState('failed');
+  }
+}
+
+function teardown(mounted) {
+  mounted.forEach(({ panel, glass, layer }) => {
+    try { glass.gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (err) { /* nothing to release */ }
+    panel.classList.remove('is-liquid');
+    layer.remove();
+  });
+}

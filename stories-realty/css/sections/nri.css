@@ -1,3 +1,139 @@
-/* nri section styles. Keep every rule inside this layer. */
+/* nri: figures, corridor diagram, method bar, coverage tabs and offices. */
 @layer sections {
+  .nri__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-lg) var(--gap);
+    margin-bottom: var(--head-gap);
+  }
+  /* Two by two on phones: reset the stacked hairlines from .stat + .stat. */
+  .nri__stats .stat,
+  .nri__stats .stat + .stat { padding: 0; border: 0; }
+  .nri__stats .stat__value { font-size: var(--text-section); }
+  @media (min-width: 64rem) {
+    .nri__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+    .nri__stats .stat + .stat { padding-left: var(--gap); border-left: 1px solid var(--color-rule); }
+  }
+
+  .nri__split { display: grid; gap: var(--space-2xl); }
+  .nri__visual, .nri__side { display: grid; gap: var(--space-xl); align-content: start; min-width: 0; }
+  @media (min-width: 64rem) {
+    .nri__split { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
+    .nri__visual { grid-column: 1 / 7; }
+    .nri__side { grid-column: 7 / 13; padding-inline-start: var(--space-lg); }
+  }
+
+  /* Corridor diagram: a schematic, not a map. */
+  .corridor {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    padding: var(--space-md);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-1);
+  }
+  .corridor__arc {
+    fill: none;
+    stroke: var(--color-peacock);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+  }
+  .corridor__arc--desk { stroke: var(--color-marigold); stroke-width: 2.5; }
+  .corridor__hub { fill: var(--color-ink); }
+  .corridor__pulse { fill: var(--color-peacock-soft); }
+  .corridor__dot { fill: var(--color-peacock); }
+  .corridor__ring { fill: var(--color-marigold-soft); stroke: var(--color-marigold-deep); stroke-width: 1.5; }
+  .corridor__node--desk .corridor__dot { fill: var(--color-marigold-deep); }
+  .corridor__label {
+    display: none;
+    fill: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 18px;
+    font-weight: var(--weight-strong);
+  }
+  .corridor__label--desk { fill: var(--color-marigold-deep); }
+  @media (min-width: 30rem) { .corridor__label { display: block; } }
+
+  /* Method bar: three months to prepare, one to execute. */
+  .nri__method { display: grid; gap: var(--space-xs); }
+  .method__bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3xs);
+    height: 1rem;
+    transform-origin: left center;
+  }
+  .method__seg { background-color: var(--color-peacock-soft); }
+  .method__seg:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+  .method__seg--go { background-color: var(--color-peacock); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+  .method__labels {
+    display: grid;
+    grid-template-columns: 3fr 1fr;
+    gap: var(--space-3xs);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+  }
+  .method__prep { color: var(--color-peacock-strong); }
+  .method__go { color: var(--color-ink); padding-left: var(--space-xs); }
+
+  /* Tabs */
+  .tabs { display: grid; gap: var(--space-lg); }
+  .tabs__list {
+    position: relative;
+    display: flex;
+    gap: var(--space-lg);
+    border-bottom: 1px solid var(--color-rule);
+  }
+  html:not(.js) .tabs__list { display: none; }
+  .tabs__tab {
+    min-height: var(--tap);
+    padding: 0 var(--space-3xs);
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    font-size: var(--text-md);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+    transition: color var(--dur-short) var(--ease-out);
+  }
+  .tabs__tab[aria-selected="true"] { color: var(--color-ink); }
+  @media (hover: hover) { .tabs__tab:hover { color: var(--color-ink); } }
+  .tabs__indicator {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 1px;
+    height: 0.1875rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-peacock);
+    transform: translateX(var(--tx, 0px)) scaleX(var(--sx, 0));
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  .tabs[data-ready] .tabs__indicator { transition: transform var(--dur-short) var(--ease-out); }
+  .tabs__label { display: none; margin-bottom: var(--space-xs); font-weight: var(--weight-strong); color: var(--color-muted); }
+  html:not(.js) .tabs__label { display: block; }
+  html:not(.js) .tabs__panel + .tabs__panel { margin-top: var(--space-lg); }
+  .tabs__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .tabs__chips .chip { padding: var(--space-xs) var(--space-md); font-size: var(--text-md); }
+  .tabs__panel:not([hidden]) { animation: nri-panel var(--dur-short) var(--ease-out); }
+  @keyframes nri-panel { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Offices */
+  .nri__offices { display: grid; gap: var(--gap); }
+  .office { display: grid; gap: var(--space-xs); align-content: start; }
+  .office__city { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+  .office__city .icon { color: var(--color-peacock); }
+  .office address { color: var(--color-ink-2); }
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .nri__offices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tabs[data-ready] .tabs__indicator { transition: none; }
+    .tabs__panel:not([hidden]) { animation: none; }
+  }
 }

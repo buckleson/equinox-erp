@@ -1,7 +1,60 @@
 <section id="capital" class="section section--sheet capital" aria-labelledby="capital-title" data-ground="paper-2" data-module="capital">
-  <div class="container">
-    <header class="section-head">
-      <h2 id="capital-title" class="section-head__title" data-reveal="heading">Capital &amp; funding support.</h2>
-    </header>
+  <div class="container capital__layout">
+    <div class="capital__intro">
+      <header class="section-head">
+        <h2 id="capital-title" class="section-head__title" data-reveal="heading">Capital &amp; funding support.</h2>
+        <p class="section-head__lead">We help developers access funding at every level and layer: structured debt, equity partners, mergers and acquisitions.</p>
+      </header>
+      <div class="capital__total-wrap">
+        <p class="capital__total stat" data-testid="capital-total">
+          <span class="stat__value figure capital__figure" data-count="365" data-prefix="₹" data-suffix=" Cr">₹365 Cr</span>
+          <span class="stat__label">Project funding, M&amp;A &amp; partnerships facilitated</span>
+        </p>
+        <div class="capital__mix" aria-hidden="true">
+          <span style="--part: 122"></span><span style="--part: 120"></span><span style="--part: 70"></span><span style="--part: 30"></span><span style="--part: 14"></span><span style="--part: 9"></span>
+        </div>
+        <p class="capital__caption">Funding fulfilled, plus mergers &amp; acquisitions completed.</p>
+      </div>
+    </div>
+    <div class="capital__ledger">
+      <table class="ledger" data-testid="ledger">
+        <caption class="visually-hidden">Funding facilitated by deal</caption>
+        <thead>
+          <tr><th scope="col">Deal</th><th scope="col">Type</th><th scope="col">Amount</th></tr>
+        </thead>
+        <tbody>
+          <tr class="ledger__row" data-amount="122">
+            <th scope="row" class="ledger__deal">Storii by ITC × Vibez Estates</th>
+            <td class="ledger__type">Brand partnership &amp; funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹122 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 1"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="120">
+            <th scope="row" class="ledger__deal">Soulstreet by Navavedam</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹120 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.984"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="70">
+            <th scope="row" class="ledger__deal">Cradle of Life</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹70 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.574"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="30">
+            <th scope="row" class="ledger__deal">Parisara Builders</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹30 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.246"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="14">
+            <th scope="row" class="ledger__deal">Swasya Living</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹14 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.115"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="9">
+            <th scope="row" class="ledger__deal">Kaira Inner Circle × Vibez Estates</th>
+            <td class="ledger__type">Strategic partnership</td>
+            <td class="ledger__amount"><span class="ledger__value">₹9 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.074"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>

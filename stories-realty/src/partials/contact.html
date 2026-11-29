@@ -1,7 +1,88 @@
 <section id="contact" class="section section--sheet contact" aria-labelledby="contact-title" data-ground="mesh" data-mesh="mirror" data-module="contact">
-  <div class="container">
-    <header class="section-head">
+  <div class="container contact__grid">
+    <header class="section-head contact__head">
       <h2 id="contact-title" class="section-head__title" data-reveal="heading">Let's write your project's next story.</h2>
+      <p class="section-head__lead">Tell us about your project. Our leadership team will respond within 24 hours.</p>
     </header>
+
+    <form id="contact-form" class="contact__form card" data-testid="contact-form" action="mailto:hello@storiesrealty.in" method="post" enctype="text/plain" novalidate>
+      <div class="contact__fields">
+        <div class="field">
+          <label class="field__label" for="f-name">Name</label>
+          <input class="field__control" id="f-name" name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="80" required>
+          <p class="field__error" id="f-name-error"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-company">Company</label>
+          <input class="field__control" id="f-company" name="company" type="text" autocomplete="organization" placeholder="Developer / Group" maxlength="120">
+          <p class="field__error" id="f-company-error"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-phone">Phone</label>
+          <input class="field__control" id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91" maxlength="24" required>
+          <p class="field__error" id="f-phone-error"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-email">Email</label>
+          <input class="field__control" id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" maxlength="120">
+          <p class="field__error" id="f-email-error"></p>
+        </div>
+        <div class="field field--wide">
+          <label class="field__label" for="f-interest">I'm interested in</label>
+          <div class="field__select">
+            <select class="field__control" id="f-interest" name="interest">
+              <option value="">Choose a service</option>
+              <option value="mandate">End-to-end sales &amp; marketing mandate</option>
+              <option value="leadgen">LeadGen &amp; 360° marketing</option>
+              <option value="consulting">Sales consulting &amp; team building</option>
+              <option value="nri">NRI sales desk</option>
+              <option value="alliance">Hospitality / brand alliance</option>
+              <option value="funding">Funding, M&amp;A &amp; partnerships</option>
+              <option value="crm">CRM &amp; collections</option>
+              <option value="digital">Digital, AI &amp; website</option>
+            </select>
+            <svg class="icon field__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
+          </div>
+        </div>
+        <div class="field field--wide">
+          <label class="field__label" for="f-project">Project details</label>
+          <textarea class="field__control" id="f-project" name="project" rows="4" maxlength="1000" placeholder="Location, typology, inventory, launch timeline"></textarea>
+        </div>
+      </div>
+      <div class="contact__submit">
+        <button class="btn btn--primary" type="submit" data-testid="contact-submit">Schedule a consultation<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></button>
+        <p class="contact__hint">We'll prepare a WhatsApp message with your details filled in.</p>
+      </div>
+      <p class="form__status" role="status" data-testid="form-status"></p>
+      <div class="contact__result" data-testid="contact-result" tabindex="-1" hidden>
+        <h3 class="contact__result-title">Your details are ready.</h3>
+        <p>Tap below to send them to us on WhatsApp.</p>
+        <div class="contact__result-actions">
+          <a class="btn btn--primary" data-testid="whatsapp-send" href="https://wa.me/919108877007" target="_blank" rel="noopener"><img src="assets/icons/whatsapp.svg" width="20" height="20" alt="">Send on WhatsApp</a>
+          <a class="btn btn--secondary" data-testid="mailto-send" href="mailto:hello@storiesrealty.in">Email instead</a>
+        </div>
+      </div>
+    </form>
+
+    <aside class="contact__direct glass panel" data-liquid="contact-card" data-html2canvas-ignore aria-label="Contact details">
+      <ul class="contact__rows">
+        <li class="contact__row">
+          <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
+          <div><p class="label">Phone</p><a class="contact__link" href="tel:+919108877007">+91 91088 77007</a></div>
+        </li>
+        <li class="contact__row">
+          <img src="assets/icons/whatsapp.svg" width="20" height="20" alt="">
+          <div><p class="label">WhatsApp</p><a class="contact__link" href="https://wa.me/919108877007?text=Hi%20STORIES%2C%20I'd%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener">Message us on WhatsApp</a></div>
+        </li>
+        <li class="contact__row">
+          <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg>
+          <div><p class="label">Email</p><a class="contact__link" href="mailto:hello@storiesrealty.in">hello@storiesrealty.in</a></div>
+        </li>
+        <li class="contact__row">
+          <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg>
+          <div><p class="label">Head office</p><address class="contact__address">L-148, 5th Main Rd, Sector 6, HSR Layout, Bengaluru, Karnataka 560102</address></div>
+        </li>
+      </ul>
+    </aside>
   </div>
 </section>

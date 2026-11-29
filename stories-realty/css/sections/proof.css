@@ -1,3 +1,110 @@
-/* proof section styles. Keep every rule inside this layer. */
+/* proof section styles: the numbers ticker. */
 @layer sections {
+  .proof { border-block: 1px solid var(--color-rule); }
+  .ticker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 6rem;
+    overflow: clip;
+  }
+  @media (min-width: 64rem) { .ticker { min-height: 7rem; } }
+
+  .ticker__track {
+    display: flex;
+    width: max-content;
+    animation: ticker-run 45s linear infinite;
+  }
+  .ticker__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    flex-shrink: 0;
+  }
+  .ticker__figure { font-size: var(--text-figure-s); white-space: nowrap; }
+  .ticker__label {
+    max-width: 9rem;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    color: var(--color-muted);
+  }
+  .ticker__star {
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-inline: var(--space-xl);
+    color: var(--color-marigold-deep);
+  }
+
+  @keyframes ticker-run {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* Soft edges and the pause control */
+  .ticker::before, .ticker::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: var(--z-base);
+    width: var(--space-3xl);
+    pointer-events: none;
+  }
+  .ticker::before { left: 0; background: linear-gradient(90deg, var(--color-paper-2), transparent); }
+  .ticker::after { right: 0; background: linear-gradient(270deg, var(--color-paper-2), transparent); }
+  .ticker__toggle {
+    position: absolute;
+    top: 50%;
+    right: var(--gutter);
+    z-index: calc(var(--z-base) + 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    margin-top: calc(var(--tap-min) / -2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-1);
+    color: var(--color-ink);
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+  @media (hover: hover) { .ticker__toggle:hover { background-color: var(--color-paper); } }
+  .ticker__play, .ticker__toggle[aria-pressed="true"] .ticker__pause { display: none; }
+  .ticker__toggle[aria-pressed="true"] .ticker__play { display: inline-block; }
+  html:not(.js) .ticker__toggle { display: none; }
+
+  /* Pauses: toggle, hover, focus inside, off-screen */
+  .ticker:has(.ticker__toggle[aria-pressed="true"]) .ticker__track,
+  .ticker:focus-within .ticker__track,
+  .ticker[data-offscreen] .ticker__track { animation-play-state: paused; }
+  @media (hover: hover) {
+    .ticker:hover .ticker__track { animation-play-state: paused; }
+  }
+
+  /* Reduced motion: no marquee, a static wrapped grid of the eight real items */
+  @media (prefers-reduced-motion: reduce) {
+    .ticker { padding-block: var(--space-lg); }
+    .ticker::before, .ticker::after, .ticker__toggle { display: none; }
+    .ticker__track {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg) var(--gap);
+      width: min(100% - 2 * var(--gutter), var(--container));
+      margin-inline: auto;
+      animation: none;
+    }
+    .ticker__item { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); padding: 0; }
+    .ticker__item[aria-hidden="true"], .ticker__star { display: none; }
+    .ticker__label { margin: 0; max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
+    .ticker__track { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) and (min-width: 64rem) {
+    .ticker__track { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  }
 }

@@ -1,8 +1,28 @@
 <section id="home" class="section hero" aria-labelledby="home-title" data-ground="mesh" data-module="hero">
-  <div class="container">
-    <h1 id="home-title" class="hero__title">Transforming projects into legacy.</h1>
-    <div class="hero__visual" data-testid="hero-tower">
-      <!-- @include shared/tower.html -->
+  <span class="hero__sentinel" aria-hidden="true"></span>
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <h1 id="home-title" class="hero__title" data-enter>Transforming projects into legacy.</h1>
+      <p class="hero__lead lead" data-enter>India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.</p>
+      <div class="hero__actions" data-enter>
+        <a class="btn btn--primary btn--magnetic" href="#contact" data-testid="cta-primary">Work with us<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+        <a class="btn btn--secondary" href="#cases" data-testid="cta-secondary">View our mandates</a>
+      </div>
+    </div>
+    <div class="hero__visual" data-testid="hero-tower" data-enter>
+      <figure class="hero__photo" data-slot="hero-photo" hidden></figure>
+      <aside class="hero__panel glass panel" data-liquid="hero-panel" data-html2canvas-ignore aria-labelledby="hero-panel-title">
+        <h2 id="hero-panel-title" class="hero__panel-title">A new era of mandates</h2>
+        <ul class="hero__points">
+          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Work with you, for you, by you</span></li>
+          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Hand-off experience for developers</span></li>
+          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Sure-shot closing within deadlines</span></li>
+        </ul>
+        <p class="hero__stat" data-testid="hero-stat"><span class="figure" data-count="1000" data-prefix="₹" data-suffix="+ Cr" data-count-manual>₹1,000+ Cr</span> <span class="hero__stat-label">annual growth and revenues enabled, each year since 2023.</span></p>
+      </aside>
+      <div class="hero__tower">
+        <!-- @include shared/tower.html -->
+      </div>
     </div>
   </div>
 </section>

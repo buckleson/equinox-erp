@@ -1,3 +1,71 @@
-/* footer section styles. Keep every rule inside this layer. */
+/* footer: mast on navy, top corners rounded, inset like the sheets. */
 @layer sections {
+  .site-footer {
+    --footer-clear: calc(var(--dock-h) + var(--space-xs) + env(safe-area-inset-bottom) + var(--space-lg));
+    margin-inline: var(--sheet-inset);
+    margin-top: var(--space-lg);
+    margin-bottom: calc(-1 * var(--footer-clear));
+    padding-block: var(--section-pad-tight) calc(var(--space-xl) + var(--footer-clear));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  @media (min-width: 64rem) {
+    .site-footer { margin-bottom: 0; padding-bottom: var(--space-xl); }
+  }
+  .site-footer .container { display: grid; gap: var(--space-2xl); }
+
+  .footer__brand { display: grid; gap: var(--space-lg); justify-items: start; }
+  .footer__logo {
+    width: 8.75rem;
+    height: auto;
+    padding: var(--space-sm);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+  }
+  .footer__tagline {
+    max-width: 28ch;
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-title);
+    line-height: var(--lh-tight);
+    color: var(--color-on-navy);
+  }
+
+  .footer__cols { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: var(--space-xl) var(--gap); }
+  .footer__h { margin-bottom: var(--space-xs); font-size: var(--text-md); color: var(--color-on-navy-muted); }
+  .footer__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--color-on-navy);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--dur-short) var(--ease-out);
+  }
+  @media (hover: hover) { .footer__link:hover { text-decoration-color: var(--color-marigold); } }
+
+  .footer__locations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-xl);
+    padding-block: var(--space-lg);
+    border-block: 1px solid var(--color-on-navy-rule);
+    font-weight: var(--weight-strong);
+  }
+  .footer__legal { display: grid; gap: var(--space-2xs); }
+  .footer__legal p { max-width: none; font-size: var(--text-xs); color: var(--color-on-navy-muted); }
+
+  @media (min-width: 48rem) {
+    .footer__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64rem) {
+    .site-footer .container { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: var(--space-2xl); }
+    .footer__brand { grid-column: 1 / 6; align-content: start; }
+    .footer__cols { grid-column: 6 / -1; }
+    .footer__locations, .footer__legal { grid-column: 1 / -1; }
+    .footer__legal { grid-template-columns: auto auto auto; justify-content: space-between; gap: var(--gap); }
+  }
 }

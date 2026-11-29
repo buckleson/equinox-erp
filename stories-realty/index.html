@@ -227,17 +227,52 @@
   </symbol>
 </svg>
 <header id="site-header" class="site-header" data-testid="site-header" data-module="nav" data-html2canvas-ignore>
-  <div class="container">
-    <a class="brand" href="#home" aria-label="STORIES Realty, back to top">STORIES Realty</a>
+  <div class="site-header__bar container">
+    <a class="brand" href="#home" aria-label="STORIES Realty, back to top">
+      <img class="brand__mark" src="assets/img/stories-mark.png" width="128" height="128" alt="">
+      <span class="brand__name">STORIES</span>
+      <span class="brand__suffix">Realty</span>
+    </a>
+    <nav id="primary-nav" class="nav" aria-label="Primary">
+      <ul class="nav__list">
+        <li><a class="nav__link" href="#about">About</a></li>
+        <li><a class="nav__link" href="#services">Services</a></li>
+        <li><a class="nav__link" href="#model">Our model</a></li>
+        <li><a class="nav__link" href="#cases">Case studies</a></li>
+        <li><a class="nav__link" href="#nri">NRI desk</a></li>
+        <li><a class="nav__link" href="#alliances">Alliances</a></li>
+        <li><a class="nav__link" href="#team">Team</a></li>
+      </ul>
+      <span class="nav__indicator" aria-hidden="true"></span>
+    </nav>
     <a class="btn btn--primary" href="#contact" data-testid="header-cta">Work with us<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
   </div>
 </header>
 <main id="main">
 <section id="home" class="section hero" aria-labelledby="home-title" data-ground="mesh" data-module="hero">
-  <div class="container">
-    <h1 id="home-title" class="hero__title">Transforming projects into legacy.</h1>
-    <div class="hero__visual" data-testid="hero-tower">
-      <svg class="tower" viewBox="0 0 480 680" role="img" aria-label="The STORIES Model as a seven-storey tower: 01 Position, 02 Launch, 03 Generate, 04 Activate, 05 Convert, 06 Collect, 07 Advocate">
+  <span class="hero__sentinel" aria-hidden="true"></span>
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <h1 id="home-title" class="hero__title" data-enter>Transforming projects into legacy.</h1>
+      <p class="hero__lead lead" data-enter>India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.</p>
+      <div class="hero__actions" data-enter>
+        <a class="btn btn--primary btn--magnetic" href="#contact" data-testid="cta-primary">Work with us<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+        <a class="btn btn--secondary" href="#cases" data-testid="cta-secondary">View our mandates</a>
+      </div>
+    </div>
+    <div class="hero__visual" data-testid="hero-tower" data-enter>
+      <figure class="hero__photo" data-slot="hero-photo" hidden></figure>
+      <aside class="hero__panel glass panel" data-liquid="hero-panel" data-html2canvas-ignore aria-labelledby="hero-panel-title">
+        <h2 id="hero-panel-title" class="hero__panel-title">A new era of mandates</h2>
+        <ul class="hero__points">
+          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Work with you, for you, by you</span></li>
+          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Hand-off experience for developers</span></li>
+          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Sure-shot closing within deadlines</span></li>
+        </ul>
+        <p class="hero__stat" data-testid="hero-stat"><span class="figure" data-count="1000" data-prefix="₹" data-suffix="+ Cr" data-count-manual>₹1,000+ Cr</span> <span class="hero__stat-label">annual growth and revenues enabled, each year since 2023.</span></p>
+      </aside>
+      <div class="hero__tower">
+        <svg class="tower" viewBox="0 0 480 680" role="img" aria-label="The STORIES Model as a seven-storey tower: 01 Position, 02 Launch, 03 Generate, 04 Activate, 05 Convert, 06 Collect, 07 Advocate">
   <line class="tower__ground" x1="16" y1="640" x2="464" y2="640"/>
   <g class="tower__floor" data-stage="1">
     <rect class="tower__slab" x="40" y="576" width="400" height="64" rx="14"/>
@@ -276,104 +311,978 @@
   </g>
   <g class="tower__crown"><image href="assets/img/stories-mark.png" x="204" y="72" width="72" height="72"/></g>
 </svg>
+      </div>
     </div>
   </div>
 </section>
 <section id="proof" class="section section--band proof" aria-labelledby="proof-title" data-ground="paper-2" data-module="proof">
   <h2 id="proof-title" class="visually-hidden">STORIES in numbers</h2>
-  <div class="ticker" data-testid="ticker" data-html2canvas-ignore></div>
+  <div class="ticker" data-testid="ticker" data-html2canvas-ignore>
+    <ul class="ticker__track">
+      <li class="ticker__item"><span class="ticker__figure figure">₹1,000+ Cr</span><span class="ticker__label">Every year, 2023 to 2025</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item"><span class="ticker__figure figure">₹100 Cr</span><span class="ticker__label">Monthly streak, 4 months</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item"><span class="ticker__figure figure">10+</span><span class="ticker__label">Geographies</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item"><span class="ticker__figure figure">1/60</span><span class="ticker__label">Selective hiring</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item"><span class="ticker__figure figure">5,000+</span><span class="ticker__label">Channel partners</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item"><span class="ticker__figure figure">₹250 Cr</span><span class="ticker__label">NRI revenues, 2 years</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item"><span class="ticker__figure figure">300+</span><span class="ticker__label">Hospitality brands</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item"><span class="ticker__figure figure">20+ yrs</span><span class="ticker__label">Leadership experience</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">₹1,000+ Cr</span><span class="ticker__label">Every year, 2023 to 2025</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">₹100 Cr</span><span class="ticker__label">Monthly streak, 4 months</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">10+</span><span class="ticker__label">Geographies</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">1/60</span><span class="ticker__label">Selective hiring</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">5,000+</span><span class="ticker__label">Channel partners</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">₹250 Cr</span><span class="ticker__label">NRI revenues, 2 years</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">300+</span><span class="ticker__label">Hospitality brands</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+      <li class="ticker__item" aria-hidden="true"><span class="ticker__figure figure">20+ yrs</span><span class="ticker__label">Leadership experience</span><svg class="icon ticker__star" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></li>
+    </ul>
+    <button class="ticker__toggle" type="button" data-testid="ticker-toggle" aria-pressed="false"><svg class="icon ticker__pause" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg><svg class="icon ticker__play" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg><span class="visually-hidden">Pause numbers</span></button>
+  </div>
 </section>
 <section id="about" class="section about" aria-labelledby="about-title" data-ground="paper">
   <div class="container">
     <header class="section-head">
       <h2 id="about-title" class="section-head__title" data-reveal="heading">Built by someone who has lived it.</h2>
     </header>
+    <div class="about__grid">
+      <figure class="about__portrait" data-slot="founder-portrait" role="img" aria-label="Sudeep Swaroop monogram">
+        <div class="about__plate">
+          <img class="about__mark" src="assets/img/stories-mark.png" alt="" width="96" height="96" loading="lazy" decoding="async">
+          <span class="about__mono" aria-hidden="true">SS</span>
+        </div>
+      </figure>
+      <div class="about__body">
+        <blockquote class="about__quote">
+          <p>Real estate is not sold. It is carefully positioned, to highlight locations, establish narratives, foster cultures, enabling communities.</p>
+          <footer><cite>Sudeep Swaroop, Mentor, CEO and Founder</cite></footer>
+        </blockquote>
+        <p class="about__bio">Sudeep has spent over 20 years working in India's most dynamic real estate markets. He founded STORIES to redefine what a professional strategic services firm could be. He is a strategist, part storyteller and part builder, and he leads mandates across Bengaluru, Chennai, Pune and international NRI corridors.</p>
+        <div class="about__career">
+          <h3 id="about-assoc-title">Career associations</h3>
+          <ul class="about__assoc" aria-labelledby="about-assoc-title">
+            <li>CBRE</li>
+            <li>Puravankara</li>
+            <li>Taj</li>
+            <li>IL&amp;FS</li>
+            <li>Cushman &amp; Wakefield</li>
+            <li>Axiom Estates</li>
+            <li>DLF</li>
+            <li>Lamborghini</li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 <section id="catalysts" class="section catalysts" aria-labelledby="catalysts-title" data-ground="paper">
   <div class="container">
-    <header class="section-head">
-      <h2 id="catalysts-title" class="section-head__title" data-reveal="heading">We create the conditions that make customers want to buy.</h2>
-    </header>
+    <div class="catalysts__grid">
+      <header class="section-head catalysts__head">
+        <h2 id="catalysts-title" class="section-head__title" data-reveal="heading">We create the conditions that make customers want to buy.</h2>
+        <p class="section-head__lead">Whether you sell hotcakes or niche luxury, revenue is the air you breathe. We go after the three things that most often slow a project down.</p>
+      </header>
+      <ol class="catalysts__list">
+        <li class="catalysts__item">
+          <h3>Weak positioning</h3>
+          <p>Projects launch without a story. That means generic pricing, generic leads and no reason to choose you. We fix this through brand storytelling and pricing strategy before launch.</p>
+        </li>
+        <li class="catalysts__item">
+          <h3>Under-powered salesforce</h3>
+          <p>Teams are hired in a hurry and left untrained. We hire just 1 in 60 applicants, then deploy, coach and rehearse every sales flow until it closes.</p>
+        </li>
+        <li class="catalysts__item">
+          <h3>Leaky funnels &amp; collections</h3>
+          <p>Leads are expensive, channel partners sit idle and payment stages slip. We bring tech-led lead generation, active CP engagement and a simple MIS that keeps stage-wise collections on time.</p>
+        </li>
+      </ol>
+    </div>
   </div>
 </section>
 <section id="services" class="section section--sheet services" aria-labelledby="services-title" data-ground="paper-2" data-module="services">
   <div class="container">
     <header class="section-head">
       <h2 id="services-title" class="section-head__title" data-reveal="heading">Our service delivery pillars.</h2>
+      <p class="section-head__lead">One accountable team, from product and pricing through to the final collection.</p>
     </header>
+    <div class="services__grid">
+        <a class="services__tile card services__tile--lead" href="#contact" data-pillar="sales" data-interest="mandate" aria-labelledby="pillar-sales-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-trending-up"></use></svg>
+          <h3 id="pillar-sales-title">Sales management, high performance</h3>
+          <p>Product development, pricing strategy, benchmarking, phased price appreciation and a sales roadmap built around your project's positioning.</p>
+          <ol class="services__steps">
+            <li>Strategy &amp; Pricing</li>
+            <li>Brand &amp; LeadGen</li>
+            <li>Sales Velocity</li>
+            <li>CRM &amp; Collections</li>
+          </ol>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="brand" data-interest="mandate" aria-labelledby="pillar-brand-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-badge-check"></use></svg>
+          <h3 id="pillar-brand-title">Brand GTMs, CX &amp; storytelling</h3>
+          <p>Distinctive real estate brands that earn trust and a strong online trust score, build recognition and hold long-term value. Launches are coordinated and synchronised.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="leadgen" data-interest="leadgen" aria-labelledby="pillar-leadgen-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-target"></use></svg>
+          <h3 id="pillar-leadgen-title">LeadGen &amp; 360° marketing</h3>
+          <p>We find the right audience and build a compelling market identity using data and advanced technology. We never stop until CPLs improve.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="nri" data-interest="nri" aria-labelledby="pillar-nri-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg>
+          <h3 id="pillar-nri-title">NRI relations</h3>
+          <p>Three months to prepare, one month to execute. Focused campaigns and roadshows build NRI trust across 7 countries.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="consulting" data-interest="consulting" aria-labelledby="pillar-consulting-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"></use></svg>
+          <h3 id="pillar-consulting-title">Pure high-performance consulting &amp; strategy</h3>
+          <p>Even without a mandate, we are the developer's best friend. We structure, strategise, recruit, train, coach, monitor and run high-performance sales.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="funding" data-interest="funding" aria-labelledby="pillar-funding-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-landmark"></use></svg>
+          <h3 id="pillar-funding-title">Funding facilitation</h3>
+          <p>We connect developers with the right financial partners, investors and funding structures to support delivery, and we handle M&amp;A and strategic partnerships.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="hospitality" data-interest="alliance" aria-labelledby="pillar-hospitality-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-hotel"></use></svg>
+          <h3 id="pillar-hospitality-title">Hospitality &amp; brand partnerships</h3>
+          <p>We broker collaborations with leading hospitality and lifestyle brands that add value and prestige to your project.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="crm" data-interest="crm" aria-labelledby="pillar-crm-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-building-2"></use></svg>
+          <h3 id="pillar-crm-title">Property, asset &amp; CRM management</h3>
+          <p>45,000 guests, 18 resorts and 21+ OTAs, all managed on simple tech with SOP-trained teams and 5-star reviews. A dedicated CRM desk handles bank APFs and collections.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="channel" data-interest="mandate" aria-labelledby="pillar-channel-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-handshake"></use></svg>
+          <h3 id="pillar-channel-title">Channel partner network</h3>
+          <p class="stat services__stat"><span class="stat__value figure" data-count="5000" data-suffix="+">5,000+</span><span class="stat__label">Partners</span></p>
+          <p>Access to 5,000+ active channel partners across Pune, Mumbai and Bengaluru, driving real footfall to your project.</p>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+        <a class="services__tile card" href="#contact" data-pillar="practices" data-interest="digital" aria-labelledby="pillar-practices-title">
+          <svg class="icon icon--lg services__icon" aria-hidden="true" focusable="false"><use href="#i-sparkles"></use></svg>
+          <h3 id="pillar-practices-title">New practices</h3>
+          <ul class="services__chips">
+            <li class="chip">Digital Transformation</li>
+            <li class="chip">AI Integrations</li>
+            <li class="chip">Branding &amp; Website Creation</li>
+            <li class="chip">Online Product Launches</li>
+            <li class="chip">Hospitality Marketing</li>
+            <li class="chip">Destination, Escape &amp; Retreat Marketing</li>
+          </ul>
+          <svg class="icon services__go" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>
+        </a>
+    </div>
   </div>
 </section>
 <section id="model" class="section section--sheet model" aria-labelledby="model-title" data-ground="navy" data-active-stage="all" data-module="model">
   <div class="container">
     <header class="section-head">
       <h2 id="model-title" class="section-head__title" data-reveal="heading">From first story to last collection.</h2>
+      <p class="section-head__lead">One accountable thread through every stage of a project's revenue journey, run against monthly targets that we set with you.</p>
     </header>
+    <div class="model__track">
+      <div class="model__frame">
+        <div class="model__tower tower--navy" data-testid="model-tower">
+          <svg class="tower" viewBox="0 0 480 680" role="img" aria-label="The STORIES Model as a seven-storey tower: 01 Position, 02 Launch, 03 Generate, 04 Activate, 05 Convert, 06 Collect, 07 Advocate">
+  <line class="tower__ground" x1="16" y1="640" x2="464" y2="640"/>
+  <g class="tower__floor" data-stage="1">
+    <rect class="tower__slab" x="40" y="576" width="400" height="64" rx="14"/>
+    <line class="tower__mullions" x1="56" y1="620" x2="424" y2="620"/>
+    <text class="tower__label" x="60" y="604"><tspan class="tower__num">01</tspan> Position</text>
+  </g>
+  <g class="tower__floor" data-stage="2">
+    <rect class="tower__slab" x="54" y="506" width="372" height="64" rx="14"/>
+    <line class="tower__mullions" x1="70" y1="550" x2="410" y2="550"/>
+    <text class="tower__label" x="74" y="534"><tspan class="tower__num">02</tspan> Launch</text>
+  </g>
+  <g class="tower__floor" data-stage="3">
+    <rect class="tower__slab" x="68" y="436" width="344" height="64" rx="14"/>
+    <line class="tower__mullions" x1="84" y1="480" x2="396" y2="480"/>
+    <text class="tower__label" x="88" y="464"><tspan class="tower__num">03</tspan> Generate</text>
+  </g>
+  <g class="tower__floor" data-stage="4">
+    <rect class="tower__slab" x="82" y="366" width="316" height="64" rx="14"/>
+    <line class="tower__mullions" x1="98" y1="410" x2="382" y2="410"/>
+    <text class="tower__label" x="102" y="394"><tspan class="tower__num">04</tspan> Activate</text>
+  </g>
+  <g class="tower__floor" data-stage="5">
+    <rect class="tower__slab" x="96" y="296" width="288" height="64" rx="14"/>
+    <line class="tower__mullions" x1="112" y1="340" x2="368" y2="340"/>
+    <text class="tower__label" x="116" y="324"><tspan class="tower__num">05</tspan> Convert</text>
+  </g>
+  <g class="tower__floor" data-stage="6">
+    <rect class="tower__slab" x="110" y="226" width="260" height="64" rx="14"/>
+    <line class="tower__mullions" x1="126" y1="270" x2="354" y2="270"/>
+    <text class="tower__label" x="130" y="254"><tspan class="tower__num">06</tspan> Collect</text>
+  </g>
+  <g class="tower__floor" data-stage="7">
+    <rect class="tower__slab" x="124" y="156" width="232" height="64" rx="14"/>
+    <line class="tower__mullions" x1="140" y1="200" x2="340" y2="200"/>
+    <text class="tower__label" x="144" y="184"><tspan class="tower__num">07</tspan> Advocate</text>
+  </g>
+  <g class="tower__crown"><image href="assets/img/stories-mark.png" x="204" y="72" width="72" height="72"/></g>
+</svg>
+        </div>
+        <ol class="model__stages">
+          <li class="model__stage" data-stage="1" data-state="done">
+            <h3>Position</h3>
+            <p>Story, product &amp; pricing</p>
+          </li>
+          <li class="model__stage" data-stage="2" data-state="done">
+            <h3>Launch</h3>
+            <p>Synchronised brand GTM</p>
+          </li>
+          <li class="model__stage" data-stage="3" data-state="done">
+            <h3>Generate</h3>
+            <p>High-intent leads, lower CPLs</p>
+          </li>
+          <li class="model__stage" data-stage="4" data-state="done">
+            <h3>Activate</h3>
+            <p>CPs, NRI &amp; alliances</p>
+          </li>
+          <li class="model__stage" data-stage="5" data-state="done">
+            <h3>Convert</h3>
+            <p>Coached, classy selling</p>
+          </li>
+          <li class="model__stage" data-stage="6" data-state="done">
+            <h3>Collect</h3>
+            <p>CRM, APFs &amp; stage-wise MIS</p>
+          </li>
+          <li class="model__stage" data-stage="7" data-state="done">
+            <h3>Advocate</h3>
+            <p>Communities &amp; referrals</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+    <table class="compare" data-testid="compare">
+      <caption class="compare__caption">Typical developer journey compared with the STORIES-led journey</caption>
+      <thead>
+        <tr>
+          <th scope="col">Typical developer journey</th>
+          <th scope="col">STORIES-led journey</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg><span>Agency for ads, brokers for sales, a vendor for CRM, and no single owner</span></div></td>
+          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Single-point accountability against monthly revenue targets</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg><span>Pushy, transactional selling that dilutes the brand</span></div></td>
+          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Advisory, knowledge-driven, non-intrusive luxury selling</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg><span>Lead costs rise while channel partners stay passive</span></div></td>
+          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Optimised campaigns, active CPs and NRI roadshows</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg><span>Collections slip and construction cash flow suffers</span></div></td>
+          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>A dedicated collections team with a simple, precise MIS</span></div></td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </section>
 <section id="cases" class="section cases" aria-labelledby="cases-title" data-ground="paper" data-module="cases">
   <div class="container">
     <header class="section-head">
       <h2 id="cases-title" class="section-head__title" data-reveal="heading">Signature case studies &amp; mandates.</h2>
+      <p class="section-head__lead">Proven sales results across ultra-luxury, villas, plotted developments, branded residences and hospitality.</p>
     </header>
+    <div class="cases__bar">
+      <div class="cases__filters" role="group" aria-label="Filter case studies">
+        <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter" type="button" data-filter="current" aria-pressed="false">Current mandates</button>
+        <button class="filter" type="button" data-filter="signature" aria-pressed="false">Signature cases</button>
+        <button class="filter" type="button" data-filter="results" aria-pressed="false">Sales results</button>
+      </div>
+      <p class="cases__count" data-testid="cases-count" aria-live="polite">Showing 19 projects</p>
+    </div>
+    <div class="cases__grid" data-filter="all">
+      <article class="case card" data-category="current">
+        <figure class="case__media" data-slot="case-sterlitee-regal-park" hidden></figure>
+        <p class="case__meta"><span class="chip chip--live">Live</span><span class="case__date">2026 to now</span></p>
+        <h3 class="case__name">Sterlitee Regal Park</h3>
+        <dl class="case__facts"><div><dt>Type</dt><dd>Villa project</dd></div><div><dt>Location</dt><dd>Electronic City</dd></div><div><dt>Scope</dt><dd>Exclusive sales &amp; marketing mandate</dd></div></dl>
+      </article>
+      <article class="case card" data-category="current">
+        <figure class="case__media" data-slot="case-endeavour-groups" hidden></figure>
+        <p class="case__meta"><span class="chip chip--live">Live</span><span class="case__date">2026 to now</span></p>
+        <h3 class="case__name">Endeavour Groups</h3>
+        <dl class="case__facts"><div><dt>Location</dt><dd>Electronic City Phase I, Bengaluru</dd></div><div><dt>Scope</dt><dd>Sales &amp; marketing mandate, Endeavour Evara</dd></div></dl>
+      </article>
+      <article class="case card" data-category="current">
+        <figure class="case__media" data-slot="case-cradle-of-life" hidden></figure>
+        <p class="case__meta"><span class="chip chip--live">Live</span><span class="case__date">2026 to now</span></p>
+        <h3 class="case__name">Cradle of Life</h3>
+        <dl class="case__facts"><div><dt>Type</dt><dd>Senior living</dd></div><div><dt>Location</dt><dd>Talegaon, Pune</dd></div><div><dt>Scope</dt><dd>Sales SOP, training &amp; NRI campaigns</dd></div></dl>
+      </article>
+      <article class="case card" data-category="current">
+        <figure class="case__media" data-slot="case-earth-aroma" hidden></figure>
+        <p class="case__meta"><span class="chip chip--live">Live</span><span class="case__date">2026 to now</span></p>
+        <h3 class="case__name">Earth Aroma</h3>
+        <dl class="case__facts"><div><dt>Type</dt><dd>Villa plots</dd></div><div><dt>Scope</dt><dd>Sales &amp; marketing mandate</dd></div></dl>
+      </article>
+      <article class="case card" data-category="current">
+        <figure class="case__media" data-slot="case-swasya-living" hidden></figure>
+        <p class="case__meta"><span class="chip chip--live">Live</span><span class="case__date">2026 to now</span></p>
+        <h3 class="case__name">Swasya Living</h3>
+        <dl class="case__facts"><div><dt>Scope</dt><dd>Sales &amp; funding support</dd></div></dl>
+      </article>
+      <article class="case card" data-category="current">
+        <figure class="case__media" data-slot="case-sanghavi-eshan" hidden></figure>
+        <p class="case__meta"><span class="chip chip--live">Live</span><span class="case__date">2026 to now</span></p>
+        <h3 class="case__name">Sanghavi Eshan</h3>
+        <dl class="case__facts"><div><dt>Scope</dt><dd>Sales &amp; marketing mandate</dd></div></dl>
+      </article>
+      <article class="case card" data-category="current">
+        <figure class="case__media" data-slot="case-pura-vida-villas" hidden></figure>
+        <p class="case__meta"><span class="chip chip--live">Live</span><span class="case__date">2026 to now</span></p>
+        <h3 class="case__name">Pura Vida Villas</h3>
+        <dl class="case__facts"><div><dt>Type</dt><dd>Villa project</dd></div><div><dt>Scope</dt><dd>Sales &amp; marketing mandate</dd></div></dl>
+      </article>
+      <article class="case card case--featured" data-category="signature">
+        <figure class="case__media" data-slot="case-amberstone" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2025">2025</time><span class="chip">5 projects in 8 months</span></p>
+        <h3 class="case__name">Amberstone</h3>
+        <p class="case__outcome">₹360 Cr in 5 months</p>
+        <ul class="case__list"><li>Delivered a blitz of ₹360 Cr in sales in 5 months</li><li>Built and scaled the SMC team</li><li>Helped establish award-winning brand positioning</li></ul>
+      </article>
+      <article class="case card case--featured" data-category="signature">
+        <figure class="case__media" data-slot="case-taj-skyview" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2024">2024</time></p>
+        <h3 class="case__name">Taj Skyview</h3>
+        <ul class="case__list"><li>Facilitated the branded residence concept</li><li>Created the positioning strategy</li><li>Developed the luxury customer journey and monitored sales</li></ul>
+      </article>
+      <article class="case card case--featured" data-category="signature">
+        <figure class="case__media" data-slot="case-lamborghini-residences" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2024">2024</time></p>
+        <h3 class="case__name">Lamborghini Residences</h3>
+        <ul class="case__list"><li>Marketed ultra-luxury inventory</li><li>Strong pre-launch traction</li></ul>
+      </article>
+      <article class="case card" data-category="results">
+        <figure class="case__media" data-slot="case-geethanjali-urban-x" hidden></figure>
+        <h3 class="case__name">Geethanjali Urban X</h3>
+        <p class="case__outcome">Sold out</p>
+        <ul class="case__list"><li>140 villas and Block A's 60 apartments sold out</li><li>Developed the luxury customer journey and monitored sales</li></ul>
+      </article>
+      <article class="case card" data-category="results">
+        <figure class="case__media" data-slot="case-natura" hidden></figure>
+        <h3 class="case__name">Natura</h3>
+        <p class="case__outcome">221 villas</p>
+        <ul class="case__list"><li>221 villas sold through at Natura Atavi</li><li>With a team of just 6</li></ul>
+      </article>
+      <article class="case card" data-category="results">
+        <figure class="case__media" data-slot="case-makuta" hidden></figure>
+        <h3 class="case__name">Makuta</h3>
+        <p class="case__outcome">20% at launch</p>
+        <ul class="case__list"><li>Sold 20% of inventory at launch</li><li>Developed the entire experience centre</li></ul>
+      </article>
+      <article class="case card" data-category="results">
+        <figure class="case__media" data-slot="case-vibez-estates" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2024">2024</time></p>
+        <h3 class="case__name">Vibez Estates</h3>
+        <ul class="case__list"><li>Managed sales &amp; growth</li><li>3 projects launched in quick succession</li></ul>
+      </article>
+      <article class="case card" data-category="results">
+        <figure class="case__media" data-slot="case-lifestyle-housing" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2024">2024</time></p>
+        <h3 class="case__name">Lifestyle Housing</h3>
+        <ul class="case__list"><li>Created the positioning strategy</li><li>Developed the luxury customer journey and monitored sales</li></ul>
+      </article>
+      <article class="case card" data-category="legacy">
+        <figure class="case__media" data-slot="case-elements" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2025">2025</time><span class="chip">Legacy client</span></p>
+        <h3 class="case__name">Elements</h3>
+        <ul class="case__list"><li>Helped establish award-winning brand positioning</li></ul>
+      </article>
+      <article class="case card" data-category="legacy">
+        <figure class="case__media" data-slot="case-olympia-group" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2008">2008</time><span class="chip">Legacy client</span></p>
+        <h3 class="case__name">Olympia Group</h3>
+        <ul class="case__list"><li>Helped establish award-winning brand positioning</li></ul>
+      </article>
+      <article class="case card" data-category="legacy">
+        <figure class="case__media" data-slot="case-artha-axiom" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2014">2014</time><span class="chip">Legacy client</span></p>
+        <h3 class="case__name">Artha &amp; Axiom</h3>
+        <ul class="case__list"><li>Created the positioning strategy</li><li>Developed the luxury customer journey and monitored sales</li></ul>
+      </article>
+      <article class="case card" data-category="legacy">
+        <figure class="case__media" data-slot="case-homebee-stays" hidden></figure>
+        <p class="case__meta"><time class="case__date" datetime="2022">2022</time><span class="chip">Legacy client</span></p>
+        <h3 class="case__name">HomeBee Stays</h3>
+        <ul class="case__list"><li>Hospitality &amp; property management brand</li><li>45,000 guests across 18 resorts</li></ul>
+      </article>
+    </div>
+    <p class="cases__empty" hidden>No projects match this filter.</p>
   </div>
 </section>
 <section id="capital" class="section section--sheet capital" aria-labelledby="capital-title" data-ground="paper-2" data-module="capital">
-  <div class="container">
-    <header class="section-head">
-      <h2 id="capital-title" class="section-head__title" data-reveal="heading">Capital &amp; funding support.</h2>
-    </header>
+  <div class="container capital__layout">
+    <div class="capital__intro">
+      <header class="section-head">
+        <h2 id="capital-title" class="section-head__title" data-reveal="heading">Capital &amp; funding support.</h2>
+        <p class="section-head__lead">We help developers access funding at every level and layer: structured debt, equity partners, mergers and acquisitions.</p>
+      </header>
+      <div class="capital__total-wrap">
+        <p class="capital__total stat" data-testid="capital-total">
+          <span class="stat__value figure capital__figure" data-count="365" data-prefix="₹" data-suffix=" Cr">₹365 Cr</span>
+          <span class="stat__label">Project funding, M&amp;A &amp; partnerships facilitated</span>
+        </p>
+        <div class="capital__mix" aria-hidden="true">
+          <span style="--part: 122"></span><span style="--part: 120"></span><span style="--part: 70"></span><span style="--part: 30"></span><span style="--part: 14"></span><span style="--part: 9"></span>
+        </div>
+        <p class="capital__caption">Funding fulfilled, plus mergers &amp; acquisitions completed.</p>
+      </div>
+    </div>
+    <div class="capital__ledger">
+      <table class="ledger" data-testid="ledger">
+        <caption class="visually-hidden">Funding facilitated by deal</caption>
+        <thead>
+          <tr><th scope="col">Deal</th><th scope="col">Type</th><th scope="col">Amount</th></tr>
+        </thead>
+        <tbody>
+          <tr class="ledger__row" data-amount="122">
+            <th scope="row" class="ledger__deal">Storii by ITC × Vibez Estates</th>
+            <td class="ledger__type">Brand partnership &amp; funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹122 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 1"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="120">
+            <th scope="row" class="ledger__deal">Soulstreet by Navavedam</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹120 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.984"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="70">
+            <th scope="row" class="ledger__deal">Cradle of Life</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹70 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.574"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="30">
+            <th scope="row" class="ledger__deal">Parisara Builders</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹30 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.246"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="14">
+            <th scope="row" class="ledger__deal">Swasya Living</th>
+            <td class="ledger__type">Project funding</td>
+            <td class="ledger__amount"><span class="ledger__value">₹14 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.115"></span></td>
+          </tr>
+          <tr class="ledger__row" data-amount="9">
+            <th scope="row" class="ledger__deal">Kaira Inner Circle × Vibez Estates</th>
+            <td class="ledger__type">Strategic partnership</td>
+            <td class="ledger__amount"><span class="ledger__value">₹9 Cr</span><span class="ledger__bar" aria-hidden="true" style="--share: 0.074"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 <section id="nri" class="section nri" aria-labelledby="nri-title" data-ground="paper" data-module="nri">
   <div class="container">
     <header class="section-head">
       <h2 id="nri-title" class="section-head__title" data-reveal="heading">NRI sales journeys, solved fearlessly.</h2>
+      <p class="section-head__lead">We solve problems fearlessly and resourcefully. Our NRI desk builds trust with the Indian diaspora through focused campaigns, roadshows and on-ground offices: three months to prepare, one month to execute.</p>
     </header>
+
+    <div class="nri__stats">
+      <p class="stat"><span class="stat__value figure" data-count="250" data-prefix="₹" data-suffix=" Cr">₹250 Cr</span><span class="stat__label">NRI revenues, 2 years</span></p>
+      <p class="stat"><span class="stat__value figure" data-count="30" data-suffix="+">30+</span><span class="stat__label">USA cities</span></p>
+      <p class="stat"><span class="stat__value figure" data-count="7">7</span><span class="stat__label">Countries</span></p>
+      <p class="stat"><span class="stat__value figure" data-count="2">2</span><span class="stat__label">Overseas desks</span></p>
+    </div>
+
+    <div class="nri__split">
+      <div class="nri__visual">
+        <svg class="corridor" role="img" aria-label="NRI corridors from Bengaluru to the USA, UAE, UK, Canada, Malaysia, Singapore and Australia, with desks in Dubai and Kuala Lumpur" viewBox="0 0 560 360" focusable="false">
+        <path class="corridor__arc" pathLength="1" d="M96 260 Q262 144 512 120"/>
+        <path class="corridor__arc" pathLength="1" d="M96 260 Q238 115 452 48"/>
+        <path class="corridor__arc" pathLength="1" d="M96 260 Q200 126 356 76"/>
+        <path class="corridor__arc corridor__arc--desk" pathLength="1" d="M96 260 Q178 174 300 196"/>
+        <path class="corridor__arc corridor__arc--desk" pathLength="1" d="M96 260 Q194 211 340 288"/>
+        <path class="corridor__arc" pathLength="1" d="M96 260 Q227 223 424 318"/>
+        <path class="corridor__arc" pathLength="1" d="M96 260 Q264 216 516 300"/>
+        <g class="corridor__hubgroup"><circle class="corridor__pulse" cx="96" cy="260" r="14"/><circle class="corridor__hub" cx="96" cy="260" r="8"/><text class="corridor__label corridor__label--hub" x="96" y="296" text-anchor="middle">Bengaluru</text></g>
+        <g class="corridor__node" data-country="USA">
+          <circle class="corridor__dot" cx="512" cy="120" r="5"/>
+          <text class="corridor__label" x="512" y="102" text-anchor="middle">USA</text>
+        </g>
+        <g class="corridor__node" data-country="Canada">
+          <circle class="corridor__dot" cx="452" cy="48" r="5"/>
+          <text class="corridor__label" x="452" y="32" text-anchor="middle">Canada</text>
+        </g>
+        <g class="corridor__node" data-country="UK">
+          <circle class="corridor__dot" cx="356" cy="76" r="5"/>
+          <text class="corridor__label" x="356" y="60" text-anchor="middle">UK</text>
+        </g>
+        <g class="corridor__node corridor__node--desk" data-country="UAE">
+          <circle class="corridor__ring" cx="300" cy="196" r="13"/><circle class="corridor__dot" cx="300" cy="196" r="5"/>
+          <text class="corridor__label" x="300" y="174" text-anchor="middle">UAE</text>
+          <text class="corridor__label corridor__label--desk" x="300" y="154" text-anchor="middle">Dubai desk</text>
+        </g>
+        <g class="corridor__node corridor__node--desk" data-country="Malaysia">
+          <circle class="corridor__ring" cx="340" cy="288" r="13"/><circle class="corridor__dot" cx="340" cy="288" r="5"/>
+          <text class="corridor__label" x="340" y="322" text-anchor="middle">Malaysia</text>
+          <text class="corridor__label corridor__label--desk" x="340" y="342" text-anchor="middle">Kuala Lumpur desk</text>
+        </g>
+        <g class="corridor__node" data-country="Singapore">
+          <circle class="corridor__dot" cx="424" cy="318" r="5"/>
+          <text class="corridor__label" x="424" y="350" text-anchor="middle">Singapore</text>
+        </g>
+        <g class="corridor__node" data-country="Australia">
+          <circle class="corridor__dot" cx="516" cy="300" r="5"/>
+          <text class="corridor__label" x="512" y="334" text-anchor="end">Australia</text>
+        </g>
+        </svg>
+        <figure class="nri__method" aria-label="Three months to prepare, one month to execute">
+          <div class="method__bar" aria-hidden="true"><span class="method__seg"></span><span class="method__seg"></span><span class="method__seg"></span><span class="method__seg method__seg--go"></span></div>
+          <figcaption class="method__labels" aria-hidden="true"><span class="method__prep">Prepare, 3 months</span><span class="method__go">Execute, 1 month</span></figcaption>
+        </figure>
+      </div>
+
+      <div class="nri__side">
+        <div class="tabs" data-testid="nri-tabs">
+          <div class="tabs__list" role="tablist" aria-label="NRI coverage">
+            <button class="tabs__tab" type="button" role="tab" id="tab-india" aria-controls="panel-india" aria-selected="true">India</button>
+            <button class="tabs__tab" type="button" role="tab" id="tab-international" aria-controls="panel-international" aria-selected="false" tabindex="-1">International</button>
+            <span class="tabs__indicator" aria-hidden="true"></span>
+          </div>
+          <div class="tabs__panel" role="tabpanel" id="panel-india" aria-labelledby="tab-india">
+            <p class="tabs__label">India</p>
+            <ul class="tabs__chips">
+            <li><span class="chip">Bengaluru</span></li>
+            <li><span class="chip">Chennai</span></li>
+            <li><span class="chip">Pune</span></li>
+            <li><span class="chip">Hyderabad</span></li>
+            <li><span class="chip">Vizag</span></li>
+            <li><span class="chip">Coimbatore</span></li>
+            <li><span class="chip">Mysuru</span></li>
+            <li><span class="chip">Goa</span></li>
+            <li><span class="chip">Sakleshpur</span></li>
+            <li><span class="chip">Chikkamagaluru</span></li>
+            </ul>
+          </div>
+          <div class="tabs__panel" role="tabpanel" id="panel-international" aria-labelledby="tab-international">
+            <p class="tabs__label">International</p>
+            <ul class="tabs__chips">
+            <li><span class="chip">USA</span></li>
+            <li><span class="chip">UAE</span></li>
+            <li><span class="chip">UK</span></li>
+            <li><span class="chip">Canada</span></li>
+            <li><span class="chip">Malaysia</span></li>
+            <li><span class="chip">Singapore</span></li>
+            <li><span class="chip">Australia</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <ul class="nri__offices">
+          <li class="office card" data-office="DXB">
+            <h3 class="office__city"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg>Dubai <span class="chip">DXB</span></h3>
+            <address>Lake City Tower, near DMCC Metro, Jumeirah Lakes Towers, Dubai, UAE</address>
+          </li>
+          <li class="office card" data-office="KL">
+            <h3 class="office__city"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg>Kuala Lumpur <span class="chip">KL</span></h3>
+            <address>Sentral Suites, Brickfields; 3 Towers, Ampang, Kuala Lumpur, Malaysia</address>
+          </li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 <section id="alliances" class="section section--sheet alliances" aria-labelledby="alliances-title" data-ground="marigold-soft">
   <div class="container">
     <header class="section-head">
       <h2 id="alliances-title" class="section-head__title" data-reveal="heading">Brands that turn projects into destinations.</h2>
+      <p class="section-head__lead">Branded residences, sale-and-leaseback, fractionals and serviced studios. We bring the brand, the operator and the buyer to the table.</p>
     </header>
+
+    <ul class="alliances__partners">
+      <li class="partner"><span class="partner__name">Taj</span><span class="partner__note">IHCL umbrella</span></li>
+      <li class="partner"><span class="partner__name">Marriott International</span></li>
+      <li class="partner"><span class="partner__name">Hyatt Hotels</span></li>
+      <li class="partner"><span class="partner__name">Tonino Lamborghini</span><span class="partner__note">Branded living</span></li>
+      <li class="partner"><ul class="partner__group"><li>Louvre</li><li>Sarovar</li><li>Radisson</li></ul></li>
+      <li class="partner"><ul class="partner__group"><li>Wyndham</li><li>Cygnett</li><li>Ramada</li></ul></li>
+      <li class="partner"><ul class="partner__group"><li>Sayaji</li><li>Best Western</li></ul></li>
+      <li class="partner partner--more"><span class="partner__name">+ 300 more</span><span class="partner__note">At your disposal</span></li>
+    </ul>
+
+    <ul class="alliances__offers">
+      <li class="offer"><span class="offer__figure figure" data-count="300" data-suffix="+">300+</span><span class="offer__label">Brands at your disposal</span></li>
+      <li class="offer"><span class="offer__figure figure" data-count="10">10</span><span class="offer__label">Brands for sale &amp; leaseback</span></li>
+      <li class="offer"><span class="offer__label offer__label--lone">Sell fractionals</span></li>
+      <li class="offer"><span class="offer__label offer__label--lone">Sell branded real estate</span></li>
+    </ul>
+
+    <p class="alliances__line">Name it: we will get it for you.</p>
+
+    <div class="alliances__homebee card">
+      <h3 class="alliances__homebee-title">HomeBee Stays</h3>
+      <div class="alliances__homebee-stats">
+        <p class="stat"><span class="stat__value figure" data-count="45000">45,000</span><span class="stat__label">Guests hosted</span></p>
+        <p class="stat"><span class="stat__value figure" data-count="18">18</span><span class="stat__label">Resorts managed</span></p>
+        <p class="stat"><span class="stat__value figure" data-count="21" data-suffix="+">21+</span><span class="stat__label">OTAs integrated</span></p>
+      </div>
+      <p class="alliances__homebee-caption">Property &amp; asset management through HomeBee Stays. We run simple tech and SOP-trained teams, and earn 5-star reviews.</p>
+    </div>
   </div>
 </section>
 <section id="why" class="section why" aria-labelledby="why-title" data-ground="paper" data-module="why">
   <div class="container">
     <h2 id="why-title" class="why__statement" data-testid="statement">We don't sell real estate. We build stories that people buy into.</h2>
+    <p class="lead why__lead">We enable the cultures and narratives that form communities. That is why developers trust us with their monthly revenue goals.</p>
+    <ul class="why__benefits" aria-label="What developers gain">
+      <li class="why__benefit">
+        <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-compass"></use></svg>
+        <h3 class="why__benefit-title">Appealing project positioning</h3>
+        <p>Storytelling that sets you apart</p>
+      </li>
+      <li class="why__benefit">
+        <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-gauge"></use></svg>
+        <h3 class="why__benefit-title">Faster sales velocity</h3>
+        <p>Sharp pricing and in-depth pitching</p>
+      </li>
+      <li class="why__benefit">
+        <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-heart-handshake"></use></svg>
+        <h3 class="why__benefit-title">Better customer experience</h3>
+        <p>Rehearsed, advisory sales flows</p>
+      </li>
+      <li class="why__benefit">
+        <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-gem"></use></svg>
+        <h3 class="why__benefit-title">Premium brand perception</h3>
+        <p>A stronger trust score online and offline</p>
+      </li>
+      <li class="why__benefit">
+        <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-wallet"></use></svg>
+        <h3 class="why__benefit-title">Access to capital</h3>
+        <p>Structured debt and equity partners</p>
+      </li>
+      <li class="why__benefit">
+        <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-waypoints"></use></svg>
+        <h3 class="why__benefit-title">Strategic partnerships</h3>
+        <p>M&amp;A deals and brand alliances</p>
+      </li>
+      <li class="why__benefit">
+        <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-piggy-bank"></use></svg>
+        <h3 class="why__benefit-title">Marketing savings</h3>
+        <p>Advanced tech for lower CPAs</p>
+      </li>
+    </ul>
   </div>
 </section>
 <section id="team" class="section section--sheet team" aria-labelledby="team-title" data-ground="paper-2">
   <div class="container">
     <header class="section-head">
       <h2 id="team-title" class="section-head__title" data-reveal="heading">Behind every story we build.</h2>
+      <p class="section-head__lead">This team recruits, refines and strengthens our salesforce across every project site. We hire one in sixty and coach them to an ultra-luxury standard.</p>
     </header>
+    <div class="team__groups">
+      <div class="team__group" data-level="leadership">
+        <h3 id="team-leadership" class="team__group-title">Leadership (CxOs)</h3>
+        <ul class="team__list" aria-labelledby="team-leadership">
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">SS</span>
+          <div class="member__body">
+            <p class="member__name">Sudeep Swaroop</p>
+            <p class="member__role">Founder &amp; CEO</p>
+            <p class="member__years"><span class="chip">20+ years</span></p>
+          </div>
+        </li>
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">AB</span>
+          <div class="member__body">
+            <p class="member__name">Arnab B</p>
+            <p class="member__role">Co-founder: Land, Finance, CPs</p>
+            <p class="member__years"><span class="chip">16+ years</span></p>
+          </div>
+        </li>
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">KI</span>
+          <div class="member__body">
+            <p class="member__name">Kruthi I G</p>
+            <p class="member__role">HR, Recruitment, Training</p>
+            <p class="member__years"><span class="chip">13+ years</span></p>
+          </div>
+        </li>
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">SP</span>
+          <div class="member__body">
+            <p class="member__name">Sudhir Padhy</p>
+            <p class="member__role">Director Projects, PMC</p>
+            <p class="member__years"><span class="chip">30+ years</span></p>
+          </div>
+        </li>
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">DS</span>
+          <div class="member__body">
+            <p class="member__name">Devaki S</p>
+            <p class="member__role">Recruitment Manager</p>
+            <p class="member__years"><span class="chip">35+ years</span></p>
+          </div>
+        </li>
+        </ul>
+      </div>
+      <div class="team__group" data-level="middle">
+        <h3 id="team-middle" class="team__group-title">Middle management</h3>
+        <ul class="team__list" aria-labelledby="team-middle">
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">AS</span>
+          <div class="member__body">
+            <p class="member__name">Ayaan Sahu</p>
+            <p class="member__role">Head Marketing</p>
+            <p class="member__years"><span class="chip">16+ years</span></p>
+          </div>
+        </li>
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">ND</span>
+          <div class="member__body">
+            <p class="member__name">Nisha D'Souza</p>
+            <p class="member__role">Backend CRM Ops Lead</p>
+            <p class="member__years"><span class="chip">12+ years</span></p>
+          </div>
+        </li>
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">KC</span>
+          <div class="member__body">
+            <p class="member__name">Kalpajit Choudhury</p>
+            <p class="member__role">Sourcing &amp; Channels</p>
+            <p class="member__years"><span class="chip">5+ years</span></p>
+          </div>
+        </li>
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">SY</span>
+          <div class="member__body">
+            <p class="member__name">Sushma Y</p>
+            <p class="member__role">CP Activation Manager</p>
+            <p class="member__years"><span class="chip">5+ years</span></p>
+          </div>
+        </li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 <section id="faq" class="section faq" aria-labelledby="faq-title" data-ground="paper" data-module="faq">
-  <div class="container">
-    <header class="section-head">
+  <div class="container faq__layout">
+    <header class="section-head faq__head">
       <h2 id="faq-title" class="section-head__title" data-reveal="heading">Questions developers ask us.</h2>
+      <p class="section-head__lead">Don't see yours? Call us or message us on WhatsApp and we'll answer within 24 hours.</p>
+      <div class="faq__actions">
+        <a class="btn btn--secondary" href="tel:+919108877007"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>Call us</a>
+        <a class="btn btn--secondary" href="https://wa.me/919108877007?text=Hi%20STORIES%2C%20I'd%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-message-circle"></use></svg>Message on WhatsApp</a>
+      </div>
     </header>
+    <div class="faq__list">
+        <details class="faq__item" open>
+          <summary class="faq__q"><span class="faq__q-text">What does a STORIES mandate include?</span><svg class="icon faq__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="faq__answer"><p>A full mandate covers positioning, pricing and the sales roadmap, brand GTM and lead generation, salesforce hiring and coaching, channel partner and NRI activation, and CRM with stage-wise collections. We take ownership of monthly revenue targets agreed with you.</p></div>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__q"><span class="faq__q-text">Are you a brokerage?</span><svg class="icon faq__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="faq__answer"><p>No. We are a professional services firm. We build and run your sales engine and activate channel partners, and we work as an extension of your brand, not as a parallel seller.</p></div>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__q"><span class="faq__q-text">Can you work with us without an exclusive mandate?</span><svg class="icon faq__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="faq__answer"><p>Yes. Without a mandate, we are still the developer's best friend. We structure, strategise, recruit and train your in-house teams, then coach and monitor them to high performance.</p></div>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__q"><span class="faq__q-text">Which cities and project types do you cover?</span><svg class="icon faq__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="faq__answer"><p>We cover Bengaluru, Chennai, Pune, Hyderabad and more than 10 geographies in India, plus NRI markets in the USA, UAE, UK, Canada, Malaysia, Singapore and Australia. Our work spans apartments, villas, plotted developments, senior living, branded residences and hospitality.</p></div>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__q"><span class="faq__q-text">How do you track performance?</span><svg class="icon faq__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="faq__answer"><p>Against agreed monthly targets, with transparent dashboards for leads, CPLs, site visits, bookings and collections. You always know where your revenue stands.</p></div>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__q"><span class="faq__q-text">Can you bring a hotel brand to our project?</span><svg class="icon faq__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="faq__answer"><p>Yes. We facilitate alliances with Taj/IHCL, Marriott, Hyatt, Wyndham, Radisson and 300+ brands for branded residences, sale-and-leaseback, fractionals and managed hospitality.</p></div>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__q"><span class="faq__q-text">Do you help raise funding?</span><svg class="icon faq__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="faq__answer"><p>Yes. We connect developers with financial partners and investors for structured debt, equity and M&amp;A. Our recent facilitations total ₹365 Cr.</p></div>
+        </details>
+    </div>
   </div>
 </section>
 <section id="contact" class="section section--sheet contact" aria-labelledby="contact-title" data-ground="mesh" data-mesh="mirror" data-module="contact">
-  <div class="container">
-    <header class="section-head">
+  <div class="container contact__grid">
+    <header class="section-head contact__head">
       <h2 id="contact-title" class="section-head__title" data-reveal="heading">Let's write your project's next story.</h2>
+      <p class="section-head__lead">Tell us about your project. Our leadership team will respond within 24 hours.</p>
     </header>
+
+    <form id="contact-form" class="contact__form card" data-testid="contact-form" action="mailto:hello@storiesrealty.in" method="post" enctype="text/plain" novalidate>
+      <div class="contact__fields">
+        <div class="field">
+          <label class="field__label" for="f-name">Name</label>
+          <input class="field__control" id="f-name" name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="80" required>
+          <p class="field__error" id="f-name-error"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-company">Company</label>
+          <input class="field__control" id="f-company" name="company" type="text" autocomplete="organization" placeholder="Developer / Group" maxlength="120">
+          <p class="field__error" id="f-company-error"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-phone">Phone</label>
+          <input class="field__control" id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91" maxlength="24" required>
+          <p class="field__error" id="f-phone-error"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-email">Email</label>
+          <input class="field__control" id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" maxlength="120">
+          <p class="field__error" id="f-email-error"></p>
+        </div>
+        <div class="field field--wide">
+          <label class="field__label" for="f-interest">I'm interested in</label>
+          <div class="field__select">
+            <select class="field__control" id="f-interest" name="interest">
+              <option value="">Choose a service</option>
+              <option value="mandate">End-to-end sales &amp; marketing mandate</option>
+              <option value="leadgen">LeadGen &amp; 360° marketing</option>
+              <option value="consulting">Sales consulting &amp; team building</option>
+              <option value="nri">NRI sales desk</option>
+              <option value="alliance">Hospitality / brand alliance</option>
+              <option value="funding">Funding, M&amp;A &amp; partnerships</option>
+              <option value="crm">CRM &amp; collections</option>
+              <option value="digital">Digital, AI &amp; website</option>
+            </select>
+            <svg class="icon field__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
+          </div>
+        </div>
+        <div class="field field--wide">
+          <label class="field__label" for="f-project">Project details</label>
+          <textarea class="field__control" id="f-project" name="project" rows="4" maxlength="1000" placeholder="Location, typology, inventory, launch timeline"></textarea>
+        </div>
+      </div>
+      <div class="contact__submit">
+        <button class="btn btn--primary" type="submit" data-testid="contact-submit">Schedule a consultation<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></button>
+        <p class="contact__hint">We'll prepare a WhatsApp message with your details filled in.</p>
+      </div>
+      <p class="form__status" role="status" data-testid="form-status"></p>
+      <div class="contact__result" data-testid="contact-result" tabindex="-1" hidden>
+        <h3 class="contact__result-title">Your details are ready.</h3>
+        <p>Tap below to send them to us on WhatsApp.</p>
+        <div class="contact__result-actions">
+          <a class="btn btn--primary" data-testid="whatsapp-send" href="https://wa.me/919108877007" target="_blank" rel="noopener"><img src="assets/icons/whatsapp.svg" width="20" height="20" alt="">Send on WhatsApp</a>
+          <a class="btn btn--secondary" data-testid="mailto-send" href="mailto:hello@storiesrealty.in">Email instead</a>
+        </div>
+      </div>
+    </form>
+
+    <aside class="contact__direct glass panel" data-liquid="contact-card" data-html2canvas-ignore aria-label="Contact details">
+      <ul class="contact__rows">
+        <li class="contact__row">
+          <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
+          <div><p class="label">Phone</p><a class="contact__link" href="tel:+919108877007">+91 91088 77007</a></div>
+        </li>
+        <li class="contact__row">
+          <img src="assets/icons/whatsapp.svg" width="20" height="20" alt="">
+          <div><p class="label">WhatsApp</p><a class="contact__link" href="https://wa.me/919108877007?text=Hi%20STORIES%2C%20I'd%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener">Message us on WhatsApp</a></div>
+        </li>
+        <li class="contact__row">
+          <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg>
+          <div><p class="label">Email</p><a class="contact__link" href="mailto:hello@storiesrealty.in">hello@storiesrealty.in</a></div>
+        </li>
+        <li class="contact__row">
+          <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-map-pin"></use></svg>
+          <div><p class="label">Head office</p><address class="contact__address">L-148, 5th Main Rd, Sector 6, HSR Layout, Bengaluru, Karnataka 560102</address></div>
+        </li>
+      </ul>
+    </aside>
   </div>
 </section>
 </main>
 <footer class="site-footer" data-testid="site-footer" data-ground="navy">
   <div class="container">
-    <p class="footer__legal">© 2026 STORIES Realty · Mandala Academia Pvt Ltd. All rights reserved.</p>
+    <div class="footer__brand">
+      <img class="footer__logo" src="assets/img/source-1.webp" width="420" height="435" loading="lazy" alt="STORIES Realty: New Age, AI Powered, Catalytical">
+      <p class="footer__tagline">India's premium real estate professional services firm for developers.</p>
+    </div>
+    <div class="footer__cols">
+      <nav class="footer__col" aria-labelledby="footer-company">
+        <h3 id="footer-company" class="footer__h">Company</h3>
+        <ul>
+          <li><a class="footer__link" href="#about">About</a></li>
+          <li><a class="footer__link" href="#team">Team</a></li>
+          <li><a class="footer__link" href="#cases">Case studies</a></li>
+          <li><a class="footer__link" href="#contact">Careers</a></li>
+        </ul>
+      </nav>
+      <nav class="footer__col" aria-labelledby="footer-services">
+        <h3 id="footer-services" class="footer__h">Services</h3>
+        <ul>
+          <li><a class="footer__link" href="#services">Sales leadership</a></li>
+          <li><a class="footer__link" href="#services">LeadGen &amp; marketing</a></li>
+          <li><a class="footer__link" href="#nri">NRI desk</a></li>
+          <li><a class="footer__link" href="#alliances">Brand alliances</a></li>
+          <li><a class="footer__link" href="#capital">Funding &amp; M&amp;A</a></li>
+        </ul>
+      </nav>
+      <nav class="footer__col" aria-labelledby="footer-connect">
+        <h3 id="footer-connect" class="footer__h">Connect</h3>
+        <ul>
+          <li><a class="footer__link" href="tel:+919108877007">+91 91088 77007</a></li>
+          <li><a class="footer__link" href="https://wa.me/919108877007?text=Hi%20STORIES%2C%20I'd%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a class="footer__link" href="mailto:hello@storiesrealty.in">hello@storiesrealty.in</a></li>
+        </ul>
+      </nav>
+    </div>
+    <ul class="footer__locations" aria-label="Locations">
+      <li>Bengaluru</li>
+      <li>Chennai</li>
+      <li>Pune</li>
+      <li>Hyderabad</li>
+      <li>Dubai</li>
+      <li>Kuala Lumpur</li>
+    </ul>
+    <div class="footer__legal">
+      <p>© 2026 STORIES Realty · Mandala Academia Pvt Ltd. All rights reserved.</p>
+      <p>Hotel and brand names are trademarks of their owners.</p>
+      <p>Icons: Lucide (ISC). Type: Anek Latin and Figtree (SIL OFL).</p>
+    </div>
   </div>
 </footer>
-<nav id="dock" class="dock" aria-label="Sections" data-testid="dock" data-html2canvas-ignore></nav>
+<nav id="dock" class="dock" aria-label="Sections" data-testid="dock" data-html2canvas-ignore>
+  <ul class="dock__list">
+      <li><a class="dock__item" href="#services" data-testid="dock-services"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-layout-grid"></use></svg><span class="dock__label">Services</span></a></li>
+      <li><a class="dock__item" href="#model" data-testid="dock-model"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-layers"></use></svg><span class="dock__label">Model</span></a></li>
+      <li><a class="dock__item" href="#cases" data-testid="dock-cases"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-award"></use></svg><span class="dock__label">Cases</span></a></li>
+      <li><a class="dock__item" href="#nri" data-testid="dock-nri"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-globe"></use></svg><span class="dock__label">NRI</span></a></li>
+      <li><button class="dock__item" type="button" data-testid="dock-more" aria-haspopup="dialog" aria-controls="more-sheet" aria-expanded="false"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-ellipsis"></use></svg><span class="dock__label">More</span></button></li>
+  </ul>
+  <span class="dock__indicator" aria-hidden="true"></span>
+</nav>
 <dialog id="more-sheet" class="sheet" aria-labelledby="sheet-title" data-testid="more-sheet" data-html2canvas-ignore>
-  <h2 id="sheet-title">All sections</h2>
+  <span class="sheet__handle" aria-hidden="true"></span>
+  <div class="sheet__head">
+    <h2 id="sheet-title" class="sheet__title">All sections</h2>
+    <button class="sheet__close" type="button" data-testid="sheet-close" aria-label="Close menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+  </div>
+  <ul class="sheet__links">
+    <li><a class="sheet__link" href="#about"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user-round"></use></svg><span>About</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#capital"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-landmark"></use></svg><span>Funding</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#alliances"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-hotel"></use></svg><span>Alliances</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#why"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sparkles"></use></svg><span>Why STORIES</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#team"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-users"></use></svg><span>Team</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#faq"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-question-mark"></use></svg><span>FAQ</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#contact"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg><span>Contact</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+  </ul>
+  <div class="sheet__actions">
+    <a class="btn btn--secondary" href="tel:+919108877007"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>Call</a>
+    <a class="btn btn--secondary" href="https://wa.me/919108877007?text=Hi%20STORIES%2C%20I'd%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-message-circle"></use></svg>WhatsApp</a>
+    <a class="btn btn--secondary" href="mailto:hello@storiesrealty.in"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg>Email</a>
+  </div>
 </dialog>
 </body>
 </html>

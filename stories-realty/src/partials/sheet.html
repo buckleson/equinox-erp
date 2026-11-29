@@ -1,3 +1,21 @@
 <dialog id="more-sheet" class="sheet" aria-labelledby="sheet-title" data-testid="more-sheet" data-html2canvas-ignore>
-  <h2 id="sheet-title">All sections</h2>
+  <span class="sheet__handle" aria-hidden="true"></span>
+  <div class="sheet__head">
+    <h2 id="sheet-title" class="sheet__title">All sections</h2>
+    <button class="sheet__close" type="button" data-testid="sheet-close" aria-label="Close menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+  </div>
+  <ul class="sheet__links">
+    <li><a class="sheet__link" href="#about"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user-round"></use></svg><span>About</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#capital"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-landmark"></use></svg><span>Funding</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#alliances"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-hotel"></use></svg><span>Alliances</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#why"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sparkles"></use></svg><span>Why STORIES</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#team"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-users"></use></svg><span>Team</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#faq"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-question-mark"></use></svg><span>FAQ</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+    <li><a class="sheet__link" href="#contact"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg><span>Contact</span><svg class="icon sheet__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></a></li>
+  </ul>
+  <div class="sheet__actions">
+    <a class="btn btn--secondary" href="tel:+919108877007"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>Call</a>
+    <a class="btn btn--secondary" href="https://wa.me/919108877007?text=Hi%20STORIES%2C%20I'd%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-message-circle"></use></svg>WhatsApp</a>
+    <a class="btn btn--secondary" href="mailto:hello@storiesrealty.in"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg>Email</a>
+  </div>
 </dialog>
