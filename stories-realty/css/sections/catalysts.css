@@ -1,3 +1,42 @@
-/* catalysts section styles. Keep every rule inside this layer. */
+/* catalysts: three pain points as ruled rows with CSS counters */
 @layer sections {
+  .catalysts__grid { display: grid; gap: var(--head-gap); }
+  .catalysts__grid > * { min-width: 0; }
+  .catalysts__head { margin-bottom: 0; }
+
+  .catalysts__list { counter-reset: catalyst; border-top: 1px solid var(--color-rule); }
+  .catalysts__item {
+    counter-increment: catalyst;
+    display: grid;
+    gap: var(--space-xs);
+    padding-block: var(--space-xl);
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .catalysts__item::before {
+    content: counter(catalyst, decimal-leading-zero);
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-figure-s);
+    line-height: var(--lh-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-peacock);
+  }
+  .catalysts__item p { color: var(--color-ink-2); }
+
+  @media (min-width: 64rem) {
+    .catalysts__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gap);
+      align-items: start;
+    }
+    .catalysts__head { grid-column: 1 / 6; }
+    .catalysts__list { grid-column: 6 / -1; }
+    .catalysts__item {
+      grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1.5fr);
+      column-gap: var(--gap);
+      align-items: start;
+      padding-block: var(--space-2xl);
+    }
+    .catalysts__item:first-child { padding-top: var(--space-xl); }
+  }
 }

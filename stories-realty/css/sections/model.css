@@ -1,3 +1,156 @@
-/* model section styles. Keep every rule inside this layer. */
+/* model: the tower and seven stages (sticky scroll on desktop with motion), then the journey comparison */
 @layer sections {
+  .model__frame {
+    display: grid;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+  .model__frame > * { min-width: 0; }
+  .model__tower { --tower-max-h: 20rem; }
+  .model__tower .tower { --tower-max-h: 20rem; }
+
+  .model__stages { counter-reset: stage; position: relative; isolation: isolate; }
+  .model__stage {
+    counter-increment: stage;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: var(--space-sm);
+    align-items: baseline;
+    padding: var(--space-md) var(--space-sm);
+    border-bottom: 1px solid var(--color-rule);
+    transition: color var(--dur-long) var(--ease-out), opacity var(--dur-long) var(--ease-out);
+  }
+  .model__stage:last-child { border-bottom: 0; }
+  .model__stage::before {
+    content: counter(stage, decimal-leading-zero);
+    grid-row: span 2;
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-title);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-marigold);
+  }
+  .model__stage p { color: var(--color-on-navy-muted); transition: color var(--dur-long) var(--ease-out); }
+
+  /* Sliding plate behind the active row (desktop scroll mode only). */
+  .model__stages::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: -1;
+    height: calc(100% / 7);
+    border-radius: var(--radius-md);
+    background-color: var(--color-navy-2);
+    opacity: 0;
+    transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-long) var(--ease-out);
+  }
+  .model:not([data-active-stage="all"]) .model__stages::after { opacity: 1; }
+  .model[data-active-stage="2"] .model__stages::after { transform: translateY(100%); }
+  .model[data-active-stage="3"] .model__stages::after { transform: translateY(200%); }
+  .model[data-active-stage="4"] .model__stages::after { transform: translateY(300%); }
+  .model[data-active-stage="5"] .model__stages::after { transform: translateY(400%); }
+  .model[data-active-stage="6"] .model__stages::after { transform: translateY(500%); }
+  .model[data-active-stage="7"] .model__stages::after { transform: translateY(600%); }
+
+  .model:not([data-active-stage="all"]) .model__stage[data-state="done"] { color: var(--color-on-navy-muted); }
+  .model:not([data-active-stage="all"]) .model__stage[data-state="todo"] { color: var(--color-on-navy-muted); opacity: 0.6; }
+  .model:not([data-active-stage="all"]) .model__stage[data-state="active"] { color: var(--color-on-navy); }
+  .model:not([data-active-stage="all"]) .model__stage[data-state="active"] p { color: var(--color-on-navy); }
+
+  /* Comparison */
+  .compare { width: 100%; margin-top: var(--head-gap); }
+  .compare__caption {
+    display: block;
+    width: 100%;
+    padding-bottom: var(--space-lg);
+    text-align: left;
+    font-weight: var(--weight-strong);
+    font-size: var(--text-title);
+    line-height: var(--lh-title);
+    color: var(--color-on-navy);
+  }
+  .compare thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .compare, .compare tbody, .compare tr, .compare td { display: block; }
+  .compare tr {
+    display: grid;
+    gap: var(--space-xs);
+    padding-block: var(--space-lg);
+    border-top: 1px solid var(--color-rule);
+  }
+  .compare td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--space-2xs);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    color: var(--color-muted);
+  }
+  .compare__cell { display: flex; gap: var(--space-sm); align-items: flex-start; }
+  .compare__cell .icon { margin-top: 0.2em; }
+  .compare__cell--typical { color: var(--color-on-navy-muted); }
+  .compare__cell--stories { color: var(--color-on-navy); }
+  .compare__cell--stories .icon { color: var(--color-marigold); }
+
+  @media (min-width: 48rem) {
+    .compare { display: table; }
+    .compare tbody { display: table-row-group; }
+    .compare tr { display: table-row; }
+    .compare td { display: table-cell; width: 50%; padding: var(--space-lg) var(--gap) var(--space-lg) 0; border-top: 1px solid var(--color-rule); vertical-align: top; }
+    .compare td::before { display: none; }
+    .compare thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: table-header-group; }
+    .compare thead tr { display: table-row; }
+    .compare th {
+      padding: 0 var(--gap) var(--space-md) 0;
+      text-align: left;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-strong);
+      color: var(--color-muted);
+    }
+    .compare__caption { display: table-caption; }
+  }
+
+  @media (min-width: 48rem) {
+    .model__tower, .model__tower .tower { --tower-max-h: 26rem; }
+    .model__stage { grid-template-columns: 3rem minmax(0, 1fr); }
+  }
+
+  @media (min-width: 64rem) {
+    .model__frame {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gap);
+    }
+    .model__tower { grid-column: 1 / 6; }
+    .model__stages { grid-column: 7 / -1; }
+    .model__stage {
+      grid-template-columns: 3rem 9rem minmax(0, 1fr);
+      padding-block: var(--space-md);
+    }
+    .model__stage::before { grid-row: auto; }
+    .model__stage h3 { font-size: 1.125rem; }
+  }
+
+  /* Sticky chapters: desktop, motion allowed, GSAP present (html.motion-ok). */
+  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    .motion-ok .model__track { height: 260svh; }
+    .motion-ok .model__frame {
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-lg));
+      height: calc(100svh - var(--header-h) - 2 * var(--space-lg));
+      min-height: 30rem;
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .motion-ok .model__tower { height: 100%; display: grid; place-items: center; }
+    .motion-ok .model__tower .tower { --tower-max-h: 100%; height: 100%; max-height: 100%; }
+    .motion-ok .model__stages { max-height: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .model__stage, .model__stage p { transition: opacity var(--dur-long) var(--ease-out), color var(--dur-long) var(--ease-out); }
+  }
 }
