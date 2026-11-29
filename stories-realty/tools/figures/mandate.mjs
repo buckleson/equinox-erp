@@ -69,14 +69,14 @@ export function buildMandate(P) {
   // ===================================================================================================== owner's table
   S.slab(TAB, 0, DAIS, { tone: "lo", steps: 3, bevel: 0.6, ground: true, name: "stand.dais0", step: 0 });
   S.cyl(0, 0, 24, DAIS, 2, { tone: "mid", steps: 28, bevel: 0.4, ground: true, name: "table.foot", step: 0 });
-  S.cyl(0, 0, 8, DAIS + 2, 12, { tone: "mid", steps: 16, ground: true, name: "table.post", step: 0 });
-  const TZ = DAIS + 14;
-  const ticks = k.radialTicks(0, 0, 33, 48, 4, TZ + 3, [1.6, 3.4], P);
-  const dial = k.lineSvg(k.ring(0, 0, 36.2, TZ + 3, P, 48), { tone: "lo" }) + k.lineSvg(k.ring(0, 0, 33.4, TZ + 3, P, 48), { tone: "faint" })
+  S.cyl(0, 0, 7, DAIS + 2, 16, { tone: "mid", steps: 16, ground: true, name: "table.post", step: 0 });
+  const TZ = DAIS + 18;
+  const ticks = k.radialTicks(0, 0, 31.4, 48, 4, TZ + 3, [1.6, 3.4], P);
+  const dial = k.lineSvg(k.ring(0, 0, 34.4, TZ + 3, P, 48), { tone: "lo" }) + k.lineSvg(k.ring(0, 0, 31.8, TZ + 3, P, 48), { tone: "faint" })
     + k.lineSvg(ticks.minor, { tone: "lo" }) + k.lineSvg(ticks.major, { tone: "mid" }) + k.lineSvg(k.ring(0, 0, 3, TZ + 3, P, 14), { tone: "mid" });
-  const top = S.cyl(0, 0, 40, TZ, 3, { tone: "hi", steps: 48, bevel: 0.8, ground: true, name: "table.top", litAt: "0 6", lines: dial, step: 0 });
+  const top = S.cyl(0, 0, 38, TZ, 3, { tone: "hi", steps: 48, bevel: 0.8, ground: true, name: "table.top", litAt: "0 6", lines: dial, step: 0 });
   const needleAngles = [0, 55, 110, 165, 220, 275, 330];       // one dial tick per month of the monthly target
-  S.add({ svg: `<g transform="${planeMatrix(P, [0, 0], TZ + 3.3)}"><g data-needle data-angles="${needleAngles.join(" ")}" transform="rotate(${needleAngles[6]})"><circle class="iso-pivot" r="31"/><path class="iso-line iso-needle" data-tone="lit" data-free="" d="M0 4L0 -31"/></g></g>${k.dotsSvg([k.iso([0, 0, TZ + 3.3], P)], { size: 1.3, tone: "hi" })}`,
+  S.add({ svg: `<g transform="${planeMatrix(P, [0, 0], TZ + 3.3)}"><g data-needle data-angles="${needleAngles.join(" ")}" transform="rotate(${needleAngles[6]})"><circle class="iso-pivot" r="29"/><path class="iso-line iso-needle" data-tone="lit" data-free="" d="M0 4L0 -29"/></g></g>${k.dotsSvg([k.iso([0, 0, TZ + 3.3], P)], { size: 1.3, tone: "hi" })}`,
     shapes: [A.ball([0, 0, TZ + 3.6], 0.6, { name: "table.hub" })], at: [0, 0, TZ + 3.5], after: top, name: "table.needle", step: 0 });
   // six ports on the table plinth (the other end of every conduit)
   for (const s of ST) port(S, P, s.tab, "tab" + s.n, { step: 0, owner: `conduit${s.n}` });
@@ -150,8 +150,10 @@ function S2(S, P, s) {
   S.slab({ x: sx, y: sy, w: 3, d: 36, r: 0.4 }, sz, 22, { tone: "hi", steps: 1, bevel: 0.4, name: "s2.screen", litAt: 2, ...a,
     lines: polys(P, [[[sx + 3, sy + 2, sz + 2], [sx + 3, sy + 34, sz + 2], [sx + 3, sy + 34, sz + 20], [sx + 3, sy + 2, sz + 20]]], "iso-glass") + polys(P, bars, "iso-lamp") });
   // antenna mast with a dish (a shallow turned bowl), a speaker cabinet with a driver ring
-  S.cyl(cx + 18, cy - 14, 1.4, z0, 36, { tone: "mid", steps: 10, name: "s2.mast", ...a });
-  S.turned(G.frameOf([cx + 18, cy - 14, z0 + 36], [0, 0, 1], [1, 0, 0], [0, 1, 0]), [[0, 0.4], [0.7, 4.6], [2.2, 7.6], [3.8, 8.8]], { tone: "hi", nameBase: "s2.dish", ...a });
+  S.cyl(cx + 18, cy - 14, 1.4, z0, 36, { tone: "mid", steps: 10, name: "s2.mast", owner: "antenna", ...a });
+  S.cyl(cx + 18, cy - 14, 2.2, z0 + 36, 1.4, { tone: "lo", steps: 12, name: "s2.mount", owner: "antenna", ...a });
+  const DF = G.frameAlong([cx + 18, cy - 14, z0 + 37.5], [0.5, 0.5, 0.7]);
+  S.turned(DF, [[0, 0.4], [0.9, 4.8], [2.6, 8], [4.6, 9.4]], { tone: "hi", nameBase: "s2.dish", owner: "antenna", ...a });
   S.box(cx + 8, cy + 6, 14, 12, z0, 20, { tone: "mid", r: 0.4, name: "s2.speaker", ...a,
     lines: k.lineSvg(k.sideRing([cx + 22, cy + 12, z0 + 8], 4.6, "x", P, 20), { tone: "lo" }) + k.lineSvg(k.sideRing([cx + 22, cy + 12, z0 + 8], 1.6, "x", P, 12), { tone: "lo" }) + k.lineSvg(k.sideRing([cx + 22, cy + 12, z0 + 16], 1.4, "x", P, 12), { tone: "lo" }) });
 }
@@ -172,7 +174,7 @@ function S4(S, P, s) {
   const [cx, cy] = s.c, a = A_(S, 4), z0 = DAIS;
   base(S, s.c, s.w, s.d, 4);
   const cab = S.slab({ x: cx - 13, y: cy - 10, w: 26, d: 20, r: 0.8 }, z0, 28, { tone: "hi", steps: 1, bevel: 0.6, name: "s4.cabinet", litAt: 4, ...a,
-    lines: k.lineSvg(k.planOutline({ x: cx - 11, y: cy - 8, w: 22, d: 16, r: 0 }, z0 + 28, P, 1), { tone: "faint" }) + k.lineSvg(k.segment([cx + 13, cy, z0 + 3], [cx + 13, cy, z0 + 27], P), { tone: "faint" }) });
+    lines: k.lineSvg(k.planOutline({ x: cx - 11, y: cy - 8, w: 22, d: 16, r: 0 }, z0 + 28, P, 1), { tone: "faint" }) + k.lineSvg(k.segment([cx + 13, cy, z0], [cx + 13, cy, z0 + 28], P), { tone: "faint" }) });
   const pz = [z0 + 22, z0 + 12];
   [[cy - 5, 0], [cy + 5, 0]].forEach(([y], i) => pz.forEach((z, j) => {
     const F = G.frameOf([cx + 13, y, z], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
