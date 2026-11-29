@@ -103,7 +103,7 @@ export function figure(root, ctx) {
       if (section) section.dataset[attr] = String(i);
       caps.forEach((c, n) => { c.dataset.state = n === i ? 'active' : 'idle'; });
       dots.forEach((d, n) => { d.dataset.state = n === i ? 'active' : n < i ? 'done' : 'todo'; });
-      lit.forEach((el) => el.toggleAttribute('data-lit', Number(el.dataset.litAt) === i));
+      lit.forEach((el) => el.toggleAttribute('data-lit', figNum(el.dataset.litAt).includes(i)));
       flows.forEach((el) => el.toggleAttribute('data-flow', Number(el.dataset.flowFrom) <= i));
       if (readout) readout.textContent = textOf(i);
       clearTimeout(liveTimer);

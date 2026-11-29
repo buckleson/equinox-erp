@@ -4233,6 +4233,10 @@ async function main() {
       if (e instanceof SkipError) record(c, 'SKIP', Date.now() - t0, e.message, notes);
       else record(c, 'FAIL', Date.now() - t0, e instanceof AssertionError ? e.message : `error: ${(e && e.stack) || e}`.split('\n').slice(0, 6).join('\n'), notes);
     } finally {
+      if (env.browser && !env.browser.isConnected()) {  // killed from outside (another process): relaunch so later cases still run
+        opened.length = 0; sharedPage = null; sharedKey = null;
+        env.browser = await loadPlaywright().chromium.launch();
+      }
       await t.closeAll();
       if (c.isolate && env.browser) {  // cases that may freeze a renderer get a fresh browser afterwards
         await closeShared(); await env.browser.close().catch(() => {}); env.browser = await loadPlaywright().chromium.launch();

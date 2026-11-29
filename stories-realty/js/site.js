@@ -564,7 +564,7 @@ function figure(root, ctx) {
       if (section) section.dataset[attr] = String(i);
       caps.forEach((c, n) => { c.dataset.state = n === i ? 'active' : 'idle'; });
       dots.forEach((d, n) => { d.dataset.state = n === i ? 'active' : n < i ? 'done' : 'todo'; });
-      lit.forEach((el) => el.toggleAttribute('data-lit', Number(el.dataset.litAt) === i));
+      lit.forEach((el) => el.toggleAttribute('data-lit', figNum(el.dataset.litAt).includes(i)));
       flows.forEach((el) => el.toggleAttribute('data-flow', Number(el.dataset.flowFrom) <= i));
       if (readout) readout.textContent = textOf(i);
       clearTimeout(liveTimer);
@@ -1412,6 +1412,8 @@ const __cases = (() => {
 
 
 
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
 function init(root, { env, motion }) {
   if (!root) return;
   const grid = qs('.cases__grid', root);
@@ -1606,18 +1608,18 @@ function init(root, { env, motion }) {
     const art = qs('.case__maquette', tile);
     const media = qs('.case__media', tile);
     maquette.onload = () => slide.setAttribute('data-model', 'ready');
-    maquette.onerror = () => { maquette.removeAttribute('src'); };
+    maquette.onerror = () => { maquette.setAttribute('src', PIXEL); };
     if (art && !media) {
       const src = art.getAttribute('src');
       if (maquette.getAttribute('src') !== src) maquette.setAttribute('src', src);
       else if (maquette.complete && maquette.naturalWidth) slide.setAttribute('data-model', 'ready');
-    } else maquette.removeAttribute('src');
+    } else maquette.setAttribute('src', PIXEL);
     if (media) {
       photo.src = media.currentSrc || media.src;
       photo.alt = media.alt;
       photo.hidden = false;
       slide.setAttribute('data-photo', '');
-    } else { photo.hidden = true; photo.removeAttribute('src'); }
+    } else { photo.hidden = true; photo.setAttribute('src', PIXEL); }
 
     status.replaceChildren(...qsa('.case__status', tile).flatMap((el) => [...el.childNodes].map((n) => n.cloneNode(true))));
     title.textContent = nameOf(tile);

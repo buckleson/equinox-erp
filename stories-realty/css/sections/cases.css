@@ -92,8 +92,7 @@
     font-weight: var(--weight-strong);
     font-size: clamp(1.75rem, min(21cqw, calc(136cqw / var(--n, 8))), 6.5rem);
     line-height: 0.9;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     color: var(--color-ink-a06);
     user-select: none;
@@ -333,8 +332,7 @@
     font-weight: var(--weight-strong);
     font-size: clamp(4rem, 7vw, 8rem);
     line-height: 0.9;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     color: var(--color-ink-a06);
   }
@@ -476,7 +474,7 @@
       backdrop-filter: none;
       box-shadow: 0 -12px 24px -16px var(--color-ink-a16);
     }
-    .viewer__info[data-tone="dark"] { background: var(--color-navy); border: 0; box-shadow: none; }
+    .viewer__info[data-tone="dark"] { background: var(--color-navy); color: var(--color-on-navy); border: 0; box-shadow: none; }
     .viewer__status { padding-right: 0; }
     .viewer__title { font-size: var(--text-figure-s); }
     .viewer__bar {

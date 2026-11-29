@@ -50,6 +50,7 @@
   .iso-lamp { fill: var(--anatomy-lit); stroke: none; opacity: 0.5; }
   .iso-ink { fill: var(--anatomy-faint); stroke: none; }
   .iso-needle { stroke-width: 1.1; }
+  .iso-pivot { fill: none; stroke: none; }
   .iso-star { fill: var(--anatomy-seal); stroke: var(--anatomy-seal); stroke-width: 0.6; stroke-linejoin: round; }
   .iso-star-in { fill: var(--anatomy-paper); stroke: var(--anatomy-hi); stroke-width: 0.5; stroke-linejoin: round; }
   .iso-seal > .iso-fill { fill: var(--anatomy-paper); }
