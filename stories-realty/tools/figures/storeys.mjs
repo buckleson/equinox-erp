@@ -98,7 +98,7 @@ export function buildStoreys(P, { hero = false } = {}) {
   const so = k.iso([o3[0] + 3.2, o3[1], o3[2]], P), sx = k.iso([o3[0] + 3.2, o3[1] + 1, o3[2]], P), sy = k.iso([o3[0] + 3.2, o3[1], o3[2] + 1], P);
   const mat = `matrix(${(sx[0] - so[0]).toFixed(3)} ${(sx[1] - so[1]).toFixed(3)} ${(sy[0] - so[0]).toFixed(3)} ${(sy[1] - so[1]).toFixed(3)} ${so[0].toFixed(2)} ${so[1].toFixed(2)})`;
   const needleAngles = [-125, -125, -125, -125, -125, -125, -20, -20];   // swings at step 6, to the end stop
-  const needle = `<g transform="${mat}"><g data-needle data-angles="${needleAngles.join(" ")}" transform="rotate(${needleAngles[7]})"><circle class="iso-pivot" r="7.6"/><path class="iso-line iso-needle" data-tone="lit" data-free="" d="M-1.6 0H7.6"/></g></g>`
+  const needle = `<g transform="${mat}"><g data-needle="" data-angles="${needleAngles.join(" ")}" transform="rotate(${needleAngles[7]})"><circle class="iso-pivot" r="7.6"/><path class="iso-line iso-needle" data-tone="lit" data-free="" d="M-1.6 0H7.6"/></g></g>`
     + k.dotsSvg([so], { size: 1.1, tone: "hi" });
   S.add({ svg: needle, shapes: [A.ball([o3[0] + 3.4, o3[1], o3[2]], 0.6, { name: "gauge.hub" })], at: [o3[0] + 3.4, o3[1], o3[2]], after: gauge, name: "gauge.needle", step: 0 });
 

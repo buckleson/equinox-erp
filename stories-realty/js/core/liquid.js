@@ -84,7 +84,7 @@ function outsideBand(el, band) {
   try {
     if (el.matches(ALWAYS_SKIP)) return true;
     const r = el.getBoundingClientRect();
-    if (!r.width && !r.height) return false; // display: contents, empty wrappers: let the children decide
+    if (!r.width && !r.height) { (window.__z=window.__z||{})[el.tagName+'.'+(el.className&&el.className.baseVal===undefined?el.className:'')+'|'+getComputedStyle(el).display]=1; return false; } // display: contents, empty wrappers: let the children decide
     const top = r.top + (window.pageYOffset || root.scrollTop || 0);
     const res = top + r.height < band.y || top > band.y + band.height; window.__n=(window.__n||0)+1; if(!res)window.__k=(window.__k||0)+1; return top + r.height < band.y || top > band.y + band.height;
   } catch (err) {
@@ -259,7 +259,7 @@ export default async function init({ env } = {}) {
     const started = performance.now();
     const entry = mount(first);
     mounted.push(entry);
-    const ready = await untilReady(entry.glass, budget); console.log('DBG counts all',window.__a,window.__n,window.__k,document.getElementsByTagName('*').length); console.log('DBG hero ready',ready,Math.round(performance.now()-started),JSON.stringify(crop));
+    const ready = await untilReady(entry.glass, budget); console.log('DBG z',Object.keys(window.__z||{}).join(' ; ')); console.log('DBG counts all',window.__a,window.__n,window.__k,document.getElementsByTagName('*').length); console.log('DBG hero ready',ready,Math.round(performance.now()-started),JSON.stringify(crop));
     if (!ready || performance.now() - started > budget) { teardown(mounted); setState('off'); return; }
     entry.panel.classList.add('is-liquid');
     // The other panels mount lazily: when they come within a viewport of the screen, or after a short grace.

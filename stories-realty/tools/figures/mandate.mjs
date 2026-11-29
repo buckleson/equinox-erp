@@ -76,7 +76,7 @@ export function buildMandate(P) {
     + k.lineSvg(ticks.minor, { tone: "lo" }) + k.lineSvg(ticks.major, { tone: "mid" }) + k.lineSvg(k.ring(0, 0, 3, TZ + 3, P, 14), { tone: "mid" });
   const top = S.cyl(0, 0, 38, TZ, 3, { tone: "hi", steps: 48, bevel: 0.8, ground: true, name: "table.top", litAt: "0 6", lines: dial, step: 0 });
   const needleAngles = [0, 55, 110, 165, 220, 275, 330];       // one dial tick per month of the monthly target
-  S.add({ svg: `<g transform="${planeMatrix(P, [0, 0], TZ + 3.3)}"><g data-needle data-angles="${needleAngles.join(" ")}" transform="rotate(${needleAngles[6]})"><circle class="iso-pivot" r="29"/><path class="iso-line iso-needle" data-tone="lit" data-free="" d="M0 4L0 -29"/></g></g>${k.dotsSvg([k.iso([0, 0, TZ + 3.3], P)], { size: 1.3, tone: "hi" })}`,
+  S.add({ svg: `<g transform="${planeMatrix(P, [0, 0], TZ + 3.3)}"><g data-needle="" data-angles="${needleAngles.join(" ")}" transform="rotate(${needleAngles[6]})"><circle class="iso-pivot" r="29"/><path class="iso-line iso-needle" data-tone="lit" data-free="" d="M0 4L0 -29"/></g></g>${k.dotsSvg([k.iso([0, 0, TZ + 3.3], P)], { size: 1.3, tone: "hi" })}`,
     shapes: [A.ball([0, 0, TZ + 3.6], 0.6, { name: "table.hub" })], at: [0, 0, TZ + 3.5], after: top, name: "table.needle", step: 0 });
   // six ports on the table plinth (the other end of every conduit)
   for (const s of ST) port(S, P, s.tab, "tab" + s.n, { step: 0, owner: `conduit${s.n}` });
