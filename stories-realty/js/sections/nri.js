@@ -31,7 +31,7 @@ export default function init(root, { motion }) {
       place();
     };
 
-    for (const tab of tabs) on(tab, 'click', () => select(tab, false));
+    for (const tab of tabs) on(tab, 'click', () => { tabsRoot.dataset.switched = ''; select(tab, false); });
     on(list, 'keydown', (event) => {
       const i = tabs.indexOf(document.activeElement);
       if (i < 0) return;
@@ -42,6 +42,7 @@ export default function init(root, { motion }) {
       else if (event.key === 'End') next = tabs.length - 1;
       if (next < 0) return;
       event.preventDefault();
+      tabsRoot.dataset.switched = '';
       select(tabs[next], true);
     });
 
