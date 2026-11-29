@@ -760,3 +760,233 @@ moments, cards, backgrounds, copy, copy-tells, icons, perf, sections, effects-us
 library/assets index; hallmark `SKILL.md` and references (craft, layout, gates, patterns,
 microinteractions, responsive, scroll-choreography, fonts, imagery, anatomy, direction, genres,
 macrostructures 01, 04, 14) and `scripts/theme.mjs check` results for faces and hue.
+
+---
+
+# v2 decisions (2026-11-29)
+
+Context for every v2 record: the client judged v1 "maybe 20% of the website", weak on mobile,
+"a little AI-generated", and asked for interactive motion that works while scrolling on phones,
+a cleaner and more premium look, glassmorphism, better layouts and grids, better icons, use of
+the Hallmark, taste and Anatomy skills, and components from the given libraries (Watermelon UI,
+GSAP, liquid-glass-js). Later client decisions: no photographs (none can be supplied now), two
+Anatomy figures. Evidence: `docs/V2-AUDIT.md`. Plan: `docs/V2-PLAN.md`. Where a v2 record
+contradicts a v1 record, the v2 record wins and names what it supersedes.
+
+## ADR-017 · v2 motion budget: scroll choreography on every tier
+
+**Context.** ADR-006 and ADR-016 limited motion to one reveal pattern, two dealt moments and one
+loop, with no card reveals, no parallax and no overshoot, following taste-skill and Hallmark. The
+audit (T5) shows the result reads as static and templated, and the client explicitly asks for the
+opposite. The skills say the user's words win, with the narrowest exception.
+
+**Decision.** Supersede ADR-006's "motion inventory" and its bans on card reveals, parallax and
+overshoot. Keep its engine, properties and parity rules. The v2 inventory is the primitive list in
+V2-PLAN § 4.2 (P1 to P12) and the per-section tables in § 7, nothing else:
+- allowed: batched rises and clip-path mask reveals of cards and tiles (once), parallax on
+  pictures and blooms only (never text), sticky figures that step on desktop **and phones**,
+  sticky stacked cards on phones, two marquee loops (proof, testimonials) with pause controls,
+  Flip layout transitions, micro-interaction overshoot (ADR-022);
+- still banned: scroll-jacking, smooth-scroll libraries (no ScrollSmoother), ScrollTrigger `pin`
+  (sticky is CSS), animating layout properties or shadows, motion on running text, loops without
+  pause, motion without a reduced-motion end state;
+- tiers: `desk`, `wide`, `mob`, reduced (V2-PLAN § 4.1), each through `motion.media()`.
+
+**Alternatives.** Keep v1's budget (the client rejected the result). CSS scroll timelines only
+(Safari/Firefox support still partial; GSAP is already here and needed for SplitText and Flip).
+
+**Consequences.** More ScrollTriggers (≤ 50, batched); Integration measures frame budgets at 4x
+CPU on phones; tests gain "visible at the end" and reduced-motion checks for every new primitive.
+Hallmark gates relaxed on the record: 12 (overshoot, ADR-022), the "one reveal" rule
+(craft § 5). taste-skill `[scroll-linked]`, `[scroll-reveal]`, `[pinned]` findings are waived as
+client requirements.
+
+## ADR-018 · Palette re-anchored on the logo: porcelain, star-steel, champagne, navy
+
+**Context.** ADR-005 chose porcelain hue 215, peacock and marigold. The logo is a steel-blue star
+with champagne facets and a champagne serif wordmark. Against it, marigold reads as saffron and
+the cool porcelain as clinical; the page had one temperature (audit T3).
+
+**Decision.** Supersede ADR-005's values (keep its method: designed in OKLCH, shipped as sRGB
+hex/rgba, contrast verified). Warm porcelain paper `#f6f5f1` family, ink `#0e1c2b`, star-steel
+`#2b5677` as the signal, champagne `#c8a464` as the seal (`#7f5f24` when it must be text on
+light), navy `#0d2133` as the field, three tile tints (sand, mist, sage) for gallery meshes only.
+Values and ratios in V2-PLAN § 3.1. Dark grounds at three points (model, testimonials, footer).
+
+**Alternatives.** Keep v1 colours (off-brand). A black-and-gold luxury palette (heavier, and gold
+text fails contrast on dark at small sizes). A serif display face to echo the wordmark (no font
+file can be fetched offline; ADR-004's faces stay).
+
+**Consequences.** Every section CSS is rewritten anyway in v2; the `theme-color` and the A11Y
+contrast test values change; muted text is never used on `paper-3` (4.3:1).
+
+## ADR-019 · Anatomy figures built at build time from a vendored kit
+
+**Context.** The site had no pictures and the client asked for the Anatomy skill (MIT): crafted
+isometric figures with many small precise parts. The skill offers an SVG kit (Node) and optional
+WebGL/3D. Our stack is static, vanilla, with a dependency-free `build.mjs`.
+
+**Decision.**
+- Vendor `anatomy/kit/{iso-kit.mjs, lathe.mjs, tube.mjs, audit.mjs, iso.css}` unmodified into
+  `tools/figures/kit/` with its licence. `tools/figures/build.mjs` (WS-A) generates committed
+  outputs: two inline SVG partials (`src/partials/figures/storeys.html` for `#model`,
+  `mandate.html` for `#mandate`), a standalone hero still and nine maquette SVGs in
+  `assets/figures/`. The site build includes the partials and never runs the kit.
+- SVG only: no WebGL, no 3D mode (a building and a desk gain nothing from shaders; phones keep
+  their frames).
+- Runtime: one GSAP timeline per figure built from data attributes (`data-step`, `data-enter`,
+  `data-m`, `data-lit-at`, `data-exit`), stepped (not scrubbed) by caption ScrollTriggers with a
+  .7 s ease toward the target step (the skill's "ease toward targets"), in `js/core/figure.js`.
+  The authored SVG is the finished figure, so reduced motion, no GSAP and no JS show it complete.
+- Craft and verification follow the skill: parts lists first, four-tone shading, one lit part,
+  lines that resolve, `--audit` to `audit passed` where tubes and round parts exist,
+  `scripts/lines.mjs` to `line ends: 0`. Words never appear in the drawing; plate corners use our
+  label style (no uppercase or mono, Hallmark Floor 9).
+- Tokens: the kit's `--anatomy-*` variables are set in `tokens.css` (light and navy sets) and
+  consumed by `css/figure.css`; standalone SVGs embed the same values from `tools/figures/palette.mjs`.
+
+**Alternatives.** Hand-drawn SVG (no craft tooling, the v1 tower was the result). Rendering the
+kit in the browser (ships the kit to every visitor, slower first paint). WebGL figures (heavier,
+mobile risk). Raster renders (blurry at 2x, heavier, no step animation).
+
+**Consequences.** Two inline SVGs add up to about 56 KB gzip to the HTML (budget in ADR-021);
+regenerating a figure is a deliberate step (`--check` catches staleness). Hallmark gate 80 (drawn
+buildings) is waived on the record: the client asked for these figures, and every part maps to a
+real stage, desk or typology. The v1 `shared/tower.html` and ADR-009's "labelled tower diagram"
+are superseded.
+
+## ADR-020 · A photo-free project gallery, with optional build-time photo slots
+
+**Context.** The client wants a collage-style bento gallery with enlarge and a lightbox, and then
+decided to supply no photographs (no AI generation, stock sites blocked). v1 had 19 hidden photo
+slots (Hallmark REFLEX 68) and a card grid.
+
+**Decision.**
+- The gallery **replaces** v1's case grid in `#cases` (same 19 projects, filters and counts) as a
+  bento of designed tiles: a typology mesh, an Anatomy maquette (7 typologies; projects whose type
+  CONTENT.md does not state use a neutral "presentation desk" model, so no type is invented), a G3
+  glass plate with the name, outcome and status, hover details, a Flip-based viewer with keyboard
+  and swipe. Spans per filter are fixed in V2-PLAN § 8.7 so no view has a hole.
+- Optional photos: `build.mjs` replaces `<!-- @photo <slot> -->` markers with an `<img>` **only
+  when** the file in `src/photo-slots.json` exists; otherwise it emits nothing. No runtime probing
+  (a missing-file request would log console errors and cost a round trip). Same mechanism for the
+  founder portrait and a hero photo.
+
+**Alternatives.** Runtime `Image()` probes (404s in the console, layout shift). Keeping hidden
+empty slots (REFLEX 68). Gradient tiles without drawings (Hallmark 81, "an empty wash").
+
+**Consequences.** The gallery is complete today; dropping a WebP in `assets/img/projects/` and
+rebuilding upgrades a tile with no layout change. Supersedes HANDOFF § 9's case-cover procedure
+(the new procedure: add the file, rebuild, commit).
+
+## ADR-021 · More GSAP plugins, one vendor request, amended budgets
+
+**Context.** v2 needs Flip (gallery filter, tile-to-viewer morph), touch gestures (viewer swipe)
+and line drawing (figures, corridors, compare checks). All GSAP plugins are free since 3.13 and
+available locally at 3.15.1. ADR-011 capped initial JS at 75 KB gzip and requests at 20.
+
+**Decision.**
+- Vendor **Flip** (9.7 KB gz), **Observer** (4.3 KB) and **DrawSVGPlugin** (2.2 KB). Not
+  vendored: Draggable and InertiaPlugin (Observer covers swipe for 17 KB less), ScrollSmoother
+  (scroll-jacking), MotionPathPlugin (not needed), CustomEase (the 60fps curve is exactly
+  `back.out(1.7)`).
+- `build.mjs` concatenates the six vendor files, unmodified with their banners, into
+  `js/vendor.js` (one deferred request instead of three; with v2's plugins it saves five).
+- Amend ADR-011: initial JS ≤ 100 KB gzip (vendor about 66, own ≤ 33), CSS ≤ 40 KB, HTML ≤ 95 KB
+  (inline figures), first-load images ≤ 200 KB, requests ≤ 18, Lighthouse mobile Performance ≥ 85
+  (was 90: the inline figures cost parse time), the rest unchanged.
+
+**Alternatives.** Lazy-load Flip and Observer when the gallery nears (saves 14 KB on first load
+for more code and a request later; revisit only if the budget is missed). Hand-written swipe and
+FLIP (more own code and edge cases than the plugins).
+
+**Consequences.** PERF-01/02/04/05 thresholds change (V2-TEST-NOTES); ROB-04 blocks `js/vendor.js`.
+
+## ADR-022 · Micro-interaction tokens from 60fps.design (overshoot on small transforms)
+
+**Context.** The client points to 60fps.design. Its measured signature is transform
+`0.15s cubic-bezier(0.175,0.885,0.32,1.275)` (easeOutBack), opacity `0.5s ease`, colour
+`0.2s cubic-bezier(0.44,0,0.56,1)`. Hallmark gate 12 forbids overshoot on UI state.
+
+**Decision.** Add the token set in V2-PLAN § 3.8 (`--ease-spring`, `--ease-spring-soft`,
+`--ease-fade`, `--ease-color`, `--dur-tap/press-in/color/fade/indicator`, `--mi-*` amounts) and
+five recipes: press, hover lift, chip select, toggle, tab indicator (plus arrow nudge). Waive gate
+12 with a guard: overshoot only on transforms of ≤ 4 px or ≤ 4 % scale and on indicators, never on
+entrances, layout or content. Reduced motion keeps only colour and opacity at 150 ms.
+
+**Consequences.** One feel across buttons, chips, tabs, the dock and the sheet; MI tests check the
+press scale and indicator alignment.
+
+## ADR-023 · Placeholder testimonials: flagged, visible as samples, blocked from release
+
+**Context.** The client asked for a testimonials marquee with about ten mock quotes. Hallmark Floor
+8 and taste-skill ban invented testimonials; ADR-015 banned them in v1. Publishing invented quotes
+on a public preview could mislead visitors.
+
+**Decision.** Ship ten sample quotes (V2-PLAN § 8.4) because the client asked, under these
+controls: attribution by role, company type and city only (no names, no real companies, no
+attribution that identifies a client in CONTENT.md); no figures beyond STORIES' published ones;
+`data-placeholder` on the section and each card and a `PLACEHOLDER CONTENT` comment in the
+partial; `build.mjs` prints the count on every build and `--release` exits 1 until none remain;
+a visible note under the rows says they are sample quotes (default on, client decision); the
+Hallmark stamp records it as `answered 46a`. Supersedes ADR-015's "no testimonials" for this
+section only.
+
+**Alternatives.** An empty section with a slot (the client wants to see the design). Fake names
+(misleading). No section (ignores the request).
+
+**Consequences.** Launch requires real quotes or removing the section; tests check the markers and
+the release gate.
+
+## ADR-024 · Watermelon UI components ported, not installed
+
+**Context.** The client asked to take components from the given libraries. Watermelon UI (MIT) is
+React, Tailwind and Motion, installed through a shadcn registry; our stack has no framework or
+bundler.
+
+**Decision.** Port 14 specific components and blocks (V2-PLAN § 5, W1 to W14) by taking their
+layout, measurements and motion values and rebuilding them in vanilla HTML, CSS and GSAP; map
+Motion springs to GSAP eases (for example fluid-tabs' stiffness 280, damping 25, mass 0.8 →
+`back.out(1.2)` .32 s). Never copy their demo copy or images (their demos hot-link Unsplash).
+Credit them in `ATTRIBUTIONS.md` with each source path, plus a short footer credit line.
+
+**Alternatives.** Install React islands (violates ADR-001, adds a build tool). Ignore the library
+(ignores the request).
+
+**Consequences.** No new runtime; the ports live in shared CSS (`.bezel`, `.marquee`), `ui.js`
+(`marquee`, `indicator`) and the owning sections.
+
+## ADR-025 · Icons: Lucide kept, with a size and container system
+
+**Context.** The client finds the icons weak and allows Phosphor (MIT) as the single family. The
+audit (T10) shows the problem is usage: 20 px icons floating in large tiles, one stroke weight at
+every size, a `sparkles` glyph.
+
+**Decision.** Keep Lucide (offline, licensed, sprite tooling in place). Three sizes on the 24 grid
+with matched strokes (20/1.75, 24/1.6, 32/1.25), a hairline `.icon-ring` container for feature
+icons (not a coloured tile, Hallmark gate 3 holds), steel colour on light and champagne on navy,
+`sparkles` retired. New symbols listed in V2-PLAN § 3.6. Supersedes nothing in ADR-014 except the
+single 1.75 stroke.
+
+**Alternatives.** Phosphor duotone (attractive, but not vendored here, a new extraction pipeline,
+and duotone fills fight the line language of the Anatomy figures).
+
+**Consequences.** Icons read as deliberate at each size; the figures carry the illustrative load.
+
+## ADR-026 · Information architecture v2
+
+**Context.** The client asked for an About section (who, mission, vision, what a mandate is, why
+different), a bento gallery, testimonials, wordmarks and a better FAQ, plus two Anatomy figures.
+
+**Decision.** 17 sections (V2-PLAN § 2.1): `home, proof, about, mandate, founder, catalysts,
+services, model, cases, capital, nri, alliances, testimonials, why, team, faq, contact`. `#about`
+becomes the company story (the founder moves to `#founder`, keeping v1's content verbatim);
+`#mandate` explains a mandate step by step with Fig 2; `#proof` becomes a wordmark marquee of
+projects, developers and funding partners (the v1 stat ticker's figures move into About's numbers
+grid); `#cases` becomes the gallery; `#testimonials` is new; the FAQ grows to 13 questions in three
+groups (six new ones answered only from CONTENT.md). Desktop nav hrefs are unchanged ("Case
+studies" is labelled "Projects"); the sheet lists 10 links; the team is set in type without
+initials. Supersedes PLAN.md § 1.1 and the relevant § 4 entries.
+
+**Consequences.** Test updates in V2-TEST-NOTES § 1; four workstreams with non-overlapping
+ownership (V2-PLAN § 10).
