@@ -1,0 +1,170 @@
+{
+  "case-amberstone": {
+    "file": "assets/img/projects/amberstone.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Amberstone project by its developer, the site STORIES sold ₹360 Cr of in 5 months",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-taj-skyview": {
+    "file": "assets/img/projects/taj-skyview.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Taj Skyview branded residences, exterior view",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-lamborghini-residences": {
+    "file": "assets/img/projects/lamborghini-residences.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Lamborghini Residences, exterior view",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-geethanjali-urban-x": {
+    "file": "assets/img/projects/geethanjali-urban-x.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Geethanjali Urban X villas and Block A apartments",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-natura": {
+    "file": "assets/img/projects/natura.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Villas at Natura Atavi",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-makuta": {
+    "file": "assets/img/projects/makuta.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Makuta experience centre",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-sterlitee-regal-park": {
+    "file": "assets/img/projects/sterlitee-regal-park.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Sterlitee Regal Park villas, Electronic City",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-cradle-of-life": {
+    "file": "assets/img/projects/cradle-of-life.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Cradle of Life senior living, Talegaon",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-endeavour-groups": {
+    "file": "assets/img/projects/endeavour-groups.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Endeavour Evara, Electronic City Phase I",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-earth-aroma": {
+    "file": "assets/img/projects/earth-aroma.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Earth Aroma villa plots",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-swasya-living": {
+    "file": "assets/img/projects/swasya-living.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Swasya Living project",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-sanghavi-eshan": {
+    "file": "assets/img/projects/sanghavi-eshan.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Sanghavi Eshan project",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-pura-vida-villas": {
+    "file": "assets/img/projects/pura-vida-villas.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Pura Vida Villas",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-vibez-estates": {
+    "file": "assets/img/projects/vibez-estates.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Vibez Estates project",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-lifestyle-housing": {
+    "file": "assets/img/projects/lifestyle-housing.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Lifestyle Housing project",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-homebee-stays": {
+    "file": "assets/img/projects/homebee-stays.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "A HomeBee Stays resort",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-elements": {
+    "file": "assets/img/projects/elements.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Elements project",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-olympia-group": {
+    "file": "assets/img/projects/olympia-group.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Olympia Group project",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "case-artha-axiom": {
+    "file": "assets/img/projects/artha-axiom.webp",
+    "width": 1600,
+    "height": 1200,
+    "alt": "Artha & Axiom project",
+    "sizes": "(min-width: 64rem) 40vw, 50vw",
+    "class": "case__media"
+  },
+  "founder-portrait": {
+    "file": "assets/img/photos/sudeep-swaroop-800.webp",
+    "width": 800,
+    "height": 1000,
+    "alt": "Sudeep Swaroop, founder and CEO of STORIES Realty",
+    "sizes": "(min-width: 64rem) 28vw, 80vw",
+    "class": "founder__photo"
+  },
+  "hero-photo": {
+    "file": "assets/img/photos/hero-1920.webp",
+    "width": 1920,
+    "height": 2400,
+    "alt": "A STORIES Realty project (replace this alt text when the photo is supplied)",
+    "sizes": "(min-width: 64rem) 50vw, 100vw",
+    "class": "hero__photo"
+  }
+}

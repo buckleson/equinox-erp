@@ -1,5 +1,5 @@
 @layer components {
-  /* ---- Icon ---- */
+  /* ---- Icon (ADR-025): three sizes on the 24 grid, each with its own stroke. Never scaled to other sizes. ---- */
   .icon {
     display: inline-block;
     flex-shrink: 0;
@@ -12,9 +12,36 @@
     stroke-linejoin: round;
     vertical-align: -0.25em;
   }
-  .icon--lg { width: 1.5rem; height: 1.5rem; }
+  .icon--lg { width: 1.5rem; height: 1.5rem; stroke-width: 1.6; }
+  .icon--xl { width: 2rem; height: 2rem; stroke-width: 1.25; }
 
-  /* ---- Buttons ---- */
+  /* Arrow nudge (--mi-nudge): any arrow inside a hovered link or button. Diagonal arrows move up and right. */
+  .icon--arrow, .icon--diag { transition: transform var(--dur-tap) var(--ease-spring); }
+
+  /* Feature icon container: a hairline ring, no fill, never a coloured tile. */
+  .icon-ring {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 50%;
+    color: var(--color-steel);
+    transition: border-color var(--dur-color) var(--ease-color), color var(--dur-color) var(--ease-color);
+  }
+  .icon-ring .icon { transition: transform var(--dur-tap) var(--ease-spring); }
+  @media (min-width: 48rem) { .icon-ring { width: 3.5rem; height: 3.5rem; } }
+  @media (hover: hover) {
+    :is(a, button):hover .icon-ring, .icon-ring:is(a, button):hover { border-color: var(--color-steel); }
+    :is(a, button):hover .icon-ring .icon, .icon-ring:is(a, button):hover .icon { transform: translateY(var(--mi-lift-sm)); }
+  }
+  [data-ground="navy"] .icon-ring,
+  [data-ground="navy-mesh"] .icon-ring,
+  .glass-navy .icon-ring,
+  .bezel--navy .icon-ring { border-color: var(--color-on-navy-a20); color: var(--color-champagne); }
+
+  /* ---- Buttons: press, hover lift and arrow nudge (§ 3.8). Overshoot stays within 4 px / 4 %. ---- */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -32,13 +59,19 @@
     text-decoration: none;
     cursor: pointer;
     transition:
-      background-color var(--dur-short) var(--ease-out),
-      border-color var(--dur-short) var(--ease-out),
-      color var(--dur-short) var(--ease-out),
-      transform var(--dur-short) var(--ease-out);
+      background-color var(--dur-color) var(--ease-color),
+      border-color var(--dur-color) var(--ease-color),
+      color var(--dur-color) var(--ease-color),
+      transform var(--dur-tap) var(--ease-spring);
   }
-  .btn .icon--arrow { transition: transform var(--dur-short) var(--ease-out); }
-  .btn:active { transform: translateY(1px) scale(0.985); }
+  .btn:active:not(:disabled) {
+    transform: scale(var(--mi-press));
+    transition:
+      background-color var(--dur-color) var(--ease-color),
+      border-color var(--dur-color) var(--ease-color),
+      color var(--dur-color) var(--ease-color),
+      transform var(--dur-press-in) var(--ease-out);
+  }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 
   .btn--primary { background-color: var(--color-ink); color: var(--color-surface); }
@@ -47,25 +80,33 @@
     border-color: var(--color-ink-a24);
     color: var(--color-ink);
   }
-  [data-ground="navy"] .btn--secondary {
+  [data-ground="navy"] .btn--secondary,
+  [data-ground="navy-mesh"] .btn--secondary {
     border-color: var(--color-on-navy-a20);
     color: var(--color-on-navy);
   }
+  /* A primary button on navy flips to the light fill. */
+  [data-ground="navy"] .btn--primary,
+  [data-ground="navy-mesh"] .btn--primary { background-color: var(--color-on-navy); color: var(--color-navy); }
 
   @media (hover: hover) {
     .btn--primary:hover:not(:disabled) {
       background-color: var(--color-ink-hover);
-      transform: translateY(-1px);
+      transform: translateY(var(--mi-lift-sm));
     }
-    .btn--primary:hover:not(:disabled):active { transform: translateY(1px) scale(0.985); }
+    [data-ground="navy"] .btn--primary:hover:not(:disabled),
+    [data-ground="navy-mesh"] .btn--primary:hover:not(:disabled) { background-color: var(--color-surface); }
+    .btn--primary:hover:not(:disabled):active { transform: scale(var(--mi-press)); }
     .btn--secondary:hover:not(:disabled) { background-color: var(--color-paper-2); }
-    [data-ground="navy"] .btn--secondary:hover:not(:disabled) { background-color: var(--color-navy-2); }
-    .btn:hover:not(:disabled) .icon--arrow { transform: translateX(3px); }
+    [data-ground="navy"] .btn--secondary:hover:not(:disabled),
+    [data-ground="navy-mesh"] .btn--secondary:hover:not(:disabled) { background-color: var(--color-navy-2); }
+    :is(a, button):hover:not(:disabled) .icon--arrow { transform: translateX(var(--mi-nudge)); }
+    :is(a, button):hover:not(:disabled) .icon--diag { transform: translate(2px, -2px); }
   }
 
-  /* ---- Text link: underline draws in peacock on hover, transform-free ---- */
+  /* ---- Text link: underline draws in steel on hover, transform-free ---- */
   .link {
-    --link-line: var(--color-peacock);
+    --link-line: var(--color-steel);
     --link-rule: var(--color-rule);
     padding-bottom: var(--space-3xs);
     color: var(--color-ink);
@@ -75,50 +116,141 @@
       linear-gradient(var(--link-rule), var(--link-rule)) left bottom / 100% 1px no-repeat;
     transition: background-size var(--dur-short) var(--ease-out);
   }
-  [data-ground="navy"] .link {
-    --link-line: var(--color-marigold);
-    --link-rule: var(--color-on-navy-rule);
+  [data-ground="navy"] .link,
+  [data-ground="navy-mesh"] .link {
+    --link-line: var(--color-champagne);
+    --link-rule: var(--color-on-navy-a12);
     color: var(--color-on-navy);
   }
   @media (hover: hover) {
     .link:hover { background-size: 100% 1px, 100% 1px; }
   }
 
-  /* ---- Chip ---- */
+  /* ---- Chip: a static label, or a filter/tab/toggle when it is a button or carries aria state ---- */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
     padding: var(--space-2xs) var(--space-sm);
     border-radius: var(--radius-pill);
-    background-color: var(--color-peacock-soft);
-    color: var(--color-peacock-strong);
+    background-color: var(--color-steel-soft);
+    color: var(--color-steel-strong);
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
   }
-  .chip--live { background-color: var(--color-marigold-soft); color: var(--color-ink); }
+  .chip--live { background-color: var(--color-champagne-soft); color: var(--color-ink); }
+  button.chip, a.chip, .chip[role="tab"] {
+    min-height: var(--tap-min);
+    padding-inline: var(--space-md);
+    border: 1px solid var(--color-rule);
+    background-color: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-color) var(--ease-color),
+      border-color var(--dur-color) var(--ease-color),
+      color var(--dur-color) var(--ease-color),
+      transform var(--dur-tap) var(--ease-spring);
+  }
+  button.chip:active, a.chip:active, .chip[role="tab"]:active {
+    transform: scale(var(--mi-press-sm));
+    transition-duration: var(--dur-color), var(--dur-color), var(--dur-color), var(--dur-press-in);
+    transition-timing-function: var(--ease-color), var(--ease-color), var(--ease-color), var(--ease-out);
+  }
+  .chip[aria-pressed="true"], .chip[aria-selected="true"], .chip[aria-current="true"] {
+    border-color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+  }
+  /* Inside an indicator group the shared pill paints the selected fill instead. */
+  [data-indicator] .chip[aria-pressed="true"],
+  [data-indicator] .chip[aria-selected="true"],
+  [data-indicator] .chip[aria-current="true"] { background-color: transparent; border-color: transparent; }
+  [data-ground="navy"] button.chip, [data-ground="navy-mesh"] button.chip { border-color: var(--color-on-navy-a20); color: var(--color-on-navy); }
+  [data-ground="navy"] .chip[aria-pressed="true"],
+  [data-ground="navy-mesh"] .chip[aria-pressed="true"] { border-color: var(--color-on-navy); background-color: var(--color-on-navy); color: var(--color-navy); }
+  @media (hover: hover) {
+    button.chip:hover:not([aria-pressed="true"]):not([aria-selected="true"]) { border-color: var(--color-steel); }
+  }
 
-  /* ---- Glass ---- */
+  /* ---- Shared indicator (P11, ui.indicator): one pill moves under the active item ---- */
+  [data-indicator] { position: relative; isolation: isolate; }
+  .indicator {
+    position: absolute;
+    z-index: -1;
+    top: var(--ind-t, 0);
+    left: 0;
+    width: var(--ind-base, 0px);
+    height: var(--ind-h, 100%);
+    border-radius: var(--indicator-radius, var(--radius-pill));
+    background: var(--indicator-bg, var(--color-ink));
+    transform-origin: 0 50%;
+    transform: translateX(var(--ind-x, 0px)) scaleX(var(--ind-s, 1));
+    transition: transform var(--dur-indicator) var(--ease-spring-soft), opacity var(--dur-color) var(--ease-color);
+    pointer-events: none;
+  }
+  /* Hidden only while JS has not measured yet; without JS the page has no indicator to hide. */
+  html.js .indicator:not([data-ready]) { opacity: 0; }
+  [data-ground="navy"] .indicator, [data-ground="navy-mesh"] .indicator { --indicator-bg: var(--color-on-navy); }
+
+  /* ---- Glass recipes G1 to G5 (§ 3.4). Only ever over a mesh, a figure, a photograph or a dark ground. ---- */
+  /* G1 chrome: header pill, top bar, dock, sheet */
+  .glass-chrome {
+    position: relative;
+    background: var(--glass-chrome-bg);
+    -webkit-backdrop-filter: var(--blur-chrome);
+    backdrop-filter: var(--blur-chrome);
+    border: 1px solid var(--color-white-a55);
+    box-shadow: var(--shadow-chrome);
+  }
+  .glass-chrome--strong { background: var(--glass-chrome-bg-strong); }
+
+  /* G2 panel: keeps the v1 .glass class and its data-liquid contract */
   .glass {
     position: relative;
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    backdrop-filter: blur(20px) saturate(1.4);
-    border: 1px solid var(--glass-border);
+    background: var(--glass-panel-bg);
+    -webkit-backdrop-filter: var(--blur-panel);
+    backdrop-filter: var(--blur-panel);
+    border: 1px solid var(--color-white-a55);
     box-shadow: var(--shadow-glass);
   }
-  .glass--strong { background: var(--glass-bg-strong); }
+  .glass--strong { background: var(--glass-chrome-bg-strong); }
+
+  /* G3 plate: gallery tile plates, corridor labels (inset highlight only, no outer edge) */
+  .glass-plate {
+    position: relative;
+    border-radius: var(--radius-md);
+    background: var(--glass-plate-bg);
+    -webkit-backdrop-filter: var(--blur-plate);
+    backdrop-filter: var(--blur-plate);
+    box-shadow: inset 0 1px 0 var(--color-white-a85);
+  }
+
+  /* G5 navy glass: testimonial cards, model figure plate, HomeBee card */
+  .glass-navy {
+    position: relative;
+    background: var(--glass-navy-bg);
+    -webkit-backdrop-filter: var(--blur-navy);
+    backdrop-filter: var(--blur-navy);
+    border: 1px solid var(--color-on-navy-a12);
+    box-shadow: var(--shadow-navy);
+    color: var(--color-on-navy);
+  }
+
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass, .glass--strong { background: var(--glass-bg-fallback); }
+    .glass-chrome, .glass-chrome--strong, .glass, .glass--strong, .glass-plate { background: var(--glass-fallback); }
+    .glass-navy { background: var(--glass-navy-fallback); }
   }
   @media (prefers-reduced-transparency: reduce) {
-    .glass, .glass--strong {
+    .glass-chrome, .glass-chrome--strong, .glass, .glass--strong, .glass-plate {
       background: var(--color-surface);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
+    .glass-navy { background: var(--color-navy-2); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
+
   /* The liquid layer paints the refraction; the panel keeps its border and highlight. */
   .glass.is-liquid {
     background: transparent;
@@ -135,6 +267,234 @@
   }
   .glass.is-liquid > :not(.liquid-layer) { position: relative; z-index: 1; }
 
+  /* ---- G4 bezel (not blurred): outer shell, inner surface, concentric radii (Watermelon testimonials-2) ---- */
+  .bezel {
+    padding: var(--radius-bezel);
+    border: 1px solid var(--color-ink-a06);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(180deg, var(--color-steel-a12), var(--color-champagne-a12));
+  }
+  .bezel__inner {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    padding: var(--bezel-pad, clamp(1.5rem, 1.2rem + 1vw, 2rem));
+    border-radius: calc(var(--radius-xl) - var(--radius-bezel));
+    background: var(--color-surface);
+    box-shadow: var(--shadow-bezel);
+    overflow: hidden;
+  }
+  /* Hover wash: opacity 300 ms, scale 1.5 to 1 over 500 ms. */
+  .bezel__inner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 50% 0%, var(--color-steel-a12) 0%, var(--color-steel-a0) 70%);
+    opacity: 0;
+    transform: scale(1.5);
+    pointer-events: none;
+    transition: opacity var(--dur-long) var(--ease-fade), transform var(--dur-fade) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .bezel:hover .bezel__inner::before { opacity: 1; transform: scale(1); }
+  }
+  /* G5 bezel on navy */
+  .bezel--navy {
+    border-color: var(--color-on-navy-a08);
+    background: linear-gradient(180deg, var(--color-on-navy-a12), var(--color-steel-a12));
+    color: var(--color-on-navy);
+  }
+  .bezel--navy .bezel__inner {
+    background: var(--color-navy-2);
+    box-shadow: var(--shadow-navy), 0 0 0 1px var(--color-on-navy-a12);
+  }
+  .bezel--navy .bezel__inner::before {
+    background: radial-gradient(circle at 50% 0%, var(--color-champagne-a12) 0%, var(--color-champagne-a0) 70%);
+  }
+
+  /* ---- Gallery meshes (§ 3.5): two radial blooms over a base ---- */
+  [data-mesh="villa"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-sand) 0%, var(--color-bloom-sand-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-sage) 0%, var(--color-bloom-sage-0) 72%), var(--color-paper); }
+  [data-mesh="plots"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-sage) 0%, var(--color-bloom-sage-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%), var(--color-paper); }
+  [data-mesh="senior"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-mist) 0%, var(--color-bloom-mist-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%), var(--color-paper); }
+  [data-mesh="resort"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-mist) 0%, var(--color-bloom-mist-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-sage) 0%, var(--color-bloom-sage-0) 72%), var(--color-paper); }
+  [data-mesh="pavilion"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-sand) 0%, var(--color-bloom-sand-0) 72%), var(--color-paper); }
+  [data-mesh="desk"] { background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-steel) 0%, var(--color-bloom-steel-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-champagne) 0%, var(--color-bloom-champagne-0) 72%), var(--color-paper-2); }
+  [data-mesh="dark"] {
+    color: var(--color-on-navy);
+    --color-focus: var(--color-focus-on-navy);
+    background: radial-gradient(60% 70% at 90% 10%, var(--color-bloom-navy-steel) 0%, var(--color-bloom-navy-steel-0) 72%), radial-gradient(60% 70% at 8% 94%, var(--color-bloom-navy-champagne) 0%, var(--color-bloom-navy-champagne-0) 72%), var(--color-navy);
+  }
+
+  /* ---- Wordmarks (§ 3.7): typographic logos in our two families, no logo files ---- */
+  .wordmark {
+    display: inline-block;
+    max-width: none;
+    color: var(--color-ink-2);
+    line-height: var(--lh-tight);
+    white-space: nowrap;
+    transition: color var(--dur-color) var(--ease-color);
+  }
+  a.wordmark:hover, .wordmark:focus-visible, .wordmark:focus-within { color: var(--color-ink); }
+  [data-ground="navy"] .wordmark, [data-ground="navy-mesh"] .wordmark { color: var(--color-on-navy-muted); }
+  [data-ground="navy"] a.wordmark:hover, [data-ground="navy-mesh"] a.wordmark:hover { color: var(--color-on-navy); }
+  .wordmark--caps { font-family: var(--font-display); font-weight: var(--weight-strong); text-transform: uppercase; letter-spacing: 0.14em; font-size: 1.125rem; }
+  .wordmark--title { font-family: var(--font-display); font-weight: var(--weight-display); letter-spacing: -0.01em; font-size: 1.5rem; }
+  .wordmark--wide { font-family: var(--font-body); font-weight: var(--weight-strong); text-transform: uppercase; letter-spacing: 0.28em; font-size: var(--text-sm); }
+  .wordmark--ruled { position: relative; padding-block: var(--space-xs); font-family: var(--font-body); font-weight: var(--weight-body); font-size: 1.25rem; }
+  .wordmark--ruled::before, .wordmark--ruled::after { content: ""; position: absolute; left: 0; width: 100%; height: 1px; background: var(--color-rule); }
+  .wordmark--ruled::before { top: 0; }
+  .wordmark--ruled::after { bottom: 0; }
+  /* Marquee separator: a four-point star in champagne (inline SVG, aria-hidden). */
+  .wordmark-star { flex-shrink: 0; width: 0.625rem; height: 0.625rem; fill: var(--color-champagne); }
+
+  /* ---- Marquee (P7, ui.marquee): CSS loop, JS clones the copy and owns pause states ----
+     Markup: .marquee[data-marquee] > .marquee__row[style="--marquee-dur: 70s"][data-dir="reverse"?] > .marquee__copy > items.
+     Without JS or under reduced motion the row is a static, wrapping list. */
+  .marquee {
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .marquee__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
+  .marquee__copy { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: var(--marquee-gap, var(--space-2xl)); }
+  .marquee[data-running] {
+    -webkit-mask-image: linear-gradient(90deg, transparent, var(--color-mask) 8%, var(--color-mask) 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, var(--color-mask) 8%, var(--color-mask) 92%, transparent);
+  }
+  .marquee[data-running] .marquee__row {
+    flex-wrap: nowrap;
+    gap: 0;
+    width: max-content;
+    animation: marquee-scroll var(--marquee-dur) linear infinite;
+  }
+  .marquee[data-running] .marquee__copy { flex-wrap: nowrap; padding-right: var(--marquee-gap, var(--space-2xl)); }
+  .marquee[data-running] .marquee__row[data-dir="reverse"] { animation-direction: reverse; }
+  .marquee[data-paused] .marquee__row { animation-play-state: paused; }
+  @keyframes marquee-scroll {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+  /* Pause button: knob toggle, 44px target, icon crossfade */
+  .marquee-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    border: 1px solid var(--color-rule);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-ink);
+    transition: border-color var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
+  }
+  .marquee-toggle:active { transform: scale(var(--mi-press-sm)); }
+  .marquee-toggle .icon { grid-area: 1 / 1; transition: opacity var(--dur-tap) var(--ease-color); }
+  .marquee-toggle .icon-play { opacity: 0; }
+  .marquee-toggle[aria-pressed="true"] .icon-play { opacity: 1; }
+  .marquee-toggle[aria-pressed="true"] .icon-pause { opacity: 0; }
+  [data-ground="navy"] .marquee-toggle, [data-ground="navy-mesh"] .marquee-toggle { border-color: var(--color-on-navy-a20); color: var(--color-on-navy); }
+  html:not(.motion-ok) .marquee-toggle { display: none; }
+  @media (hover: hover) { .marquee-toggle:hover { border-color: var(--color-steel); } }
+
+  /* ---- Rail (ui.rail): mobile snap list; from 48rem the track is a plain grid (--rail-cols) ----
+     Markup: .rail[data-rail] > .rail__track > .rail__item* ; optional .rail__bar > button[data-rail-prev|next] + [data-rail-count]. */
+  .rail { position: relative; }
+  .rail__track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--rail-cols, 3), minmax(0, 1fr));
+    gap: var(--gap);
+  }
+  .rail__bar { display: none; }
+  @media (max-width: 47.99rem) {
+    .rail__track {
+      display: flex;
+      gap: var(--space-md);
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      padding-block: var(--space-2xs);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .rail__track::-webkit-scrollbar { display: none; }
+    .rail__item { flex: 0 0 calc(100% - var(--rail-peek) * 2); min-width: 0; scroll-snap-align: start; }
+    .rail__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    html:not(.js) .rail__bar { display: none; }
+  }
+  .rail__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+  .rail__buttons { display: flex; gap: var(--space-xs); }
+  .rail__btn {
+    display: inline-grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    border: 1px solid var(--color-rule);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-ink);
+    transition: border-color var(--dur-color) var(--ease-color), opacity var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
+  }
+  .rail__btn:active:not([aria-disabled="true"]) { transform: scale(var(--mi-press-sm)); }
+  .rail__btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+  [data-ground="navy"] .rail__btn, [data-ground="navy-mesh"] .rail__btn { border-color: var(--color-on-navy-a20); color: var(--color-on-navy); }
+  @media (hover: hover) { .rail__btn:hover:not([aria-disabled="true"]) { border-color: var(--color-steel); } }
+
+  /* ---- Sticky stack (P5, ui.stack): under 48rem each card sticks below the header; the previous one
+     scales back and dims as the next arrives. From 48rem the list is the section's own grid. ---- */
+  .stack { display: grid; gap: var(--space-md); }
+  @media (max-width: 47.99rem) {
+    html.motion-ok .stack > * {
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-md) + var(--i, 0) * 0.75rem);
+      transform-origin: top center;
+    }
+    html.motion-ok .stack > *::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--color-ink);
+      opacity: var(--stack-dim, 0);
+      pointer-events: none;
+    }
+  }
+
+  /* ---- Progress ring (W13): a conic ring driven by --p (0 to 100), for sticky-figure step progress ---- */
+  .progress-ring {
+    --p: 0;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: conic-gradient(var(--color-steel) calc(var(--p) * 1%), var(--color-rule) 0);
+  }
+  .progress-ring::after {
+    content: "";
+    position: absolute;
+    inset: 0.15rem;
+    border-radius: 50%;
+    background: var(--progress-ring-bg, var(--color-surface));
+  }
+  /* Linear sibling: a 2px hairline scaled by --p (header progress). */
+  .progress-line {
+    --p: 0;
+    height: 2px;
+    background: var(--color-steel);
+    transform-origin: 0 50%;
+    transform: scaleX(calc(var(--p) / 100));
+  }
+
   /* ---- Panel and card ---- */
   .panel {
     padding: var(--space-lg);
@@ -143,16 +503,47 @@
   @media (min-width: 48rem) { .panel { padding: var(--space-xl); } }
 
   .card {
-    padding: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    position: relative;
+    padding: var(--space-lg);
     border-radius: var(--radius-lg);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-1);
   }
-  a.card { transition: box-shadow var(--dur-short) var(--ease-out); }
-  @media (hover: hover) { a.card:hover { box-shadow: var(--shadow-2); } }
+  @media (min-width: 48rem) { .card { padding: var(--space-xl); } }
+  /* Linked cards: the hover shadow fades in on a pseudo-element (never animate box-shadow), lift and press are transforms. */
+  a.card {
+    display: block;
+    isolation: isolate;
+    transition: transform var(--dur-tap) var(--ease-spring);
+  }
+  a.card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--shadow-2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-color) var(--ease-color);
+  }
+  a.card:active { transform: scale(var(--mi-press)); transition-duration: var(--dur-press-in); transition-timing-function: var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    a.card:hover { transform: translateY(var(--mi-lift)); }
+    a.card:hover:active { transform: scale(var(--mi-press)); }
+    a.card:hover::after { opacity: 1; }
+  }
 
-  /* ---- Figures ---- */
-  [data-count] { display: inline-block; font-variant-numeric: tabular-nums; }
+  /* ---- Figures: tabular numerals everywhere (F6) ---- */
+  [data-count], .figure, .numeral, .stat__value { font-variant-numeric: tabular-nums; }
+  [data-count] { display: inline-block; }
+  .numeral {
+    font-family: var(--font-display);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-numeral);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-display);
+  }
   .stat { display: flex; flex-direction: column; gap: var(--space-2xs); max-width: none; }
   .stat__value { display: block; }
   .stat__label {
@@ -190,7 +581,8 @@
   }
   .skip-link:focus-visible { transform: translateY(0); }
 
-  /* ---- The Storeys tower (hero and #model). Size it with --tower-max-h. ---- */
+  /* ---- LEGACY: the v1 Storeys tower (hero stand-in and v1 #model). WS-A deletes this block together with
+     src/partials/shared/tower.html; nothing new may use it. ---- */
   .tower {
     --tower-max-h: 22rem;
     display: block;
@@ -200,7 +592,6 @@
     margin-inline: auto;
   }
   @media (min-width: 64rem) { .tower { --tower-max-h: min(70svh, 40rem); } }
-
   .tower__ground { stroke: var(--color-ink-a16); stroke-width: 1.5; }
   .tower__floor { transition: opacity var(--dur-long) var(--ease-out); }
   .tower__slab {
@@ -211,12 +602,12 @@
   }
   .tower__mullions {
     fill: none;
-    stroke: var(--color-peacock-a35);
+    stroke: var(--color-steel-a35);
     stroke-width: 16;
     stroke-dasharray: 2 14;
     transition: stroke var(--dur-long) var(--ease-out);
   }
-  .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-champagne); }
   .tower__label {
     display: none;
     fill: var(--color-ink);
@@ -225,32 +616,37 @@
     font-weight: var(--weight-strong);
     transition: fill var(--dur-long) var(--ease-out);
   }
-  .tower__num { fill: var(--color-peacock); }
+  .tower__num { fill: var(--color-steel); }
   .tower__crown { transform-box: fill-box; transform-origin: center; }
   @media (min-width: 48rem) { .tower__label { display: inline; } }
-
-  /* States, set by #model: todo is dim, active is sealed in marigold. */
   .tower__floor[data-state="todo"] { opacity: 0.35; }
-  .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-marigold); stroke-width: 2.5; }
-  .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-champagne); stroke-width: 2.5; }
+  .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-champagne); }
   .tower__floor[data-state="active"] .tower__label { fill: var(--color-ink); }
-
-  /* Navy variant: wrap the include in .tower--navy. */
   .tower--navy .tower__ground { stroke: var(--color-on-navy-a20); }
   .tower--navy .tower__slab { fill: var(--color-navy-2); stroke: var(--color-on-navy-a20); }
   .tower--navy .tower__mullions { stroke: var(--color-on-navy-a20); }
-  .tower--navy .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower--navy .tower__floor[data-stage="7"] .tower__mullions { stroke: var(--color-champagne); }
   .tower--navy .tower__label { fill: var(--color-on-navy); }
-  .tower--navy .tower__num { fill: var(--color-marigold); }
-  .tower--navy .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-marigold); }
-  .tower--navy .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-marigold); }
+  .tower--navy .tower__num { fill: var(--color-champagne); }
+  .tower--navy .tower__floor[data-state="active"] .tower__slab { stroke: var(--color-champagne); }
+  .tower--navy .tower__floor[data-state="active"] .tower__mullions { stroke: var(--color-champagne); }
   .tower--navy .tower__floor[data-state="active"] .tower__label { fill: var(--color-on-navy); }
 
-  /* Reduced motion: colour and opacity only, no movement. */
+  /* ---- Reduced motion: no transforms, colour and opacity only, within 150 ms ---- */
   @media (prefers-reduced-motion: reduce) {
-    .btn { transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
-    .btn .icon--arrow { transition: none; }
-    .btn:active, .btn--primary:hover:not(:disabled) { transform: none; }
-    .btn:hover:not(:disabled) .icon--arrow { transform: none; }
+    .btn, button.chip, a.chip, .chip[role="tab"] {
+      transition: background-color var(--dur-tap) var(--ease-color), border-color var(--dur-tap) var(--ease-color), color var(--dur-tap) var(--ease-color);
+    }
+    .btn:active:not(:disabled), .btn--primary:hover:not(:disabled), .btn--primary:hover:not(:disabled):active,
+    button.chip:active, a.chip:active, .chip[role="tab"]:active,
+    a.card:active, a.card:hover, a.card:hover:active,
+    .marquee-toggle:active, .rail__btn:active { transform: none; }
+    .icon--arrow, .icon--diag, .icon-ring .icon { transition: none; }
+    :is(a, button):hover:not(:disabled) .icon--arrow, :is(a, button):hover:not(:disabled) .icon--diag { transform: none; }
+    .indicator { transition: opacity var(--dur-tap) var(--ease-color); }
+    .bezel__inner::before { transform: none; transition: opacity var(--dur-tap) var(--ease-color); }
+    a.card, .marquee-toggle, .rail__btn { transition: border-color var(--dur-tap) var(--ease-color), opacity var(--dur-tap) var(--ease-color); }
+    a.card::after { transition: opacity var(--dur-tap) var(--ease-color); }
   }
 }

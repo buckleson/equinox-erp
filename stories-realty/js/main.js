@@ -2,22 +2,31 @@
 import { env } from './core/env.js';
 import { qsa } from './core/dom.js';
 import { initMotion } from './core/motion.js';
+import { initUi } from './core/ui.js';
 
 const registry = {
   nav: () => import('./chrome/nav.js'),
   hero: () => import('./sections/hero.js'),
   proof: () => import('./sections/proof.js'),
+  about: () => import('./sections/about.js'),
+  mandate: () => import('./sections/mandate.js'),
+  founder: () => import('./sections/founder.js'),
+  catalysts: () => import('./sections/catalysts.js'),
   services: () => import('./sections/services.js'),
   model: () => import('./sections/model.js'),
   cases: () => import('./sections/cases.js'),
   capital: () => import('./sections/capital.js'),
   nri: () => import('./sections/nri.js'),
+  alliances: () => import('./sections/alliances.js'),
+  testimonials: () => import('./sections/testimonials.js'),
   why: () => import('./sections/why.js'),
+  team: () => import('./sections/team.js'),
   faq: () => import('./sections/faq.js'),
   contact: () => import('./sections/contact.js'),
 };
 
-const ctx = { env, motion: initMotion() };
+const motion = initMotion();
+const ctx = { env, motion, ui: initUi(motion) };
 
 async function start(name, root) {
   try {

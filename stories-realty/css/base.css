@@ -16,7 +16,7 @@
     overflow-x: clip;
     background: var(--color-paper);
     color: var(--color-ink);
-    caret-color: var(--color-peacock);
+    caret-color: var(--color-steel);
     scrollbar-color: var(--color-paper-3) var(--color-paper);
     scroll-behavior: auto;
   }
@@ -94,15 +94,15 @@
   strong, b { font-weight: var(--weight-strong); }
   address { font-style: normal; }
 
-  /* Links: components style .link; plain prose links are peacock and underlined */
+  /* Links: components style .link; plain prose links are steel and underlined */
   a { color: inherit; text-decoration: none; }
   a:not([class]) {
-    color: var(--color-peacock);
+    color: var(--color-steel);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
   }
-  a:not([class]):hover { color: var(--color-peacock-strong); }
+  a:not([class]):hover { color: var(--color-steel-strong); }
 
   /* Focus: instant, never animated, never restyled elsewhere */
   :focus-visible {
@@ -110,6 +110,6 @@
     outline-offset: 2px;
   }
 
-  /* Hero pre-entrance hold (the inline head script adds .enter, removed by hero.js or after 1.6s) */
-  html.enter [data-enter] { opacity: 0; }
+  /* Hero pre-entrance hold (the inline head script adds .js and .enter; .enter is removed by hero.js or after 1.6s) */
+  html.js.enter [data-enter] { opacity: 0; }
 }

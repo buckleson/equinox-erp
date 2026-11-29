@@ -11,13 +11,17 @@ function on(target, type, handler, options) {
 }
 
 // ---- js/core/env.js ----
-// Environment facts for every module. Read once at load, except desktop() which is live.
+// Environment facts for every module. Read once at load, except the live checks (desktop, wide, mob).
+// Tier queries are V2-PLAN § 4.1; motion.media() appends "and (prefers-reduced-motion: no-preference)" itself.
 const mq = {
   desktop: '(min-width: 64rem)',
   mobile: '(max-width: 63.99rem)',
   motion: '(prefers-reduced-motion: no-preference)',
   reduced: '(prefers-reduced-motion: reduce)',
   fine: '(hover: hover) and (pointer: fine)',
+  desk: '(min-width: 64rem) and (hover: hover) and (pointer: fine)', // everything, incl. hover choreography
+  wide: '(min-width: 48rem)',                                         // sticky diptychs, bento reveals, full parallax
+  mob: '(max-width: 47.99rem)',                                       // phones: shorter distances, rails, stack, swipe
 };
 const match = (query) => window.matchMedia(query).matches;
 
@@ -25,33 +29,41 @@ const env = {
   reducedMotion: match(mq.reduced),
   finePointer: match(mq.fine),
   desktop: () => match(mq.desktop),
+  desk: () => match(mq.desk),
+  wide: () => match(mq.wide),
+  mob: () => match(mq.mob),
   saveData: navigator.connection?.saveData === true,
   params: new URLSearchParams(location.search),
   mq,
 };
 
 // ---- js/core/motion.js ----
-// GSAP wiring and the two automatic behaviours (heading reveal, counters). See docs/HANDOFF.md § 5.5.
+// GSAP wiring, the automatic behaviours (heading reveal, counters) and the scroll primitives
+// rise, unmask, parallax and draw (V2-PLAN § 4.2). See docs/HANDOFF.md § 5.5 and the v2 delta.
+
 
 
 const NO_PREF = '(prefers-reduced-motion: no-preference)';
 const nf = new Intl.NumberFormat('en-IN');
 
 function initMotion() {
-  const { gsap, ScrollTrigger, SplitText } = window;
+  const { gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin } = window;
   const root = document.documentElement;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enabled = Boolean(gsap) && !reduced;
   let mm;
   let refreshTimer = 0;
 
-  if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText].filter(Boolean));
+  if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true }); // no re-layout when a phone's address bar moves
   if (enabled) root.classList.add('motion-ok');
 
   // Runs setup under gsap.matchMedia so reduced motion and breakpoint changes revert it. No-op without GSAP.
+  // query: a media-query string, or a tier name ('desk', 'wide', 'mob') resolved through env.mq.
   function media(query, setup) {
     if (typeof query === 'function') { setup = query; query = ''; }
     if (!gsap) return;
+    if (query && env.mq[query]) query = env.mq[query];
     mm = mm || gsap.matchMedia();
     mm.add(query ? `${query} and ${NO_PREF}` : NO_PREF, setup);
   }
@@ -94,6 +106,81 @@ function initMotion() {
     refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 100);
   }
 
+  const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
+  const inactive = () => !enabled || !ScrollTrigger;
+
+  // P2 rise batch: targets fade and rise once as they enter. Call inside motion.media(). Returns the ScrollTriggers.
+  // Phones get 16 px and a tighter stagger. Leaves no inline style behind.
+  function rise(targets, { y, stagger, start = 'top 88%', batchMax = 8 } = {}) {
+    const els = inactive() ? [] : toArray(targets);
+    if (!els.length) return [];
+    const phone = env.mob();
+    const dist = y ?? (phone ? 16 : 24);
+    const gap = stagger ?? (phone ? 0.05 : 0.06);
+    gsap.set(els, { autoAlpha: 0, y: dist });
+    return ScrollTrigger.batch(els, {
+      start,
+      once: true,
+      batchMax,
+      onEnter: (batch) => gsap.to(batch, {
+        autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: gap, overwrite: true,
+        clearProps: 'opacity,visibility,transform',
+      }),
+    });
+  }
+
+  // P3 mask reveal: clip-path inset opens once as the element enters; [data-unmask-media] inside settles 1.12 to 1.
+  // The corner radius is read from --r on the element. from: 'bottom' (default; the mask rises), 'top' (phones: opens
+  // top-down), or an inset() argument such as '0 100% 0 0'. Max 6 concurrent per batch.
+  function unmask(targets, { from, start = 'top 88%' } = {}) {
+    const els = inactive() ? [] : toArray(targets);
+    if (!els.length) return [];
+    const phone = env.mob();
+    const edge = from ?? (phone ? 'top' : 'bottom');
+    const inset = edge === 'top' ? '0% 0% 100% 0%' : edge === 'bottom' ? '100% 0% 0% 0%' : edge;
+    const radius = new Map(els.map((el) => [el, getComputedStyle(el).getPropertyValue('--r').trim() || '0px']));
+    const clip = (el, box) => `inset(${box} round ${radius.get(el)})`;
+    const media = new Map(els.map((el) => [el, qsa('[data-unmask-media]', el)]));
+    els.forEach((el) => {
+      gsap.set(el, { clipPath: clip(el, inset) });
+      gsap.set(media.get(el), { scale: 1.12 });
+    });
+    return ScrollTrigger.batch(els, {
+      start,
+      once: true,
+      batchMax: 6,
+      onEnter: (batch) => {
+        gsap.to(batch, {
+          clipPath: (i, el) => clip(el, '0% 0% 0% 0%'), duration: phone ? 0.7 : 0.9, ease: 'expo.out',
+          stagger: 0.08, overwrite: true, clearProps: 'clipPath',
+        });
+        gsap.to(batch.flatMap((el) => media.get(el)), { scale: 1, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' });
+      },
+    });
+  }
+
+  // P4 parallax: pictures and blooms only, never text. yPercent -amount to +amount scrubbed over the element's transit.
+  // The element must overflow its frame by amount percent (scale it or oversize it in CSS). Off under saveData.
+  function parallax(el, { amount = 6, trigger } = {}) {
+    if (inactive() || !el || env.saveData) return null;
+    const a = env.mob() ? amount * 0.6 : amount;
+    return gsap.fromTo(el, { yPercent: -a }, {
+      yPercent: a, ease: 'none',
+      scrollTrigger: { trigger: trigger || el.parentElement || el, start: 'top bottom', end: 'bottom top', scrub: true },
+    });
+  }
+
+  // P9 line draw: DrawSVGPlugin, once as the first path enters. paths: selector, element or array.
+  function draw(paths, { trigger, duration = 1.2, stagger = 0.1, start = 'top 85%', ease = 'power2.inOut' } = {}) {
+    const els = inactive() || !DrawSVGPlugin ? [] : toArray(paths);
+    if (!els.length) return null;
+    return gsap.fromTo(els, { drawSVG: '0% 0%' }, {
+      drawSVG: '0% 100%', duration, ease, stagger,
+      scrollTrigger: { trigger: trigger || els[0], start, once: true },
+      onComplete: () => gsap.set(els, { clearProps: 'strokeDasharray,strokeDashoffset' }),
+    });
+  }
+
   // Automatic: every [data-reveal="heading"] rises line by line once, plus the lead that follows it.
   if (SplitText) {
     media(() => {
@@ -103,7 +190,7 @@ function initMotion() {
           type: 'lines',
           mask: 'lines',
           autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.6, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
         });
         const head = heading.closest('.section-head');
         const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
@@ -123,7 +210,262 @@ function initMotion() {
     else window.addEventListener('load', refresh, { once: true });
   }
 
-  return { enabled, gsap, ScrollTrigger, SplitText, media, inView, countUp, refresh };
+  return { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, inView, countUp, refresh, rise, unmask, parallax, draw };
+}
+
+// ---- js/core/ui.js ----
+// Shared UI primitives (V2-PLAN § 4.2): marquee (P7), indicator (P11), rail, stack (P5).
+// Import what you need: import { marquee, indicator, rail, stack } from '../core/ui.js';
+// main.js calls initUi(motion) once; before that (or without GSAP) every primitive leaves the static,
+// complete markup alone. Each returns a destroy function (or an object with one).
+
+
+
+let _motion = null;
+
+function initUi(motion) {
+  _motion = motion;
+  return { marquee, indicator, rail, stack };
+}
+
+const noop = () => {};
+
+// ---- P7 marquee -------------------------------------------------------------------------------------------------
+// Markup: .marquee[data-marquee] > .marquee__row[style="--marquee-dur: 70s"][data-dir="reverse"]? > .marquee__copy > items.
+// Group: wrap rows (or several .marquee) in [data-marquee-group]; a touch pauses the whole group (default: the root).
+// Toggle: [data-marquee-toggle] buttons inside the same [data-marquee-scope] (default: the root); aria-pressed="true"
+// means paused; the label comes from data-label-pause and data-label-play.
+// Pauses (data-paused on the root lists the reasons): hover, focus, touch (resumes 2.5 s after release), user, offscreen.
+// Reduced motion or no GSAP: nothing is set up, the row stays a static wrapping list.
+const reasons = new WeakMap();
+
+function setReason(root, reason, active) {
+  const set = reasons.get(root) || new Set();
+  reasons.set(root, set);
+  if (active) set.add(reason); else set.delete(reason);
+  if (set.size) root.setAttribute('data-paused', [...set].join(' ')); else root.removeAttribute('data-paused');
+}
+
+function marquee(root) {
+  if (!root || !_motion) return noop;
+  const scope = root.closest('[data-marquee-scope]') || root;
+  const group = root.closest('[data-marquee-group]') || root;
+  const peers = () => (group === root ? [root] : qsa('[data-marquee]', group));
+  const owner = (scope === root ? root : qsa('[data-marquee]', scope)[0]) === root; // the first root in a scope binds the toggles
+
+  _motion.media(() => {
+    const cleanups = [];
+    const clones = [];
+    // Fill: k copies must cover the viewport, then the same k again so translating by -50% loops seamlessly.
+    for (const row of qsa('.marquee__row', root)) {
+      const copy = qs('.marquee__copy', row);
+      if (!copy) continue;
+      const width = copy.getBoundingClientRect().width || 1;
+      const k = Math.max(1, Math.ceil(Math.max(root.clientWidth, window.innerWidth) / width));
+      for (let i = 0; i < 2 * k - 1; i += 1) {
+        const clone = copy.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');
+        clone.inert = true;
+        row.append(clone);
+        clones.push(clone);
+      }
+    }
+    root.setAttribute('data-running', '');
+
+    const finePointer = (e) => e.pointerType === 'mouse';
+    cleanups.push(
+      on(root, 'pointerenter', (e) => finePointer(e) && setReason(root, 'hover', true)),
+      on(root, 'pointerleave', (e) => finePointer(e) && setReason(root, 'hover', false)),
+      on(root, 'focusin', () => setReason(root, 'focus', true)),
+      on(root, 'focusout', (e) => { if (!root.contains(e.relatedTarget)) setReason(root, 'focus', false); }),
+    );
+
+    let resume = 0;
+    const touchHold = (hold) => {
+      clearTimeout(resume);
+      if (hold) peers().forEach((el) => setReason(el, 'touch', true));
+      else resume = setTimeout(() => peers().forEach((el) => setReason(el, 'touch', false)), 2500);
+    };
+    cleanups.push(
+      on(root, 'pointerdown', (e) => { if (!finePointer(e)) touchHold(true); }, { passive: true }),
+      on(root, 'pointerup', (e) => { if (!finePointer(e)) touchHold(false); }, { passive: true }),
+      on(root, 'pointercancel', (e) => { if (!finePointer(e)) touchHold(false); }, { passive: true }),
+      () => clearTimeout(resume),
+    );
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(([entry]) => setReason(root, 'offscreen', !entry.isIntersecting));
+      io.observe(root);
+      cleanups.push(() => io.disconnect());
+    }
+
+    if (owner) qsa('[data-marquee-toggle]', scope).forEach((btn) => {
+      const label = (paused) => btn.setAttribute('aria-label', (paused ? btn.dataset.labelPlay : btn.dataset.labelPause) || btn.getAttribute('aria-label') || '');
+      btn.setAttribute('aria-pressed', 'false');
+      label(false);
+      cleanups.push(on(btn, 'click', () => {
+        const paused = btn.getAttribute('aria-pressed') !== 'true';
+        qsa('[data-marquee-toggle]', scope).forEach((b) => { b.setAttribute('aria-pressed', String(paused)); });
+        label(paused);
+        (scope === root ? [root] : qsa('[data-marquee]', scope)).forEach((el) => setReason(el, 'user', paused));
+      }));
+    });
+
+    return () => {
+      cleanups.forEach((fn) => fn());
+      clones.forEach((c) => c.remove());
+      root.removeAttribute('data-running');
+      root.removeAttribute('data-paused');
+      reasons.delete(root);
+    };
+  });
+  return noop;
+}
+
+// ---- P11 indicator ----------------------------------------------------------------------------------------------
+// One .indicator span moves under the active item: translateX + scaleX of a base-width pill, never width.
+// The group is any element whose items are buttons, tabs or links; the active item is the one with aria-selected,
+// aria-pressed, aria-current="true" or data-state="active". The pill follows attribute changes by itself (a
+// MutationObserver), so callers only set ARIA. Motion is a CSS transition on --ind-x/--ind-s (--dur-indicator,
+// --ease-spring-soft = back.out(1.2) .32 s); the newly active item pops scale .96, then 1.04, then 1 (GSAP, if present).
+// Style the pill with --indicator-bg and --indicator-radius. Without JS there is no indicator, so nothing is hidden.
+const ACTIVE = '[aria-selected="true"], [aria-pressed="true"], [aria-current="true"], [data-state="active"]';
+
+function indicator(group, { items = '[role="tab"], button, a', pop = true } = {}) {
+  if (!group) return { update: noop, destroy: noop };
+  group.setAttribute('data-indicator', '');
+  let pill = qs(':scope > .indicator', group);
+  if (!pill) {
+    pill = document.createElement('span');
+    pill.className = 'indicator';
+    pill.setAttribute('aria-hidden', 'true');
+    group.prepend(pill);
+  }
+  let current = null;
+
+  function measure(animate = true) {
+    const active = qs(ACTIVE, group);
+    const first = qs(items, group);
+    if (!active || !first) { pill.removeAttribute('data-ready'); current = null; return; }
+    const firstRun = !pill.hasAttribute('data-ready');
+    if (firstRun || !animate) pill.style.transition = 'none';
+    const base = first.offsetWidth || active.offsetWidth || 1;
+    pill.style.setProperty('--ind-base', `${base}px`);
+    pill.style.setProperty('--ind-x', `${active.offsetLeft}px`);
+    pill.style.setProperty('--ind-s', String(active.offsetWidth / base));
+    pill.style.setProperty('--ind-t', `${active.offsetTop}px`);
+    pill.style.setProperty('--ind-h', `${active.offsetHeight}px`);
+    pill.setAttribute('data-ready', '');
+    if (firstRun || !animate) { void pill.offsetWidth; pill.style.transition = ''; }
+    if (active !== current) {
+      if (current && pop && _motion?.enabled) {
+        const { gsap } = _motion;
+        gsap.timeline({ onComplete: () => gsap.set(active, { clearProps: 'transform' }) })
+          .fromTo(active, { scale: 0.96 }, { scale: 1.04, duration: 0.2, ease: 'back.out(1.7)' })
+          .to(active, { scale: 1, duration: 0.1, ease: 'power2.out' });
+      }
+      current = active;
+    }
+  }
+
+  measure();
+  const mo = new MutationObserver(() => measure());
+  mo.observe(group, { attributes: true, subtree: true, attributeFilter: ['aria-selected', 'aria-pressed', 'aria-current', 'data-state'] });
+  let ro;
+  if ('ResizeObserver' in window) {
+    ro = new ResizeObserver(() => measure(false));
+    ro.observe(group);
+  }
+  document.fonts?.ready.then(() => measure(false));
+  return { update: () => measure(), destroy() { mo.disconnect(); ro?.disconnect(); pill.remove(); group.removeAttribute('data-indicator'); } };
+}
+
+// ---- rail -------------------------------------------------------------------------------------------------------
+// Markup: .rail[data-rail] > .rail__track > .rail__item*, plus optionally .rail__bar holding
+// [data-rail-prev], [data-rail-next] buttons and a [data-rail-count] element ("3 / 10").
+// The snap list is CSS (under 48rem; from 48rem the track is the section's grid and the bar is hidden).
+// This adds the buttons, the counter and data-current on the item nearest the start edge. IntersectionObserver
+// only, no scroll listeners.
+function rail(root) {
+  if (!root) return noop;
+  const track = qs('.rail__track', root);
+  if (!track) return noop;
+  const items = qsa('.rail__item', track);
+  if (!items.length) return noop;
+  const prev = qs('[data-rail-prev]', root);
+  const next = qs('[data-rail-next]', root);
+  const count = qs('[data-rail-count]', root);
+  const visible = new Set();
+  let index = 0;
+
+  const render = () => {
+    items.forEach((el, i) => { if (i === index) el.setAttribute('data-current', ''); else el.removeAttribute('data-current'); });
+    if (count) count.textContent = `${index + 1} / ${items.length}`;
+    prev?.setAttribute('aria-disabled', String(index === 0));
+    next?.setAttribute('aria-disabled', String(index === items.length - 1));
+  };
+  const go = (i) => {
+    const target = items[Math.max(0, Math.min(items.length - 1, i))];
+    const pad = parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0;
+    track.scrollTo({ left: target.offsetLeft - pad, behavior: env.reducedMotion ? 'auto' : 'smooth' });
+  };
+  const cleanups = [];
+  if (prev) cleanups.push(on(prev, 'click', () => go(index - 1)));
+  if (next) cleanups.push(on(next, 'click', () => go(index + 1)));
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target); else visible.delete(entry.target);
+      }
+      const first = items.findIndex((el) => visible.has(el));
+      if (first !== -1 && first !== index) { index = first; render(); }
+    }, { root: track, threshold: 0.6 });
+    items.forEach((el) => io.observe(el));
+    cleanups.push(() => io.disconnect());
+  }
+  render();
+  return () => cleanups.forEach((fn) => fn());
+}
+
+// ---- P5 sticky stack --------------------------------------------------------------------------------------------
+// ui.stack(listEl): under 48rem (CSS in components.css makes the cards sticky) each card scrubs back as the next one
+// arrives: scale 1 to 1 - (n - i) * .04 (i counted from 1) and a dim 0 to .25 on its ::after, origin top centre.
+// On desktop the same list is the section's own grid and nothing runs. Reduced motion: nothing (no sticky either).
+function stack(list) {
+  if (!list || !_motion) return noop;
+  _motion.media('mob', () => {
+    const { gsap } = _motion;
+    const cards = Array.from(list.children);
+    const n = cards.length;
+    cards.forEach((card, i) => card.style.setProperty('--i', String(i)));
+    cards.slice(0, -1).forEach((card, i) => {
+      const nextCard = cards[i + 1];
+      gsap.to(card, {
+        scale: 1 - (n - 1 - i) * 0.04,
+        '--stack-dim': 0.25,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: nextCard,
+          start: 'top 85%',
+          end: () => `top ${parseFloat(getComputedStyle(nextCard).top) || 0}px`,
+          scrub: true,
+        },
+      });
+    });
+    return () => cards.forEach((card) => { card.style.removeProperty('--i'); card.style.removeProperty('--stack-dim'); });
+  });
+  return noop;
+}
+
+// ---- js/core/figure.js ----
+// Sticky-figure runtime (V2-PLAN § 6.5). STUB from F0: leaves the authored, finished SVG alone.
+// WS-A replaces the body; the signature and the import path stay: figure(root, ctx) from '../core/figure.js'.
+// root is the [data-story] element, ctx is { env, motion, ui }. Returns { goTo(step), destroy() }.
+function figure(root, ctx) {
+  const section = root?.closest('section');
+  if (section && !section.dataset.activeStage && !section.dataset.activeStep) section.dataset.activeStep = 'all';
+  return { goTo() {}, destroy() {} };
 }
 
 // ---- js/chrome/nav.js ----
@@ -440,6 +782,42 @@ function init(root) {
 return { default: init };
 })();
 
+// ---- js/sections/about.js ----
+const __about = (() => {
+// #about: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
+function init(root, { env, motion, ui }) {
+  if (!root) return;
+}
+return { default: init };
+})();
+
+// ---- js/sections/mandate.js ----
+const __mandate = (() => {
+// #mandate: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
+function init(root, { env, motion, ui }) {
+  if (!root) return;
+}
+return { default: init };
+})();
+
+// ---- js/sections/founder.js ----
+const __founder = (() => {
+// #founder: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
+function init(root, { env, motion, ui }) {
+  if (!root) return;
+}
+return { default: init };
+})();
+
+// ---- js/sections/catalysts.js ----
+const __catalysts = (() => {
+// #catalysts: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
+function init(root, { env, motion, ui }) {
+  if (!root) return;
+}
+return { default: init };
+})();
+
 // ---- js/sections/services.js ----
 const __services = (() => {
 // js/sections/services.js  owner: Dev B
@@ -702,6 +1080,24 @@ function init(root, { motion }) {
 return { default: init };
 })();
 
+// ---- js/sections/alliances.js ----
+const __alliances = (() => {
+// #alliances: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
+function init(root, { env, motion, ui }) {
+  if (!root) return;
+}
+return { default: init };
+})();
+
+// ---- js/sections/testimonials.js ----
+const __testimonials = (() => {
+// #testimonials: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
+function init(root, { env, motion, ui }) {
+  if (!root) return;
+}
+return { default: init };
+})();
+
 // ---- js/sections/why.js ----
 const __why = (() => {
 // js/sections/why.js  owner: Dev D
@@ -729,6 +1125,15 @@ function init(root, { motion }) {
       },
     });
   });
+}
+return { default: init };
+})();
+
+// ---- js/sections/team.js ----
+const __team = (() => {
+// #team: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
+function init(root, { env, motion, ui }) {
+  if (!root) return;
 }
 return { default: init };
 })();
@@ -955,21 +1360,30 @@ return { default: init };
 
 
 
+
 const registry = {
   nav: () => Promise.resolve(__nav),
   hero: () => Promise.resolve(__hero),
   proof: () => Promise.resolve(__proof),
+  about: () => Promise.resolve(__about),
+  mandate: () => Promise.resolve(__mandate),
+  founder: () => Promise.resolve(__founder),
+  catalysts: () => Promise.resolve(__catalysts),
   services: () => Promise.resolve(__services),
   model: () => Promise.resolve(__model),
   cases: () => Promise.resolve(__cases),
   capital: () => Promise.resolve(__capital),
   nri: () => Promise.resolve(__nri),
+  alliances: () => Promise.resolve(__alliances),
+  testimonials: () => Promise.resolve(__testimonials),
   why: () => Promise.resolve(__why),
+  team: () => Promise.resolve(__team),
   faq: () => Promise.resolve(__faq),
   contact: () => Promise.resolve(__contact),
 };
 
-const ctx = { env, motion: initMotion() };
+const motion = initMotion();
+const ctx = { env, motion, ui: initUi(motion) };
 
 async function start(name, root) {
   try {

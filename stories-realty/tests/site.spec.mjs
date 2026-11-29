@@ -4,16 +4,20 @@
 //   node tests/site.spec.mjs                    # build, serve, run everything
 //   node tests/site.spec.mjs --only=NAV,FORM-0  # only IDs starting with one of these prefixes
 //   node tests/site.spec.mjs --section=faq      # only cases that depend on #faq (comma list ok;
-//                                               # chrome parts: header, dock, sheet, footer, form, ticker)
+//                                               # chrome parts: header, dock, sheet, footer, form,
+//                                               # marquee (alias: ticker), viewer)
 //   node tests/site.spec.mjs --no-build         # skip `node build.mjs` (serve what is on disk)
 //   node tests/site.spec.mjs --list             # print the case IDs and exit
 //   node tests/site.spec.mjs --verbose          # print notes for passing cases too
 //
-// Contract: docs/PLAN.md §4, §5, §8; docs/ADR.md; docs/HANDOFF.md; docs/CONTENT.md.
+// Contract (v2): docs/V2-PLAN.md §§ 2, 3, 4, 6.5, 7, 8, 9, 10; docs/V2-TEST-NOTES.md;
+// docs/ADR.md (ADR-017 to ADR-026 amend the v1 ADRs); docs/CONTENT.md. v1 contract: docs/PLAN.md.
 // Catalogue: tests/TEST-CASES.md (one row per case ID below).
 //
 // Playwright is resolved from the global install (NODE_PATH, `npm root -g`, /opt/node-tools).
-// A case whose section is still a Task 1 starter (shell + h2, no content) is reported SKIP.
+// A case whose section is still a starter (shell + h2, no content) is reported SKIP. A case that
+// depends on a part's v2 markup (`parts: ['faq@v2']`) is also SKIP while that part still carries
+// v1-only markup; V2-00 fails until no v1 markup is left anywhere.
 
 import { createRequire } from 'node:module';
 import { spawnSync, execSync } from 'node:child_process';
@@ -57,15 +61,18 @@ const ONLY = typeof ARGS.only === 'string' ? ARGS.only.split(',').map((s) => s.t
 const SECTION_FILTER = typeof ARGS.section === 'string' ? ARGS.section.split(',').map((s) => s.trim().replace(/^#/, '')).filter(Boolean) : null;
 const VERBOSE = !!ARGS.verbose;
 
-// ───────────────────────────────── expected content (PLAN §4 / CONTENT.md) ─────────────────────────────────
+// ───────────────────────────────── expected content (V2-PLAN §§ 2, 7, 8 / CONTENT.md) ─────────────────────────────────
 
-const SECTIONS = ['home', 'proof', 'about', 'catalysts', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'why', 'team', 'faq', 'contact'];
-const GROUNDS = { home: 'mesh', proof: 'paper-2', about: 'paper', catalysts: 'paper', services: 'paper-2', model: 'navy', cases: 'paper', capital: 'paper-2', nri: 'paper', alliances: 'marigold-soft', why: 'paper', team: 'paper-2', faq: 'paper', contact: 'mesh' };
-const MODULE_SECTIONS = ['home:hero', 'proof', 'services', 'model', 'cases', 'capital', 'nri', 'why', 'faq', 'contact'];
+const SECTIONS = ['home', 'proof', 'about', 'mandate', 'founder', 'catalysts', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];
+const GROUNDS = { home: 'mesh', proof: 'paper', about: 'grid', mandate: 'paper-2', founder: 'champagne', catalysts: 'paper', services: 'paper-2', model: 'navy', cases: 'paper', capital: 'steel', nri: 'paper', alliances: 'champagne', testimonials: 'navy-mesh', why: 'paper', team: 'paper-2', faq: 'paper', contact: 'mesh' };
+const MODULE_SECTIONS = ['home:hero', 'proof', 'about', 'mandate', 'founder', 'catalysts', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];
 const TITLES = {
   home: 'Transforming projects into legacy.',
-  proof: 'STORIES in numbers',
-  about: 'Built by someone who has lived it.',
+  proof: 'Projects, developers and partners we have worked with',
+  about: "One accountable team for your project's revenue.",
+  mandate: 'What we do under a mandate.',
+  founder: 'Built by someone who has lived it.',
+  testimonials: 'What developers say about working with us.',
   catalysts: 'We create the conditions that make customers want to buy.',
   services: 'Our service delivery pillars.',
   model: 'From first story to last collection.',
@@ -80,6 +87,8 @@ const TITLES = {
 };
 const LEADS = {
   home: "India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.",
+  about: "STORIES Realty is India's premium real estate professional services firm, based in Bengaluru. We work for developers, not alongside them: we build and run the sales engine, from product and pricing to the final collection.",
+  mandate: "A mandate puts one accountable team in charge of your project's revenue, against monthly targets agreed with you.",
   catalysts: 'Whether you sell hotcakes or niche luxury, revenue is the air you breathe. We go after the three things that most often slow a project down.',
   services: 'One accountable team, from product and pricing through to the final collection.',
   model: "One accountable thread through every stage of a project's revenue journey, run against monthly targets that we set with you.",
@@ -172,10 +181,59 @@ const FIELDS = [['f-name', 'name', 'Name'], ['f-company', 'company', 'Company'],
 const ERR = { name: 'Add your name.', phone: 'Add a phone number with 10 to 15 digits.', email: 'Write an email address with an @, or leave it empty.' };
 const STATUS_MISSING = 'Please add your name and phone number.';
 const DESKTOP_NAV = ['#about', '#services', '#model', '#cases', '#nri', '#alliances', '#team'];
+const DESKTOP_NAV_LABELS = ['About', 'Services', 'Our model', 'Projects', 'NRI desk', 'Alliances', 'Team'];
 const DOCK = [['dock-services', '#services'], ['dock-model', '#model'], ['dock-cases', '#cases'], ['dock-nri', '#nri']];
-const SHEET_LINKS = ['#about', '#capital', '#alliances', '#why', '#team', '#faq', '#contact'];
+const DOCK_LABELS = 'Services|Model|Projects|NRI|More';
+const SHEET_LINKS = ['#about', '#mandate', '#founder', '#capital', '#alliances', '#testimonials', '#why', '#team', '#faq', '#contact'];
 const FOOTER_LOCATIONS = ['Bengaluru', 'Chennai', 'Pune', 'Hyderabad', 'Dubai', 'Kuala Lumpur'];
 const LEGAL = ['© 2026 STORIES Realty · Mandala Academia Pvt Ltd. All rights reserved.', 'Hotel and brand names are trademarks of their owners.', 'Icons: Lucide (ISC). Type: Anek Latin and Figtree (SIL OFL).'];
+
+// v2 content (V2-PLAN § 8).
+const ABOUT_CARDS = ['Our mission', 'Our vision', 'What is a mandate?', 'Not a brokerage'];
+const MANDATE_COMPONENTS = ['positioning, pricing and the sales roadmap', 'brand GTM and lead generation', 'salesforce hiring and coaching', 'channel partner and NRI activation', 'CRM and stage-wise collections'];
+const ABOUT_NUMBERS = ['₹1,000+ Cr', '₹100 Cr', '10+', '1/60', '5,000+', '₹250 Cr', '300+', '20+ yrs'];
+const DIFFERENTIATORS = ['One owner', 'Advisory selling', 'One in sixty', 'Capital and brands'];
+const MANDATE_STEPS = [['Agreement', 'One agreement, one owner'], ['Position', 'Position and price'], ['Launch', 'Launch and generate'], ['Salesforce', 'Hire and coach'], ['Partners', 'Activate partners'], ['Collect', 'Collect'], ['Report', 'Report to one owner']];
+const MODEL_STEP0 = ['An empty site', 'Every mandate starts before the first brochure is printed.'];
+const PROOF_NAMES = [['Sterlitee Regal Park', 'title'], ['Endeavour Evara', 'caps'], ['Cradle of Life', 'ruled'], ['Earth Aroma', 'wide'], ['Swasya Living', 'title'], ['Sanghavi Eshan', 'caps'], ['Pura Vida Villas', 'ruled'], ['Amberstone', 'caps'], ['Taj Skyview', 'title'], ['Lamborghini Residences', 'wide'], ['Geethanjali Urban X', 'title'], ['Natura Atavi', 'ruled'], ['Makuta', 'caps'], ['Vibez Estates', 'wide'], ['Lifestyle Housing', 'title'], ['Elements', 'caps'], ['Olympia Group', 'ruled'], ['Artha & Axiom', 'title'], ['HomeBee Stays', 'wide'], ['Soulstreet by Navavedam', 'ruled'], ['Parisara Builders', 'caps'], ['Kaira Inner Circle', 'title']];
+const WALL_BRANDS = ['Taj', 'Marriott International', 'Hyatt Hotels', 'Tonino Lamborghini', 'Louvre', 'Sarovar', 'Radisson', 'Wyndham', 'Cygnett', 'Ramada', 'Sayaji', 'Best Western'];
+const OFFERS_V2 = [['300+', 'Brands at your disposal'], ['10', 'Brands for sale & leaseback'], ['Fractionals', 'Sell fractionals'], ['Branded real estate', 'Sell branded real estate']];
+// Gallery DOM order and typology (V2-PLAN § 8.7). type null = wordmark strip (no maquette).
+const GALLERY = [
+  ['amberstone', 'desk', true], ['taj-skyview', 'branded', true], ['lamborghini-residences', 'branded', true], ['geethanjali-urban-x', 'villa'], ['natura', 'villa'], ['makuta', 'pavilion'],
+  ['sterlitee-regal-park', 'villa'], ['cradle-of-life', 'senior'], ['endeavour-groups', 'desk'], ['earth-aroma', 'plots'], ['swasya-living', 'desk'], ['sanghavi-eshan', 'desk'], ['pura-vida-villas', 'villa'],
+  ['vibez-estates', 'desk'], ['lifestyle-housing', 'desk'], ['homebee-stays', 'resort'], ['elements', null], ['olympia-group', null], ['artha-axiom', null],
+];
+const NATURA_ALT = 'Villas at Natura Atavi';
+const FAQ_NEW = {
+  model: ['What is the STORIES Model?', 'Seven stages run against monthly targets that we set with you: Position (story, product and pricing), Launch (a synchronised brand GTM), Generate (high-intent leads, lower CPLs), Activate (CPs, NRI and alliances), Convert (coached, classy selling), Collect (CRM, APFs and stage-wise MIS) and Advocate (communities and referrals).'],
+  hire: ['How do you hire and train sales teams?', 'We hire just 1 in 60 applicants, then deploy, coach and rehearse every sales flow until it closes. Our enablers team recruits, refines and strengthens the salesforce across every project site and coaches it to an ultra-luxury standard.'],
+  nri: ['How does your NRI desk work?', 'Three months to prepare, one month to execute. Focused campaigns, roadshows and on-ground offices in Dubai and Kuala Lumpur build trust with the Indian diaspora across 7 countries and 30+ USA cities. NRI revenues reached ₹250 Cr over two years.'],
+  channel: ['How large is your channel partner network?', 'We give you access to 5,000+ active channel partners across Pune, Mumbai and Bengaluru, driving real footfall to your project.'],
+  manage: ['Do you manage properties after the sale?', 'Yes. Through HomeBee Stays we run property and asset management: 45,000 guests hosted, 18 resorts managed and 21+ OTAs integrated, on simple tech with SOP-trained teams and 5-star reviews. A dedicated CRM desk handles bank APFs and collections.'],
+  brand: ['Can you build our brand and website?', 'Yes. Our new practices cover digital transformation, AI integrations, branding and website creation, online product launches, hospitality marketing, and destination, escape and retreat marketing.'],
+};
+// Facts each new answer rests on, as they appear in CONTENT.md (FAQ-05 checks both directions).
+const FAQ_SOURCES = {
+  model: ['Position', 'Launch', 'Generate', 'Activate', 'Convert', 'Collect', 'Advocate', 'monthly targets that we set with you', 'High-intent leads, lower CPLs', 'CRM, APFs & stage-wise MIS', 'Communities & referrals'],
+  hire: ['We hire just 1 in 60 applicants, then deploy, coach and rehearse every sales flow until it closes', 'recruits, refines and strengthens our salesforce across every project site', 'ultra-luxury standard'],
+  nri: ['three months to prepare, one month to execute', 'focused campaigns, roadshows and on-ground offices', 'Dubai', 'Kuala Lumpur', '30+', 'USA cities', '7', 'Countries', '₹250 Cr'],
+  channel: ['active channel partners across Pune, Mumbai and Bengaluru, driving real footfall to your project', '5,000+'],
+  manage: ['45,000', '18', '21+', 'SOP-trained teams and 5-star reviews', 'A dedicated CRM desk handles bank APFs and collections', 'HomeBee Stays'],
+  brand: ['Digital Transformation', 'AI Integrations', 'Branding & Website Creation', 'Online Product Launches', 'Hospitality Marketing', 'Destination, Escape & Retreat Marketing'],
+};
+const FAQ_GROUPS = [
+  ['faq-mandates', 'Mandates and the model', [FAQ[0], FAQ[1], FAQ[2], FAQ_NEW.model, FAQ[4]]],
+  ['faq-sales', 'Sales, teams and reach', [FAQ[3], FAQ_NEW.hire, FAQ_NEW.nri, FAQ_NEW.channel]],
+  ['faq-capital', 'Capital, brands and beyond', [FAQ[5], FAQ[6], FAQ_NEW.manage, FAQ_NEW.brand]],
+];
+const DRAFT_KEYS = ['mission', 'vision', 'about-h2', 'about-lead', 'mandate-h2', 'mandate-lead', 'step0-model', 'step0-mandate', 'mandate-steps', 'testimonials-h2'];
+const OVERSHOOT = /cubic-bezier\(\s*0\.175\s*,\s*0\.885\s*,\s*0\.32\s*,\s*1\.275\s*\)|cubic-bezier\(\s*0\.34\s*,\s*1\.36\s*,\s*0\.64\s*,\s*1\s*\)/;
+// Names that must never appear in a testimonial attribution (TESTI-02): people, projects, developers, brands (CONTENT.md, § 8.6).
+const NAMES_BANNED_IN_QUOTES = ['Sudeep', 'Swaroop', 'Arnab', 'Kruthi', 'Sudhir', 'Padhy', 'Devaki', 'Ayaan', 'Sahu', 'Nisha', "D'Souza", 'Kalpajit', 'Choudhury', 'Sushma',
+  ...PROOF_NAMES.map((p) => p[0]), ...CASES.map((c) => c[1]), ...WALL_BRANDS, 'IHCL', 'ITC', 'Storii', 'Navavedam', 'Parisara', 'Kaira', 'CBRE', 'Puravankara', 'IL&FS', 'Cushman', 'DLF', 'Axiom'];
+// Banned AI-marketing words (taste copy-lint, Hallmark copy floor). None occur in CONTENT.md.
+const SLOP_WORDS = /\b(unlock|elevate[sd]?|seamless(ly)?|cutting-edge|world-class|revolutioni[sz]e|game[- ]changer|fast-paced|empower(s|ing)?|synerg(y|ies)|leverage|delve|tapestry|holistic|next-level|supercharge|effortless(ly)?|state-of-the-art|best-in-class)\b/i;
 
 // Copy that must never appear in visible text (ADR-015, HANDOFF §6, PLAN §5, CONTENT data issues).
 const FORBIDDEN_COPY = [
@@ -359,23 +417,34 @@ function installHelpers() {
     return (n < 3 && textLen < 60) ? { state: 'stub', why: `${n} meaningful elements, ${textLen} chars` } : { state: 'built', n, textLen };
   };
   // Elements carrying content that ended hidden or displaced (stuck reveal).
+  // Designed resting states that are not "stuck" (V2-PLAN § 6.5, § 7.7, § 7.9): idle sticky-figure
+  // captions (opacity .38 while motion runs), inactive services rail cards (.6), collapsed gallery
+  // details (.case__more, checked by ROB-01 and GAL-04), closed dialogs.
+  const designedFloor = (el) => {
+    const mo = document.documentElement.classList.contains('motion-ok');
+    if (mo && el.closest('.story__step:not([data-state="active"])')) return 0.35;
+    if (el.closest('.rail > :not([data-active])') && el.closest('.rail').querySelector(':scope > [data-active]')) return 0.5;
+    return 0.99;
+  };
   const stuckScan = (rootSel = 'body') => {
     const out = [];
     for (const root of document.querySelectorAll(rootSel)) {
       for (const el of root.querySelectorAll('*')) {
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
-        if (el.closest('.liquid-layer, dialog:not([open]), template, noscript, [data-state="todo"], .sprite')) continue;
+        if (el.closest('.liquid-layer, dialog:not([open]), template, noscript, [data-state="todo"], .sprite, .case__more')) continue;
         const tag = el.tagName.toLowerCase();
         const content = ownText(el).length > 0 || ['img', 'input', 'select', 'textarea', 'button'].includes(tag) || (tag === 'svg' && el.getAttribute('role') === 'img');
         if (!content || !rendered(el) || isVH(el) || el.matches(':disabled')) continue;
         if (el.closest('svg[aria-hidden="true"]') || (tag === 'svg' && el.getAttribute('aria-hidden') === 'true')) continue;
         const o = effOpacity(el); const vis = cs(el).visibility;
-        if (o < 0.99 || vis === 'hidden') { out.push(`${desc(el)} opacity=${o.toFixed(2)} visibility=${vis} "${ownText(el).slice(0, 40)}"`); continue; }
+        if (o < designedFloor(el) || vis === 'hidden') { out.push(`${desc(el)} opacity=${o.toFixed(2)} visibility=${vis} "${ownText(el).slice(0, 40)}"`); continue; }
       }
       for (const el of root.querySelectorAll('[style]')) {
         const st = el.getAttribute('style');
         if (!/transform|translate|scale|rotate/.test(st)) continue;
-        if (el.matches('[class*="indicator"], .btn--magnetic, .ledger__bar') || el.closest('.liquid-layer, dialog:not([open])') || !rendered(el)) continue;
+        if (el.matches('[class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress') || el.closest('.liquid-layer, dialog:not([open]), .marquee__track, .stack, .rail') || !rendered(el)) continue;
+        if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;  // figure parts: figProblems() compares them to the authored SVG
+        if (el.matches('.case__maquette, [data-parallax], .hero__figure, .hero__panel, .hero__stat') && document.documentElement.classList.contains('motion-ok')) continue;  // P4 scrub state
         const t = cs(el).transform;
         if (!isIdentity(t)) out.push(`${desc(el)} transform=${t}`);
       }
@@ -408,9 +477,73 @@ function installHelpers() {
     }
     return false;
   };
-  const headerBottom = () => { const h = document.querySelector('#site-header'); if (!h || !shown(h)) return 0; return h.getBoundingClientRect().bottom; };
+  const headerBottom = () => { const h = document.querySelector('#site-header'); if (!h || !shown(h)) return 0; return Math.max(0, h.getBoundingClientRect().bottom); };
   const dockRect = () => { const d = document.querySelector('#dock'); if (!d || !shown(d)) return null; return d.getBoundingClientRect().toJSON(); };
-  window.__t = { norm, cs, desc, rendered, shown, effOpacity, isVH, ownText, parseColor, over, bgOf, contrast, isIdentity, tokenColor, partStatus, stuckScan, accName, scrollStable, headerBottom, dockRect };
+  // Resolves a CSS length expression (e.g. "calc(var(--header-h) + var(--space-xs))") to px.
+  const resolvePx = (expr) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;visibility:hidden;width:0;height:${expr}`; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; };
+  const matrixOf = (t) => { const m = (t || '').match(/matrix\(([^)]+)\)/); if (m) { const v = m[1].split(',').map(Number); return { a: v[0], b: v[1], c: v[2], d: v[3], e: v[4], f: v[5] }; } const m3 = (t || '').match(/matrix3d\(([^)]+)\)/); if (m3) { const v = m3[1].split(',').map(Number); return { a: v[0], b: v[1], c: v[4], d: v[5], e: v[12], f: v[13] }; } return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }; };
+  const scaleOf = (el) => { const m = matrixOf(cs(el).transform); return Math.hypot(m.a, m.b); };
+  const insetZero = (cp) => { if (!cp || cp === 'none') return true; const m = cp.match(/inset\(([^)]*?)(?:\s+round[^)]*)?\)/); if (!m) return false; return m[1].trim().split(/\s+/).every((v) => Math.abs(parseFloat(v)) <= 0.5); };
+  // Animation state of a marquee track: CSS play state plus the Web Animations view.
+  const playState = (el) => { if (!el) return null; const a = el.getAnimations(); const c = cs(el); return { css: c.animationPlayState, name: c.animationName, dir: c.animationDirection, dur: c.animationDuration, anims: a.map((x) => x.playState), running: c.animationName !== 'none' && c.animationPlayState !== 'paused' && (a.length === 0 || a.some((x) => x.playState === 'running')) }; };
+  // Figure state (V2-PLAN § 6.5): compares every [data-step] part of the live inline figure with the
+  // authored (finished) SVG fetched from the server. Returns problems for parts that are not visible
+  // or not back at their authored position. Parts with data-exit are skipped (they may leave).
+  const figProblems = async (fig, { maxStep = Infinity } = {}) => {
+    const host = document.querySelector(`.figure-art[data-figure="${fig}"]`);
+    if (!host) return [`.figure-art[data-figure="${fig}"] missing`];
+    const svg = host.querySelector('svg.iso-svg'); if (!svg) return [`${fig}: no inline svg.iso-svg`];
+    if (!window.__authored) { const src = await (await fetch(location.href.split('#')[0], { cache: 'no-store' })).text(); window.__authored = new DOMParser().parseFromString(src, 'text/html'); }
+    const asvg = window.__authored.querySelector(`.figure-art[data-figure="${fig}"] svg.iso-svg`);
+    if (!asvg) return [`${fig}: figure not in the served HTML`];
+    const box = document.createElement('div');
+    box.className = [...host.classList].filter((c) => c !== 'figure-art').join(' ');
+    box.style.cssText = `position:fixed;left:-30000px;top:0;width:${Math.max(50, svg.getBoundingClientRect().width)}px;visibility:hidden;pointer-events:none`;
+    box.appendChild(document.importNode(asvg, true)); document.body.appendChild(box);
+    const csvg = box.querySelector('svg');
+    const live = [...svg.querySelectorAll('[data-step]')], auth = [...csvg.querySelectorAll('[data-step]')];
+    const out = [];
+    if (live.length !== auth.length) out.push(`${fig}: ${live.length} live [data-step] parts vs ${auth.length} authored`);
+    const rel = (root, el) => { const r = root.getScreenCTM(), e = el.getScreenCTM && el.getScreenCTM(); return r && e ? r.inverse().multiply(e) : null; };
+    const pd = (el) => `${fig} ${el.tagName.toLowerCase()}[data-step=${el.dataset.step}${el.dataset.enter ? ` enter=${el.dataset.enter}` : ''}]#${live.indexOf(el)}`;
+    for (let i = 0; i < Math.min(live.length, auth.length); i++) {
+      const el = live[i], au = auth[i];
+      if (el.hasAttribute('data-exit') || +el.dataset.step > maxStep) continue;
+      let o = 1, hidden = false;
+      for (let n = el; n && n !== svg.parentNode; n = n.parentNode) { if (n.nodeType !== 1) break; const c = cs(n); o *= parseFloat(c.opacity); if (c.visibility === 'hidden' || c.display === 'none') hidden = true; if (n === svg) break; }
+      if (o < 0.99 || hidden) { out.push(`${pd(el)} opacity ${o.toFixed(2)}${hidden ? ' hidden' : ''}`); continue; }
+      const a = rel(svg, el), b = rel(csvg, au);
+      if (a && b && (Math.abs(a.e - b.e) > 0.6 || Math.abs(a.f - b.f) > 0.6 || Math.abs(a.a - b.a) > 0.01 || Math.abs(a.d - b.d) > 0.01 || Math.abs(a.b - b.b) > 0.01 || Math.abs(a.c - b.c) > 0.01)) out.push(`${pd(el)} displaced by (${(a.e - b.e).toFixed(1)}, ${(a.f - b.f).toFixed(1)}) scale ${a.a.toFixed(2)}`);
+      if (el.matches('[data-enter="draw"]:not([data-flow])')) {
+        const lc = cs(el), ac = cs(au);
+        if (lc.strokeDasharray !== ac.strokeDasharray || Math.abs(parseFloat(lc.strokeDashoffset) - parseFloat(ac.strokeDashoffset)) > 1) {
+          const len = el.getTotalLength ? el.getTotalLength() : 0; const first = parseFloat(lc.strokeDasharray);
+          if (!(lc.strokeDasharray === 'none' || first >= len - 1) || Math.abs(parseFloat(lc.strokeDashoffset)) > 1) out.push(`${pd(el)} line not fully drawn (dasharray ${lc.strokeDasharray}, offset ${lc.strokeDashoffset}, length ${len.toFixed(0)})`);
+        }
+      }
+    }
+    box.remove();
+    return out;
+  };
+  // Every element in scope at opacity 1 and identity transform, except running loops and by-design states.
+  const leftoverMotion = (rootSel, extraSkip = '') => {
+    const out = [];
+    const skip = `.marquee__track, [data-flow], dialog:not([open]), template, .liquid-layer, .case__more, [class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress, .case__maquette, [data-parallax], #home .hero__stage, #home .hero__panel, #home .hero__stat, .stack > *, .rail > *, .story__step:not([data-state="active"])${extraSkip ? ', ' + extraSkip : ''}`;
+    for (const root of document.querySelectorAll(rootSel)) {
+      for (const el of root.querySelectorAll('*')) {
+        if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
+        if (!rendered(el) || isVH(el) || el.closest(skip) || el.matches(':disabled, [aria-disabled="true"]')) continue;
+        if (el.closest('[aria-hidden="true"]') && el.closest('.marquee')) continue;
+        if (el.closest('[data-testid="compare"] td, [data-testid="compare"] th') && isIdentity(cs(el).transform)) continue;  // typical lane dims to .55 by design
+        const o = parseFloat(cs(el).opacity);
+        if (o < 0.99 && (ownText(el) || el.children.length || ['IMG', 'svg'].includes(el.tagName))) out.push(`${desc(el)} opacity ${o.toFixed(2)}`);
+        if (!isIdentity(cs(el).transform)) out.push(`${desc(el)} transform ${cs(el).transform}`);
+        if (out.length > 30) return out;
+      }
+    }
+    return out;
+  };
+  window.__t = { norm, cs, desc, rendered, shown, effOpacity, isVH, ownText, parseColor, over, bgOf, contrast, isIdentity, tokenColor, partStatus, stuckScan, accName, scrollStable, headerBottom, dockRect, resolvePx, matrixOf, scaleOf, insetZero, playState, figProblems, leftoverMotion };
 }
 
 // ───────────────────────────────── test registry ─────────────────────────────────
@@ -423,8 +556,9 @@ const env = { buildResult: null, hasIndex: false, html: '', css: '', partStatus:
 
 // Opens a fresh context + page and waits for the page to settle.
 async function openPage(o = {}) {
-  o = { width: 1440, height: 900, reducedMotion: 'no-preference', js: true, path: '/', hash: '', query: '', waitReady: true, touch: false, safeArea: null, cpu: 0, network: null, mediaFeatures: null, route: null, ...o };
-  const context = await env.browser.newContext({ viewport: { width: o.width, height: o.height }, reducedMotion: o.reducedMotion, javaScriptEnabled: o.js, hasTouch: o.touch, deviceScaleFactor: 1, colorScheme: 'light' });
+  o = { width: 1440, height: 900, reducedMotion: 'no-preference', js: true, path: '/', hash: '', query: '', waitReady: true, touch: false, mobile: false, safeArea: null, cpu: 0, network: null, mediaFeatures: null, route: null, ...o };
+  if (o.mobile) o.touch = true;  // "390" in V2-TEST-NOTES: 390x844, isMobile, hasTouch
+  const context = await env.browser.newContext({ viewport: { width: o.width, height: o.height }, reducedMotion: o.reducedMotion, javaScriptEnabled: o.js, hasTouch: o.touch, isMobile: o.mobile, deviceScaleFactor: 1, colorScheme: 'light' });
   if (o.js) await context.addInitScript(INIT_SCRIPT);
   const page = await context.newPage();
   const P = { page, context, o, pageErrors: [], consoleErrors: [], console: [], badResponses: [], failedRequests: [], responses: [], aborted: new Set(), ready: null };
@@ -472,7 +606,9 @@ async function waitHero(P, timeout = 4000) {
   if (!P.o.js) return true;
   return P.page.waitForFunction(() => document.documentElement.dataset.hero === 'entered' || !document.documentElement.classList.contains('enter'), null, { timeout }).then(() => true, () => false);
 }
-async function scrollThrough(P, { step = 0.7, pause = 60 } = {}) {
+// Half-screen steps with a 120 ms settle by default (V2-TEST-NOTES): every ScrollTrigger and
+// IntersectionObserver fires, including each sticky-figure caption.
+async function scrollThrough(P, { step = 0.5, pause = 120 } = {}) {
   await P.page.evaluate(async ({ step, pause }) => {
     const s = (ms) => new Promise((r) => setTimeout(r, ms));
     let y = scrollY;
@@ -500,6 +636,116 @@ const txt = (P, sel) => ev(P, (sel) => { const el = document.querySelector(sel);
 const txts = (P, sel) => ev(P, (sel) => [...document.querySelectorAll(sel)].map((el) => window.__t.norm(el.textContent)), sel);
 const count = (P, sel) => ev(P, (sel) => document.querySelectorAll(sel).length, sel);
 const attr = (P, sel, a) => ev(P, ([sel, a]) => document.querySelector(sel)?.getAttribute(a) ?? null, [sel, a]);
+const visibleScreens = (P) => ev(P, () => document.documentElement.scrollHeight / innerHeight);
+// Elements in scope not at opacity 1 / identity transform, except running loops and designed states.
+const noLeftoverMotion = (P, scope = 'main, footer', extraSkip = '') => ev(P, ([s, x]) => window.__t.leftoverMotion(s, x), [scope, extraSkip]);
+const figProblems = (P, fig, o = {}) => ev(P, ([f, o]) => window.__t.figProblems(f, o), [fig, o]);
+const runNode = (args, timeout = 120_000) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', timeout });
+
+// Touch input through CDP (Input.dispatchTouchEvent), with intermediate moves so gesture code
+// (GSAP Observer, pointer handlers) sees a real drag.
+async function cdpOf(P) { if (!P.cdp) P.cdp = await P.context.newCDPSession(P.page); return P.cdp; }
+async function touchDrag(P, x, y, dx, dy, { steps = 12, stepMs = 16, holdMs = 0 } = {}) {
+  const c = await cdpOf(P);
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= steps; i++) {
+    await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / steps, y: y + (dy * i) / steps }] });
+    await sleep(stepMs);
+  }
+  if (holdMs) await sleep(holdMs);
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+async function centerOf(P, sel) { return ev(P, (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.toJSON() }; }, sel); }
+
+// Gallery: wait until no GSAP tween runs on a tile and every shown tile is opaque (Flip finished), max 3 s.
+async function galSettled(P, ms = 3000) {
+  await P.page.waitForFunction(() => {
+    const tiles = [...document.querySelectorAll('#cases article.case')];
+    const tw = window.gsap && tiles.some((t) => window.gsap.isTweening(t) || [...t.querySelectorAll('*')].some((c) => window.gsap.isTweening(c)));
+    return !tw && tiles.filter((a) => window.__t.rendered(a)).every((a) => window.__t.effOpacity(a) > 0.99);
+  }, null, { timeout: ms, polling: 50 }).catch(() => {});
+  await sleep(120);
+}
+async function clickFilter(P, f) { await P.page.click(`#cases .filter[data-filter="${f}"]`); await galSettled(P); }
+const viewerState = (P) => ev(P, () => {
+  const d = document.querySelector('#case-viewer');
+  return { exists: !!d, open: !!d && d.open, modal: !!d && d.matches(':modal'), title: window.__t.norm(document.querySelector('#viewer-title')?.textContent), count: window.__t.norm(document.querySelector('[data-testid="viewer-count"]')?.textContent), focus: document.activeElement?.id || window.__t.desc(document.activeElement), y: scrollY };
+});
+async function openViewer(P, slug, how = 'click') {
+  const sel = `#case-${slug} .case__open`;
+  await scrollToSel(P, `#case-${slug}`, 160);
+  if (how === 'click') await P.page.click(sel, { timeout: 5000 });
+  else { await P.page.focus(sel); await P.page.keyboard.press(how); }
+  await P.page.waitForFunction(() => document.querySelector('#case-viewer')?.open, null, { timeout: 3000 }).catch(() => {});
+  await sleep(750);  // Flip open (.55 s)
+  return viewerState(P);
+}
+async function viewerKey(P, key) { await P.page.keyboard.press(key); await sleep(650); return viewerState(P); }
+const tileName = (P, slug) => txt(P, `#case-${slug} h3`);
+const visibleSlugs = (P) => ev(P, () => [...document.querySelectorAll('#cases article.case')].filter((a) => window.__t.rendered(a)).map((a) => a.dataset.slug));
+
+// Sticky figure walk (V2-PLAN § 6.5): sweeps the section in small steps, records the step attribute.
+async function figureWalk(P, sectionSel, attrName, { stepFrac = 0.2, pause = 110 } = {}) {
+  const geo = await ev(P, (sel) => { const s = document.querySelector(sel); if (!s) return null; const r = s.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, vh: innerHeight }; }, sectionSel);
+  if (!geo) return null;
+  const down = [], up = [];
+  const n = Math.ceil((geo.h + geo.vh) / (geo.vh * stepFrac));
+  for (let i = 0; i <= n; i++) {
+    await ev(P, (y) => window.scrollTo({ top: y, behavior: 'instant' }), geo.top - geo.vh + i * geo.vh * stepFrac); await sleep(pause);
+    down.push(await attr(P, sectionSel, attrName));
+  }
+  await sleep(800);
+  const atEnd = await attr(P, sectionSel, attrName);
+  for (let i = n; i >= 0; i--) {
+    await ev(P, (y) => window.scrollTo({ top: y, behavior: 'instant' }), geo.top - geo.vh + i * geo.vh * stepFrac); await sleep(pause);
+    up.push(await attr(P, sectionSel, attrName));
+  }
+  return { down, up, atEnd, geo };
+}
+function checkWalk(s, w, label, max) {
+  if (!w) { s.ok(false, `${label}: section missing`); return; }
+  const re = new RegExp(`^[0-${max}]$`);
+  const d = w.down.filter((x) => re.test(x)).map(Number), u = w.up.filter((x) => re.test(x)).map(Number);
+  s.ok(d.length > 4, `${label}: step attribute never numeric while scrolling (${[...new Set(w.down)].join(',')})`);
+  for (let i = 1; i < d.length; i++) if (d[i] < d[i - 1]) { s.ok(false, `${label}: step went backwards scrolling down: ${d.join('')}`); break; }
+  for (let k = 1; k <= max; k++) s.ok(d.includes(k), `${label}: step ${k} never active scrolling down (${d.join('')})`);
+  for (let i = 1; i < u.length; i++) if (u[i] > u[i - 1]) { s.ok(false, `${label}: step went forwards scrolling up: ${u.join('')}`); break; }
+  s.ok(u.length && Math.min(...u) <= 1, `${label}: scrolling back up never returns to step 0/1 (${u.join('')})`);
+}
+// Scrolls caption i of a sticky figure to just past its trigger line (62% desktop, 78% under 48rem).
+async function toCaption(P, sectionSel, i) {
+  return ev(P, async ({ sel, i }) => {
+    const c = document.querySelectorAll(`${sel} .story__step`)[i]; if (!c) return false;
+    const line = innerWidth < 768 ? 0.78 : 0.62;
+    window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - innerHeight * line + 24, behavior: 'instant' });
+    await window.__t.scrollStable(800); return true;
+  }, { sel: sectionSel, i });
+}
+
+// Optional photo fixture (V2-TEST-NOTES helpers): a 1600x1200 WebP drawn by the browser (no binary
+// fixture in the repo), copied to assets/img/projects/<slug>.webp, rebuilt; removed and rebuilt in finally.
+async function withPhotoFixture(t, slug, fn) {
+  const rel = `assets/img/projects/${slug}.webp`;
+  if (exists(rel)) skip(`${rel} already exists (a real photo); not overwriting it`);
+  const P0 = await t.open({ width: 400, height: 300, js: true, waitReady: false, path: '/css/site.css' });
+  const b64 = await ev(P0, () => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 1600, 1200); gr.addColorStop(0, '#2b5677'); gr.addColorStop(1, '#c8a464'); g.fillStyle = gr; g.fillRect(0, 0, 1600, 1200); return c.toDataURL('image/webp', 0.5).split(',')[1]; });
+  await P0.context.close();
+  const buf = Buffer.from(b64, 'base64');
+  if (buf.slice(8, 12).toString() !== 'WEBP') skip('browser could not encode a WebP fixture');
+  const dir = path.join(ROOT, 'assets/img/projects'); const madeDir = !fs.existsSync(dir);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(ROOT, rel), buf);
+  try {
+    const r = runNode(['build.mjs']);
+    assert(r.status === 0, `build with the ${slug} fixture exited ${r.status}: ${(r.stdout + r.stderr).trim().slice(-400)}`);
+    await fn();
+  } finally {
+    fs.rmSync(path.join(ROOT, rel), { force: true });
+    if (madeDir) { try { fs.rmdirSync(dir); } catch { /* not empty */ } }
+    runNode(['build.mjs']);
+    env.html = exists('index.html') ? read('index.html') : env.html;
+  }
+}
 
 // ═════════════════════════════════ CASES ═════════════════════════════════
 
@@ -521,7 +767,7 @@ test('BUILD-03', 'index.html starts with <!doctype html> and the GENERATED banne
   if (!env.hasIndex) skip('index.html not built');
   assert(/^<!doctype html>\s*<!-- GENERATED by build\.mjs from src\/\. Do not edit\. -->/i.test(env.html), 'first lines are not "<!doctype html>" + "<!-- GENERATED by build.mjs from src/. Do not edit. -->"');
 });
-test('BUILD-04', 'main#main holds the 14 section ids in plan order; header before, footer/dock/sheet after', { browser: false }, async () => {
+test('BUILD-04', 'main#main holds the 17 v2 section ids in plan order; header before, footer/dock/sheet after', { browser: false }, async () => {
   if (!env.hasIndex) skip('index.html not built');
   const s = soft();
   const html = env.html.replace(/<!--[\s\S]*?-->/g, '');
@@ -589,6 +835,10 @@ test('BUILD-09', 'every local href/src/srcset, CSS url() and JS import/new URL()
   if (!env.hasIndex) skip('index.html not built');
   const s = soft();
   for (const ref of localRefsFromHtml(env.html)) s.ok(exists(cleanRef(ref)), `index.html → ${ref} (missing)`);
+  // v2: one vendor bundle and build-time photo slots (V2-PLAN § 10 F0.1, ADR-020/021).
+  s.ok(/<script\b[^>]*\bsrc="js\/vendor\.js"/.test(env.html), 'index.html does not load js/vendor.js (the concatenated GSAP bundle)');
+  s.ok(exists('js/vendor.js'), 'js/vendor.js missing (build.mjs must generate it)');
+  const m = env.html.match(/<!--\s*@(photo|include)\b[^>]*-->/); s.ok(!m, `unresolved build marker left in index.html: ${m && m[0]}`);
   if (env.css) for (const m of stripCssComments(env.css).matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
     if (!isLocalRef(m[1])) continue;
     s.ok(fs.existsSync(path.join(ROOT, 'css', cleanRef(m[1]))), `site.css url(${m[1]}) (missing)`);
@@ -620,6 +870,32 @@ test('BUILD-11', 'every <img> in index.html has alt, width and height attributes
   }
   s.done();
 });
+test('BUILD-12', 'Hallmark stamp: the first non-empty line of css/site.css starts with "/* Hallmark · v2.0.0"', { browser: false }, async () => {
+  if (!exists('css/site.css')) skip('css/site.css not built');
+  const first = env.css.split('\n').find((l) => l.trim()) || '';
+  assert(first.startsWith('/* Hallmark · v2.0.0'), `first line of site.css is ${fmt(first.slice(0, 90))} (sloplint FAIL 20: the stamp must precede the first file banner)`);
+});
+test('BUILD-13', 'release gate: `node build.mjs --release` exits 1 with "PLACEHOLDER:" while placeholders remain; the plain build exits 0 and prints the same warning', { browser: false, timeout: 150_000 }, async () => {
+  if (!exists('build.mjs')) skip('build.mjs missing');
+  const n = (env.html.match(/\sdata-placeholder\b/g) || []).length;
+  if (!n) skip('no data-placeholder in index.html yet (testimonials not built); nothing to gate');
+  const before = env.html;
+  const s = soft();
+  const plain = env.buildResult && env.buildResult.out != null ? env.buildResult : (() => { const r = runNode(['build.mjs']); return { code: r.status, out: r.stdout + r.stderr }; })();
+  s.eq(plain.code, 0, 'plain build exit code');
+  s.ok(/PLACEHOLDER:/.test(plain.out || ''), `plain build does not print the PLACEHOLDER warning (output: ${fmt((plain.out || '').trim().slice(-200))})`);
+  const rel = runNode(['build.mjs', '--release']);
+  s.eq(rel.status, 1, `--release exit code with ${n} data-placeholder attribute(s)`);
+  s.ok(/PLACEHOLDER:/.test(rel.stdout + rel.stderr), `--release does not print PLACEHOLDER: (${fmt((rel.stdout + rel.stderr).trim().slice(-200))})`);
+  if (exists('index.html') && read('index.html') !== before) runNode(['build.mjs']);  // restore the normal outputs
+  s.done();
+});
+test('BUILD-14', 'figures are fresh: `node tools/figures/build.mjs --check` exits 0', { browser: false, timeout: 150_000 }, async () => {
+  if (!exists('tools/figures') && !exists('assets/figures')) skip('figure toolchain not landed (tools/figures, assets/figures)');
+  assert(exists('tools/figures/build.mjs'), 'tools/figures/build.mjs missing (WS-A A1)');
+  const r = runNode(['tools/figures/build.mjs', '--check'], 140_000);
+  assert(r.status === 0, `tools/figures/build.mjs --check exited ${r.status}: ${(r.stdout + r.stderr).trim().slice(-600)}`);
+});
 
 // ───── PAGE: integrity, errors, network, document metadata ─────
 
@@ -645,6 +921,13 @@ test('PAGE-03', 'every network request succeeds (no 4xx/5xx, no failed request, 
   P.failedRequests.forEach((r) => s.ok(false, `failed: ${r}`));
   const origin = new URL(env.base).origin;
   for (const r of P.responses) if (!r.url.startsWith(origin) && !r.url.startsWith('data:')) s.ok(false, `third-party request ${r.url}`);
+  // v2 allow-list (ADR-021): one vendor bundle, figures, no separate GSAP files, no runtime photo probing.
+  const ALLOWED = /^(|index\.html|css\/site\.css|js\/site\.js|js\/vendor\.js|js\/core\/liquid\.js|assets\/(fonts|icons|img|figures)\/[^?]+|assets\/vendor\/(html2canvas\.min\.js|liquid-glass\/[^?]+))(\?.*)?$/;
+  const local = [...new Set(P.responses.filter((r) => r.url.startsWith(env.base)).map((r) => r.url.slice(env.base.length).split('#')[0]))];
+  for (const u of local) s.ok(ALLOWED.test(u) && !/^assets\/img\/projects\//.test(u), `unexpected request ${u} (not in the v2 allow-list)`);
+  s.ok(local.includes('js/vendor.js'), 'js/vendor.js was not requested');
+  const tags = await ev(P, () => [...document.querySelectorAll('script[src]')].map((x) => x.getAttribute('src')));
+  for (const old of ['assets/vendor/gsap.min.js', 'assets/vendor/ScrollTrigger.min.js', 'assets/vendor/SplitText.min.js']) s.ok(!tags.includes(old), `old vendor tag <script src="${old}"> still present (replaced by js/vendor.js)`);
   s.done();
 });
 test('PAGE-04', `the site works from the production subpath ${SUBPATH} (no 404s, modules ready)`, {}, async (t) => {
@@ -654,6 +937,7 @@ test('PAGE-04', `the site works from the production subpath ${SUBPATH} (no 404s,
   P.badResponses.forEach((r) => s.ok(false, r));
   P.failedRequests.forEach((r) => s.ok(false, `failed: ${r}`));
   s.ok(P.ready, 'html[data-ready="1"] never set under the subpath');
+  s.ok(P.responses.some((r) => r.url.endsWith(`${SUBPATH}js/vendor.js`) && r.status === 200), 'js/vendor.js not loaded from the subpath');
   realErrors(P).forEach((e) => s.ok(false, e));
   s.done();
 });
@@ -695,7 +979,7 @@ test('PAGE-07', 'heading order never skips a level; every section is labelled by
   }, SECTIONS);
   assert(!r.length, r.join('\n'));
 });
-test('PAGE-08', 'section shells: class "section <id>", data-ground per plan, data-module where listed, data-reveal on h2s', {}, async (t) => {
+test('PAGE-08', 'section shells (17): class "section <id>", data-ground per V2-PLAN § 2.1, data-module on every section, data-reveal on h2s', {}, async (t) => {
   const P = await t.open({ js: false });
   const r = await ev(P, ({ SECTIONS, GROUNDS, MODULE_SECTIONS }) => {
     const errs = [];
@@ -769,7 +1053,7 @@ test('PAGE-12', 'html lang="en-IN"; meta charset; viewport with width=device-wid
   const ms = vp.match(/maximum-scale=([\d.]+)/); s.ok(!ms || +ms[1] >= 5, `maximum-scale=${ms && ms[1]} blocks zoom`);
   s.done();
 });
-test('PAGE-13', 'title, meta description, theme-color #f3f8fa, page-type/site-kind, og and twitter tags, icons', {}, async (t) => {
+test('PAGE-13', 'title, meta description, theme-color #f6f5f1, page-type/site-kind, og and twitter tags, icons', {}, async (t) => {
   const P = await t.open({ js: false });
   const s = soft();
   const m = await ev(P, () => {
@@ -779,7 +1063,7 @@ test('PAGE-13', 'title, meta description, theme-color #f3f8fa, page-type/site-ki
       icon: document.querySelector('link[rel~="icon"]')?.getAttribute('href'), apple: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'), dataType: document.documentElement.dataset.type };
   });
   s.eq(m.title, PAGE_TITLE, 'title'); s.eq(norm(m.desc), PAGE_DESC, 'meta description');
-  s.eq((m.theme || '').toLowerCase(), '#f3f8fa', 'theme-color');
+  s.eq((m.theme || '').toLowerCase(), '#f6f5f1', 'theme-color (ADR-018 porcelain)');
   s.eq(m.type, 'service', 'meta page-type'); s.eq(m.kind, 'other', 'meta site-kind'); s.eq(m.dataType, 'service', 'html data-type');
   for (const k of ['ogt', 'ogd', 'ogtype', 'ogu', 'ogi', 'tw']) s.ok(m[k], `missing ${k}`);
   s.ok(!m.ogu || /^https:\/\//.test(m.ogu), 'og:url must be absolute');
@@ -913,7 +1197,7 @@ for (const vp of VIEWPORTS) {
       const SEL = '.card, .panel, .glass, .services__tile, .case, .office, .member, .faq__item, .btn, .chip, .filter, .dock__item, .stat, [role="tab"]';
       const out = [];
       for (const c of document.querySelectorAll(SEL)) {
-        if (!window.__t.rendered(c) || c.closest('.ticker, dialog:not([open])')) continue;
+        if (!window.__t.rendered(c) || c.closest('.ticker, .marquee, dialog:not([open])')) continue;
         const cr = c.getBoundingClientRect(); if (cr.width < 2 || cr.height < 2) continue;
         const bad = (r) => r.width > 0 && (r.left < cr.left - 1.5 || r.right > cr.right + 1.5 || r.top < cr.top - 1.5 || r.bottom > cr.bottom + 1.5);
         const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
@@ -928,6 +1212,7 @@ for (const vp of VIEWPORTS) {
         }
         if (!hit) for (const el of c.querySelectorAll('img, svg, input, select, textarea, button, a')) {
           if (!window.__t.rendered(el) || el.closest('.liquid-layer') || (el.tagName.toLowerCase() !== 'svg' && el.closest('svg')) || (el.closest('details:not([open])') && !el.closest('summary'))) continue;
+          if (['IMG', 'svg'].includes(el.tagName)) { let clip = false; for (let p = el.parentElement; p; p = p.parentElement) { if (getComputedStyle(p).overflowX !== 'visible' || getComputedStyle(p).overflowY !== 'visible') { clip = true; break; } if (p === c) break; } if (clip) continue; }  // intentional bleed inside a clipping frame (maquettes, figures)
           if (bad(el.getBoundingClientRect())) { hit = window.__t.desc(el); break; }
         }
         if (hit) out.push(`${window.__t.desc(c)} ← ${hit}`);
@@ -1046,7 +1331,7 @@ async function landedOn(P, id) {
     return { ok, why: `#${id} top=${Math.round(top)} headerBottom=${Math.round(hb)} scrollY=${Math.round(scrollY)}/${Math.round(max)} hash=${location.hash}` };
   }, id);
 }
-test('NAV-01', 'dock markup: 4 links (#services #model #cases #nri) + More button with aria-haspopup/controls/expanded=false', { parts: ['dock'] }, async (t) => {
+test('NAV-01', 'dock markup: 4 links (#services #model #cases #nri), labels Services/Model/Projects/NRI/More, More button with aria-haspopup/controls/expanded=false', { parts: ['dock@v2'] }, async (t) => {
   const P = await t.open({ width: 390, height: 844, js: false });
   const s = soft();
   for (const [tid, href] of DOCK) s.eq(await attr(P, `[data-testid="${tid}"]`, 'href'), href, `${tid} href`);
@@ -1054,7 +1339,7 @@ test('NAV-01', 'dock markup: 4 links (#services #model #cases #nri) + More butto
   s.ok(more, 'dock-more missing');
   if (more) { s.eq(more.tag, 'BUTTON', 'dock-more element'); s.eq(more.type, 'button', 'dock-more type'); s.eq(more.hp, 'dialog', 'aria-haspopup'); s.eq(more.ac, 'more-sheet', 'aria-controls'); s.eq(more.ae, 'false', 'aria-expanded at rest'); }
   s.eq(await count(P, '#dock .dock__item'), 5, 'dock item count');
-  s.eq((await txts(P, '#dock .dock__label')).join('|'), 'Services|Model|Cases|NRI|More', 'dock labels');
+  s.eq((await txts(P, '#dock .dock__label')).join('|'), DOCK_LABELS, 'dock labels ("Cases" became "Projects", V2-PLAN § 2.2)');
   s.done();
 });
 test('NAV-02', 'tapping each dock link scrolls its section to just below the top bar and sets the hash', { parts: ['dock'] }, async (t) => {
@@ -1068,12 +1353,13 @@ test('NAV-02', 'tapping each dock link scrolls its section to just below the top
   s.done();
 });
 // Desktop nav cases run with ?liquid=off so they test navigation alone; PERF-07 covers scrolling with liquid glass on.
-test('NAV-03', 'desktop nav: 7 links in order; clicking each scrolls to its section below the pill; CTA goes to #contact', { parts: ['header'] }, async (t) => {
+test('NAV-03', 'desktop nav: 7 links in order (link 4 "Projects" → #cases); clicking each scrolls to its section below the pill; CTA goes to #contact', { parts: ['header@v2'] }, async (t) => {
   const P = await t.open({ width: 1440, height: 900, query: '?liquid=off' });
   await waitHero(P);
   const s = soft();
   const hrefs = await ev(P, () => [...document.querySelectorAll('#primary-nav a.nav__link')].map((a) => a.getAttribute('href')));
   s.eq(hrefs.join(' '), DESKTOP_NAV.join(' '), 'nav hrefs');
+  s.eq((await txts(P, '#primary-nav a.nav__link')).join('|'), DESKTOP_NAV_LABELS.join('|'), 'nav labels');
   for (const href of hrefs) {
     if (!(await safeClick(P, s, `#primary-nav a.nav__link[href="${href}"]`))) continue;
     await settleAfterClick(P);
@@ -1082,7 +1368,7 @@ test('NAV-03', 'desktop nav: 7 links in order; clicking each scrolls to its sect
   if (await safeClick(P, s, '[data-testid="header-cta"]')) { await settleAfterClick(P); const r = await landedOn(P, 'contact'); s.ok(r.ok, `header CTA: ${r.why}`); }
   s.done();
 });
-test('NAV-04', 'sheet: 7 links in order; each link closes the sheet first, then lands on its section', { parts: ['dock', 'sheet'] }, async (t) => {
+test('NAV-04', 'sheet: 10 links in order (#about … #contact incl. #mandate #founder #testimonials); each closes the sheet first, then lands', { parts: ['dock', 'sheet@v2'] }, async (t) => {
   const P = await t.open({ width: 390, height: 844 });
   await waitHero(P);
   const s = soft();
@@ -1113,6 +1399,10 @@ test('NAV-05', 'scroll-spy (dock): exactly one aria-current="true" matching the 
     const cur = await ev(P, () => [...document.querySelectorAll('#dock [aria-current="true"]')].map((e) => e.dataset.testid || e.getAttribute('href')));
     s.ok(cur.length === 1 && cur[0] === tid, `${href} in view: aria-current on [${cur.join(', ')}]`);
   }
+  for (const id of ['mandate', 'founder', 'testimonials', 'about', 'capital', 'faq']) {  // sections without a dock item: previous item or none, never two
+    if (!(await scrollToSel(P, `#${id}`, 60))) continue; await sleep(500);
+    const n = await count(P, '#dock [aria-current="true"]'); s.ok(n <= 1, `#${id} in view: ${n} aria-current dock items`);
+  }
   await scrollToY(P, 0); await sleep(500);
   const top = await count(P, '#dock [aria-current="true"]');
   s.ok(top <= 1, `${top} aria-current items in the hero`);
@@ -1126,6 +1416,10 @@ test('NAV-06', 'scroll-spy (desktop): the link of the section in view carries ar
     await scrollToSel(P, href, 90); await sleep(500);
     const cur = await ev(P, () => [...document.querySelectorAll('#primary-nav [aria-current="true"]')].map((e) => e.getAttribute('href')));
     s.ok(cur.length === 1 && cur[0] === href, `${href} in view: aria-current on [${cur.join(', ')}]`);
+  }
+  for (const id of ['mandate', 'founder', 'testimonials']) {  // v2 sections without a nav item
+    if (!(await scrollToSel(P, `#${id}`, 90))) continue; await sleep(500);
+    const n = await count(P, '#primary-nav [aria-current="true"]'); s.ok(n <= 1, `#${id} in view: ${n} aria-current nav links`);
   }
   s.done();
 });
@@ -1210,11 +1504,63 @@ for (const w of [390, 1440]) {
     assert(r.ok, r.why);
   });
 }
+const headerHidden = (P) => ev(P, () => { const h = document.querySelector('#site-header'); const r = h.getBoundingClientRect(); const m = window.__t.matrixOf(getComputedStyle(h).transform); return { hidden: r.bottom <= 1 || m.f < -1, ty: m.f, bottom: r.bottom }; });
+test('NAV-15', 'mobile top bar (390): hides (translateY < 0) after scrolling down 2 screens, returns after 100 px up; never hides with the sheet or viewer open or focus inside it', { parts: ['header@v2', 'dock', 'sheet'] }, async (t) => {
+  const P = await t.open({ width: 390, height: 844, mobile: true });
+  await waitHero(P);
+  const s = soft();
+  const down = async (dy) => { await ev(P, async (dy) => { for (let i = 0; i < 8; i++) { window.scrollBy({ top: dy / 8, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 40)); } }, dy); await sleep(600); };
+  await down(844 * 2);
+  let h = await headerHidden(P); s.ok(h.hidden, `top bar still shown after scrolling down 2 screens (ty ${h.ty}, bottom ${h.bottom})`);
+  await down(-100);
+  h = await headerHidden(P); s.ok(!h.hidden && Math.abs(h.ty) < 1, `top bar not back after scrolling up 100 px (ty ${h.ty})`);
+  // Focus inside the bar: it must stay shown while scrolling down.
+  await P.page.focus('[data-testid="header-cta"]').catch(() => {});
+  await down(844 * 2);
+  h = await headerHidden(P); s.ok(!h.hidden, `top bar hid while focus was inside it (ty ${h.ty})`);
+  await ev(P, () => document.activeElement?.blur?.());
+  await down(-200);
+  // Sheet open: the bar never hides.
+  if (await safeClick(P, s, '[data-testid="dock-more"]')) {
+    await sleep(450);
+    await P.page.mouse.wheel(0, 1600); await ev(P, () => window.scrollBy({ top: 1600, behavior: 'instant' })); await sleep(600);
+    h = await headerHidden(P); s.ok(!h.hidden, `top bar hid while the sheet was open (ty ${h.ty})`);
+    await P.page.keyboard.press('Escape'); await sleep(400);
+  }
+  // Viewer open: same rule.
+  if (await count(P, '#case-viewer') && await count(P, '#cases .case__open')) {
+    await down(-300);
+    const slug = (await visibleSlugs(P))[0];
+    const v = await openViewer(P, slug);
+    if (v.open) {
+      await ev(P, () => window.scrollBy({ top: 1600, behavior: 'instant' })); await sleep(600);
+      h = await headerHidden(P); s.ok(!h.hidden, `top bar hid while the viewer was open (ty ${h.ty})`);
+      await P.page.keyboard.press('Escape'); await sleep(400);
+    }
+  }
+  s.done();
+});
+test('NAV-16', 'desktop progress hairline (1440): .site-header__progress scaleX ≈ 0 at the top and ≈ 1 at the bottom (± 0.02)', { parts: ['header@v2'] }, async (t) => {
+  const P = await t.open({ width: 1440, height: 900, query: '?liquid=off' });
+  await waitHero(P);
+  const sx = () => ev(P, () => { const e = document.querySelector('.site-header__progress'); if (!e) return null; const m = window.__t.matrixOf(getComputedStyle(e).transform); return m.a; });
+  const s = soft();
+  await scrollToY(P, 0); await sleep(600);
+  const a = await sx(); s.ok(a !== null, '.site-header__progress missing');
+  if (a !== null) {
+    s.ok(Math.abs(a) <= 0.02, `scaleX at the top ${a.toFixed(3)} (want 0)`);
+    await scrollThrough(P, { step: 1, pause: 30 }); await sleep(900);
+    const b = await sx(); s.ok(Math.abs(b - 1) <= 0.02, `scaleX at the bottom ${b.toFixed(3)} (want 1)`);
+    const origin = await ev(P, () => getComputedStyle(document.querySelector('.site-header__progress')).transformOrigin);
+    s.ok(/^0px/.test(origin), `transform-origin ${origin} (want left)`);
+  }
+  s.done();
+});
 
 // ───── SEC: section content and behaviour (PLAN §4) ─────
 
 const CONTENT_OPTS = { width: 1440, height: 900, reducedMotion: 'reduce' };
-test('SEC-HOME-01', 'hero: h1, lead, CTAs, panel h2 + 3 items, hero-stat "₹1,000+ Cr", 7-floor tower', { parts: ['home'], shared: 'content' }, async (t) => {
+test('SEC-HOME-01', 'hero: h1, lead, CTAs, glass stage with img.hero__figure (storeys-finished.svg 640x640, alt, not lazy), panel h2 + 3 items, hero-stat "₹1,000+ Cr"', { parts: ['home@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#home-title'), TITLES.home, 'h1');
@@ -1225,8 +1571,11 @@ test('SEC-HOME-01', 'hero: h1, lead, CTAs, panel h2 + 3 items, hero-stat "₹1,0
   const items = await txts(P, '#home .hero__panel li'); s.eq(items.join('|'), HERO_PANEL_ITEMS.join('|'), 'panel items');
   const stat = await txt(P, '[data-testid="hero-stat"]');
   s.ok(stat && stat.includes('₹1,000+ Cr') && stat.includes('annual growth and revenues enabled, each year since 2023.'), `hero-stat "${stat}"`);
-  s.eq((await ev(P, () => [...document.querySelectorAll('[data-testid="hero-tower"] svg.tower .tower__floor[data-stage]')].map((g) => g.dataset.stage))).join(''), '1234567', 'hero tower floors');
-  s.ok(await count(P, '[data-testid="hero-tower"] svg.tower[role="img"][aria-label]') === 1, 'hero tower svg lacks role="img"/aria-label');
+  const img = await ev(P, () => { const i = document.querySelector('[data-testid="hero-stage"] img.hero__figure'); return i && { src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), alt: i.getAttribute('alt'), lazy: i.getAttribute('loading'), ok: i.complete && i.naturalWidth > 0 }; });
+  s.ok(img, '[data-testid="hero-stage"] img.hero__figure missing');
+  if (img) { s.ok(/(^|\/)assets\/figures\/storeys-finished\.svg$/.test(img.src || ''), `hero figure src ${img.src}`); s.eq(`${img.w}x${img.h}`, '640x640', 'hero figure width/height'); s.ok(img.alt && img.alt.trim().length > 10, `hero figure alt "${img.alt}"`); s.ok(img.lazy !== 'lazy', 'hero figure is loading="lazy" (it is the LCP image)'); s.ok(img.ok, 'hero figure did not load'); }
+  s.eq(await count(P, '[data-testid="hero-tower"], #home svg.tower'), 0, 'v1 hero tower still present');
+  s.ok(await count(P, '#home .hero__stage aside.hero__panel.glass[data-liquid="hero-panel"], [data-testid="hero-stage"] ~ * aside.hero__panel.glass[data-liquid="hero-panel"], #home aside.hero__panel.glass[data-liquid="hero-panel"]') === 1, 'glass card 1 aside.hero__panel.glass[data-liquid="hero-panel"] missing');
   s.done();
 });
 test('SEC-HOME-02', 'both hero CTAs are above the fold at 320x568, 390x844, 768x1024, 1280x800, 1440x900', { parts: ['home'] }, async (t) => {
@@ -1240,71 +1589,76 @@ test('SEC-HOME-02', 'both hero CTAs are above the fold at 320x568, 390x844, 768x
   }
   s.done();
 });
-test('SEC-PROOF-01', 'ticker: 8 unique items for assistive tech in plan order; the duplicate copy is aria-hidden', { parts: ['proof', 'ticker'], shared: 'content' }, async (t) => {
+const proofItems = (P) => ev(P, () => [...document.querySelectorAll('[data-testid="proof-marquee"] .marquee__item')].filter((e) => !e.closest('[aria-hidden="true"]')).map((e) => ({ t: window.__t.norm(e.textContent), cls: e.querySelector('.wordmark')?.className || '' })));
+test('SEC-PROOF-01', 'wordmark marquee: visually hidden h2; 22 names exposed to assistive tech in § 8.6 order; the duplicate copy is aria-hidden', { parts: ['proof@v2', 'marquee'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#proof-title'), TITLES.proof, 'visually hidden h2');
-  const items = await txts(P, '[data-testid="ticker"] .ticker__item:not([aria-hidden="true"])');
-  s.eq(items.length, 8, 'exposed ticker items');
-  TICKER.forEach(([fig, lab], i) => s.ok(items[i] && items[i].includes(fig) && items[i].includes(lab), `item ${i + 1}: want "${fig} ${lab}", got "${items[i]}"`));
-  const copies = await count(P, '[data-testid="ticker"] .ticker__item[aria-hidden="true"]');
-  s.ok(copies === 0 || copies === 8, `${copies} aria-hidden copies (want 8, or 0 if the copy is generated)`);
+  s.ok(await ev(P, () => window.__t.isVH(document.querySelector('#proof-title'))), '#proof-title is not visually hidden');
+  const items = await proofItems(P);
+  s.eq(items.length, 22, 'exposed wordmarks');
+  s.eq(items.map((x) => x.t).join('|'), PROOF_NAMES.map((x) => x[0]).join('|'), 'wordmark order');
+  const copies = await ev(P, () => [...document.querySelectorAll('[data-testid="proof-marquee"] .marquee__item')].filter((e) => e.closest('[aria-hidden="true"]')).length);
+  s.ok(copies === 0 || copies === 22, `${copies} aria-hidden copies (want 22, or 0 if the copy is generated at runtime)`);
   s.done();
 });
-test('SEC-PROOF-02', 'ticker toggle: aria-pressed flips, label Pause/Play numbers, animation pauses; pauses off-screen', { parts: ['proof', 'ticker'] }, async (t) => {
+test('SEC-PROOF-02', 'proof toggle: aria-pressed flips, label "Pause the list" / "Play the list", track animationPlayState paused; Enter works; pauses off-screen', { parts: ['proof@v2', 'marquee'] }, async (t) => {
   const P = await t.open({ width: 1440, height: 900 });
   const s = soft();
-  const playState = () => ev(P, () => { const tr = document.querySelector('.ticker__track'); const a = tr.getAnimations(); return { css: getComputedStyle(tr).animationPlayState, anims: a.map((x) => x.playState), name: getComputedStyle(tr).animationName }; });
-  await scrollToSel(P, '#proof', 200); await sleep(400);
-  let ps = await playState();
-  s.ok(ps.name !== 'none' && (ps.css === 'running' || ps.anims.includes('running')), `ticker not running in view (${JSON.stringify(ps)})`);
-  const lab = () => ev(P, () => { const b = document.querySelector('[data-testid="ticker-toggle"]'); return { p: b.getAttribute('aria-pressed'), n: window.__t.accName(b) }; });
-  s.eq((await lab()).p, 'false', 'aria-pressed at rest'); s.eq((await lab()).n, 'Pause numbers', 'toggle name at rest');
-  await P.page.mouse.move(5, 5);
-  await P.page.click('[data-testid="ticker-toggle"]'); await sleep(250); await P.page.mouse.move(5, 5); await sleep(150);
-  const l2 = await lab(); s.eq(l2.p, 'true', 'aria-pressed after click'); s.eq(l2.n, 'Play numbers', 'toggle name after click');
-  ps = await playState(); s.ok(ps.css === 'paused' || (ps.anims.length && ps.anims.every((x) => x === 'paused')), `ticker still running when toggled off (${JSON.stringify(ps)})`);
-  await P.page.click('[data-testid="ticker-toggle"]'); await sleep(200);
-  // Keyboard: the toggle is focusable and Enter flips aria-pressed.
-  const tabIdx = await ev(P, () => document.querySelector('[data-testid="ticker-toggle"]').tabIndex);
-  s.ok(tabIdx >= 0, `ticker toggle tabIndex ${tabIdx} < 0`);
-  const before = (await lab()).p;
-  await P.page.focus('[data-testid="ticker-toggle"]'); await P.page.keyboard.press('Enter'); await sleep(200);
-  s.ok((await lab()).p !== before, 'ticker toggle aria-pressed did not flip on Enter');
-  await P.page.keyboard.press('Enter'); await sleep(200);
-  s.eq((await lab()).p, before, 'ticker toggle aria-pressed after second Enter');
-  await scrollToY(P, 99999); await sleep(600);
-  ps = await playState(); s.ok(ps.css === 'paused' || (ps.anims.length && ps.anims.every((x) => x === 'paused')), `ticker keeps running off-screen (${JSON.stringify(ps)})`);
+  const ps = () => ev(P, () => window.__t.playState(document.querySelector('[data-testid="proof-marquee"] .marquee__track')));
+  await scrollToSel(P, '#proof', 200); await P.page.mouse.move(5, 5); await sleep(500);
+  let st = await ps();
+  s.ok(st && st.running, `marquee not running in view (${JSON.stringify(st)})`);
+  const lab = () => ev(P, () => { const b = document.querySelector('[data-testid="proof-toggle"]'); return b && { p: b.getAttribute('aria-pressed'), n: window.__t.accName(b) }; });
+  const l0 = await lab(); s.ok(l0, 'proof-toggle missing');
+  if (l0) {
+    s.eq(l0.p, 'false', 'aria-pressed at rest'); s.eq(l0.n, 'Pause the list', 'toggle name at rest');
+    await P.page.click('[data-testid="proof-toggle"]'); await P.page.mouse.move(5, 5); await sleep(300);
+    const l1 = await lab(); s.eq(l1.p, 'true', 'aria-pressed after click'); s.eq(l1.n, 'Play the list', 'toggle name after click');
+    st = await ps(); s.ok(st.css === 'paused' || !st.running, `track still running when toggled off (${JSON.stringify(st)})`);
+    await P.page.click('[data-testid="proof-toggle"]'); await P.page.mouse.move(5, 5); await sleep(300);
+    st = await ps(); s.ok(st.running, `track not running again after the second click (${JSON.stringify(st)})`);
+    const before = (await lab()).p;
+    await P.page.focus('[data-testid="proof-toggle"]'); await P.page.keyboard.press('Enter'); await sleep(200);
+    s.ok((await lab()).p !== before, 'toggle did not flip on Enter');
+    await P.page.keyboard.press('Enter'); await sleep(200);
+    await ev(P, () => document.activeElement?.blur?.());
+  }
+  await scrollToY(P, 99999); await sleep(700);
+  st = await ps(); s.ok(st.css === 'paused' || !st.running, `track keeps running off-screen (${JSON.stringify(st)})`);
   s.done();
 });
-test('SEC-PROOF-03', 'reduced motion: ticker static (no running animation), copy hidden, 8 items visible in a wrapped grid', { parts: ['proof', 'ticker'] }, async (t) => {
+test('SEC-PROOF-03', 'proof under reduced motion: no running animation, copies hidden, 22 wordmarks visible inside the viewport (wrapped grid)', { parts: ['proof@v2', 'marquee'] }, async (t) => {
   const P = await t.open({ width: 390, height: 844, reducedMotion: 'reduce' });
-  await scrollToSel(P, '#proof', 100);
+  await scrollToSel(P, '#proof', 80);
   const r = await ev(P, () => {
-    const tr = document.querySelector('.ticker__track');
-    const running = tr.getAnimations().some((a) => a.playState === 'running') && getComputedStyle(tr).animationPlayState !== 'paused' && getComputedStyle(tr).animationName !== 'none';
-    const vis = [...document.querySelectorAll('.ticker__item:not([aria-hidden="true"])')].filter((e) => window.__t.shown(e) && e.getBoundingClientRect().right <= innerWidth + 1 && e.getBoundingClientRect().left >= -1).length;
-    const copies = [...document.querySelectorAll('.ticker__item[aria-hidden="true"]')].filter((e) => window.__t.shown(e)).length;
-    return { running, vis, copies };
+    const tr = document.querySelector('[data-testid="proof-marquee"] .marquee__track');
+    const items = [...document.querySelectorAll('[data-testid="proof-marquee"] .marquee__item')];
+    const vis = items.filter((e) => !e.closest('[aria-hidden="true"]') && window.__t.shown(e) && e.getBoundingClientRect().right <= innerWidth + 1 && e.getBoundingClientRect().left >= -1).length;
+    const copies = items.filter((e) => e.closest('[aria-hidden="true"]') && window.__t.shown(e)).length;
+    return { st: window.__t.playState(tr), vis, copies, sw: document.documentElement.scrollWidth, iw: innerWidth };
   });
   const s = soft();
-  s.ok(!r.running, 'ticker animation running under reduced motion'); s.eq(r.vis, 8, 'items visible inside the viewport'); s.eq(r.copies, 0, 'visible duplicate items');
+  s.ok(r.st && !r.st.running, `marquee running under reduced motion (${JSON.stringify(r.st)})`);
+  s.eq(r.vis, 22, 'wordmarks visible inside the viewport'); s.eq(r.copies, 0, 'visible duplicate wordmarks');
+  s.ok(r.sw <= r.iw, `page overflows (${r.sw} > ${r.iw})`);
   s.done();
 });
-test('SEC-ABOUT-01', 'about: h2, blockquote quote + cite, bio, 8 plain-text associations, monogram plate (role=img)', { parts: ['about'], shared: 'content' }, async (t) => {
+test('SEC-FOUNDER-01', 'founder: h2, blockquote quote + cite, bio, 8 plain-text associations; no monogram plate and no portrait slot without a photo', { parts: ['founder'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
-  s.eq(await txt(P, '#about-title'), TITLES.about, 'h2');
-  const q = await txt(P, '#about blockquote.about__quote p');
+  s.eq(await txt(P, '#founder-title'), TITLES.founder, 'h2');
+  const q = await txt(P, '#founder blockquote');
   s.ok(q && q.includes('Real estate is not sold. It is carefully positioned, to highlight locations, establish narratives, foster cultures, enabling communities.'), `quote "${q}"`);
-  s.eq(await txt(P, '#about blockquote cite'), 'Sudeep Swaroop, Mentor, CEO and Founder', 'cite');
-  const body = await txt(P, '#about');
-  s.ok(body.includes('Sudeep has spent over 20 years working in India\'s most dynamic real estate markets.') && body.includes('Chennai, Pune and international NRI corridors.'), 'bio text');
-  s.eq((await txts(P, '#about ul.about__assoc li')).join('|'), ASSOCIATIONS.join('|'), 'associations');
-  s.eq(await count(P, '#about ul.about__assoc a, #about ul.about__assoc img'), 0, 'associations must be plain text');
-  const fig = await ev(P, () => { const f = document.querySelector('#about figure.about__portrait[data-slot="founder-portrait"]'); if (!f) return null; const r = f.getBoundingClientRect(); return { role: f.getAttribute('role'), label: f.getAttribute('aria-label'), h: r.height, w: r.width, photo: f.classList.contains('has-photo') }; });
-  s.ok(fig, 'founder portrait slot missing');
-  if (fig && !fig.photo) { s.eq(fig.role, 'img', 'portrait role'); s.eq(fig.label, 'Sudeep Swaroop monogram', 'portrait aria-label'); s.ok(fig.h > 100 && fig.w > 100, 'portrait plate is empty/collapsed'); }
+  s.ok((await txt(P, '#founder blockquote cite, #founder figcaption cite, #founder cite') || '').includes('Sudeep Swaroop, Mentor, CEO and Founder'), 'cite');
+  const body = await txt(P, '#founder');
+  s.ok(body.includes("Sudeep has spent over 20 years working in India's most dynamic real estate markets.") && body.includes('Chennai, Pune and international NRI corridors.'), 'bio text');
+  const assoc = await ev(P, () => { const all = [...document.querySelectorAll('#founder li')].map((l) => window.__t.norm(l.textContent)); return all; });
+  s.ok(ASSOCIATIONS.every((a) => assoc.includes(a)), `associations: want ${ASSOCIATIONS.join(', ')}; got ${assoc.join(', ')}`);
+  s.eq(await count(P, '#founder li a, #founder li img'), 0, 'associations must be plain text');
+  s.eq(await count(P, '#founder [role="img"]'), 0, 'monogram plate (role=img) still present (V2-PLAN § 7.5: removed)');
+  if (!exists('assets/img/photos/sudeep-swaroop-800.webp')) s.eq(await count(P, '#founder [data-slot="founder-portrait"]'), 0, 'founder portrait slot emitted without a photo file');
+  s.eq(await count(P, '#about blockquote'), 0, 'founder quote still inside #about');
   s.done();
 });
 test('SEC-CAT-01', 'catalysts: h2, lead, real <ol> of 3 rows with CSS counter numerals (no "01" text in HTML)', { parts: ['catalysts'], shared: 'content' }, async (t) => {
@@ -1318,12 +1672,12 @@ test('SEC-CAT-01', 'catalysts: h2, lead, real <ol> of 3 rows with CSS counter nu
   r.forEach((x, i) => { s.ok(!/\b0[1-3]\b/.test(x.txt), `row ${i + 1} has a literal numeral in HTML`); s.ok(/counter/.test(x.before) || /counter/.test(x.marker) || (x.lst && x.lst !== 'none'), `row ${i + 1} has no CSS counter numeral (::before ${x.before})`); });
   s.done();
 });
-test('SEC-SERV-01', 'services: 10 tile links to #contact in pillar order, valid data-interest, h3 names, "5,000+" written out', { parts: ['services'], shared: 'content' }, async (t) => {
+test('SEC-SERV-01', 'services: 10 tile links to #contact in pillar order, valid data-interest, h3 names, "5,000+" written out; practices icon is i-lightbulb, no i-sparkles', { parts: ['services'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#services-title'), TITLES.services, 'h2');
   s.ok((await txt(P, '#services')).includes(LEADS.services), 'lead');
-  const tiles = await ev(P, () => [...document.querySelectorAll('#services .services__tile')].map((a) => ({ tag: a.tagName, href: a.getAttribute('href'), p: a.dataset.pillar, i: a.dataset.interest, h3: window.__t.norm(a.querySelector('h3')?.textContent), name: window.__t.accName(a), text: window.__t.norm(a.textContent) })));
+  const tiles = await ev(P, () => [...document.querySelectorAll('#services .services__tile')].map((a) => ({ tag: a.tagName, href: a.getAttribute('href'), p: a.dataset.pillar, i: a.dataset.interest, h3: window.__t.norm(a.querySelector('h3')?.textContent), name: window.__t.accName(a), text: window.__t.norm(a.textContent), icons: [...a.querySelectorAll('use')].map((u) => u.getAttribute('href') || u.getAttribute('xlink:href')) })));
   s.eq(tiles.length, 10, 'tile count');
   const opts = INTEREST_OPTIONS.map((o) => o[0]).filter(Boolean);
   PILLARS.forEach(([p, h3, i], k) => {
@@ -1333,11 +1687,12 @@ test('SEC-SERV-01', 'services: 10 tile links to #contact in pillar order, valid 
     s.eq(tl.h3, h3, `${p} h3`); s.eq(tl.name, h3, `${p} accessible name (aria-labelledby → h3)`);
   });
   const sales = tiles.find((x) => x.p === 'sales'); if (sales) SERVICE_STEPS.forEach((st) => s.ok(sales.text.includes(st), `sales tile step "${st}"`));
-  const pr = tiles.find((x) => x.p === 'practices'); if (pr) PRACTICES.forEach((c) => s.ok(pr.text.includes(c), `practices chip "${c}"`));
+  const pr = tiles.find((x) => x.p === 'practices'); if (pr) { PRACTICES.forEach((c) => s.ok(pr.text.includes(c), `practices chip "${c}"`)); s.ok(pr.icons.includes('#i-lightbulb'), `practices icon ${pr.icons.join(',')} (want #i-lightbulb, ADR-025)`); }
   const ch = tiles.find((x) => x.p === 'channel'); if (ch) { s.ok(/5,000\+/.test(ch.text) && !/5000\+/.test(ch.text), `channel tile must write "5,000+": ${ch.text.slice(0, 120)}`); s.ok(ch.text.includes('Partners'), 'channel figure label "Partners"'); }
+  s.eq(await count(P, 'use[href="#i-sparkles"], use[href$="sparkles"]'), 0, 'sparkles icon in use');
   s.done();
 });
-test('SEC-SERV-02', 'services bento: no overlapping tiles at 768/1024/1280/1440; sales tile spans two rows from 64rem', { parts: ['services'] }, async (t) => {
+test('SEC-SERV-02', 'services bento (≥ 48rem): no overlapping tiles at 768/1024/1280/1440; sales tile spans two rows from 64rem; at 390 the tiles sit in a .rail instead', { parts: ['services'] }, async (t) => {
   const s = soft();
   for (const w of [768, 1024, 1280, 1440]) {
     const P = await t.open({ width: w, height: 900, reducedMotion: 'reduce' });
@@ -1353,6 +1708,11 @@ test('SEC-SERV-02', 'services bento: no overlapping tiles at 768/1024/1280/1440;
     }
     await t.closeAll();
   }
+  const M = await t.open({ width: 390, height: 844, reducedMotion: 'reduce' });
+  const m = await ev(M, () => { const rail = document.querySelector('#services .rail'); return { rail: !!rail, inRail: rail ? rail.querySelectorAll('.services__tile').length : 0, tops: [...document.querySelectorAll('#services .services__tile')].map((e) => Math.round(e.getBoundingClientRect().top)) }; });
+  s.ok(m.rail, '390: #services has no .rail');
+  s.eq(m.inRail, 10, '390: tiles inside the rail');
+  s.ok(new Set(m.tops).size <= 2, `390: tiles are stacked vertically instead of a horizontal rail (tops ${[...new Set(m.tops)].slice(0, 6).join(',')})`);
   s.done();
 });
 test('SEC-MODEL-01', 'model: h2, lead, 7 stages (name + description), data-state on each, 7-floor navy tower, 4-row comparison', { parts: ['model'], shared: 'content' }, async (t) => {
