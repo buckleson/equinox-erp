@@ -141,7 +141,7 @@
   .services__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   .services__chips .chip { background-color: var(--color-steel-soft); }
 
-  /* ---- Phone: snap rail (ui.rail adds the counter, buttons and data-current) ---- */
+  /* ---- Phone: snap rail (ui.rail adds the counter, buttons and data-active) ---- */
   @media (max-width: 47.99rem) {
     .services__grid { gap: var(--space-sm); }
     .services__tile { min-height: 22rem; display: flex; flex-direction: column; }
@@ -151,9 +151,9 @@
         opacity 300ms var(--ease-spring-soft),
         transform 300ms var(--ease-spring-soft);
     }
-    html.js .services__tile:not([data-current]) { opacity: 0.6; }
-    html.motion-ok .services__tile:not([data-current]) { transform: scale(0.96); }
-    html.motion-ok .services__tile:not([data-current]):active { transform: scale(0.94); }
+    html.motion-ok .services__tile:not([data-active]) { opacity: 0.6; }
+    html.motion-ok .services__tile:not([data-active]) { transform: scale(0.96); }
+    html.motion-ok .services__tile:not([data-active]):active { transform: scale(0.94); }
     .services__count { color: var(--color-ink-2); }
   }
 
@@ -215,8 +215,8 @@
     .services__tile:hover:active { transform: none; transition: none; }
     .services__tile::before, .services__tile::after, .services__well::before { transition: opacity var(--dur-tap) var(--ease-color); }
     html.js .services__tile { transition: opacity var(--dur-tap) var(--ease-color); }
-    html.motion-ok .services__tile:not([data-current]),
-    html.motion-ok .services__tile:not([data-current]):active { transform: none; }
+    html.motion-ok .services__tile:not([data-active]),
+    html.motion-ok .services__tile:not([data-active]):active { transform: none; }
     .services__go { transition: color var(--dur-tap) var(--ease-color); }
   }
 }

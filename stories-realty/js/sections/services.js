@@ -1,5 +1,5 @@
 // js/sections/services.js  owner: WS-C
-// Services (V2-PLAN 7.7): phone snap rail (ui.rail: counter, buttons, data-current), glow-border tiles that
+// Services (V2-PLAN 7.7): phone snap rail (ui.rail: counter, buttons, data-active), glow-border tiles that
 // follow the pointer (W10), tile reveals, and the lead tile's step line drawn as its card enters.
 import { qs, qsa, on } from '../core/dom.js';
 import { rail } from '../core/ui.js';
@@ -63,9 +63,9 @@ export default function init(root, { motion }) {
     const play = prepareStrip('.services__line-v');
     if (play && lead) {
       let seen = false;
-      const check = () => { if (seen && lead.hasAttribute('data-current')) { mo.disconnect(); play(); } };
+      const check = () => { if (seen && lead.hasAttribute('data-active')) { mo.disconnect(); play(); } };
       const mo = new MutationObserver(check);
-      mo.observe(lead, { attributes: true, attributeFilter: ['data-current'] });
+      mo.observe(lead, { attributes: true, attributeFilter: ['data-active'] });
       stops.push(motion.inView(lead, () => { seen = true; check(); }, { rootMargin: '0px 0px -10% 0px' }), () => mo.disconnect());
     }
     return () => stops.forEach((stop) => stop());

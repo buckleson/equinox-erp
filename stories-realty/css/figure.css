@@ -124,7 +124,7 @@
   .story__dots li[data-state="active"]::before { background: var(--color-steel); transform: scaleX(2.6); }
 
   /* ---- The sticky diptych (V2-PLAN § 6.5): stage + captions. Phones: stage sticks to the top, captions beneath. ---- */
-  .story { --story-ground: var(--color-paper-2); position: relative; display: block; }
+  .story { position: relative; display: block; }
   .story__stage { position: relative; z-index: 2; }
   .story__steps { counter-reset: step -1; list-style: none; margin: 0; padding: 0; }
   .story__step {
@@ -159,14 +159,14 @@
       top: calc(var(--header-h) + var(--space-xs));
       height: var(--stage-h-m);
       padding-bottom: 1.5rem;                     /* room for the fade below, so captions slide under cleanly */
-      background: var(--story-ground);
+      background: var(--story-ground, var(--color-paper-2));
     }
     .story__stage::after {
       content: "";
       position: absolute;
       inset: auto 0 0 0;
       height: 1.5rem;
-      background: linear-gradient(to bottom, transparent, var(--story-ground));
+      background: linear-gradient(to bottom, transparent, var(--story-ground, var(--color-paper-2)));
       pointer-events: none;
     }
     .story__stage .figure-plate { height: 100%; border-radius: var(--radius-lg); }

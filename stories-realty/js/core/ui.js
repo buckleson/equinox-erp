@@ -168,7 +168,7 @@ export function indicator(group, { items = '[role="tab"], button, a', pop = true
 // Markup: .rail[data-rail] > .rail__track > .rail__item*, plus optionally .rail__bar holding
 // [data-rail-prev], [data-rail-next] buttons and a [data-rail-count] element ("3 / 10").
 // The snap list is CSS (under 48rem; from 48rem the track is the section's grid and the bar is hidden).
-// This adds the buttons, the counter and data-current on the item nearest the start edge. IntersectionObserver
+// This adds the buttons, the counter and data-active on the item nearest the start edge. IntersectionObserver
 // only, no scroll listeners.
 export function rail(root) {
   if (!root) return noop;
@@ -183,7 +183,7 @@ export function rail(root) {
   let index = 0;
 
   const render = () => {
-    items.forEach((el, i) => { if (i === index) el.setAttribute('data-current', ''); else el.removeAttribute('data-current'); });
+    items.forEach((el, i) => { if (i === index) el.setAttribute('data-active', ''); else el.removeAttribute('data-active'); });
     if (count) count.textContent = `${index + 1} / ${items.length}`;
     prev?.setAttribute('aria-disabled', String(index === 0));
     next?.setAttribute('aria-disabled', String(index === items.length - 1));

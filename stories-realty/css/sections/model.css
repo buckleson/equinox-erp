@@ -5,7 +5,7 @@
   .model {
     --story-ground: var(--color-navy);
     --fig-ratio: 640 / 720;
-    --step-min-h: 26svh;          /* phones: 8 captions must stay under 4.5 screens with the comparison */
+    --step-min-h: 21svh;          /* phones: 8 captions must stay under 4.5 screens with the comparison */
     --step-min-h-wide: 54svh;
   }
   .model .story__num { color: var(--color-champagne); }
@@ -65,6 +65,7 @@
     html.js .compare__toggle {
       display: flex;
       width: fit-content;
+      max-width: 100%;
       margin: var(--head-gap) auto var(--space-md);
       padding: 0.25rem;
       border: 1px solid var(--color-on-navy-a20);
@@ -73,6 +74,9 @@
     }
     html.js .compare__toggle .chip { border-color: transparent; background: transparent; color: var(--color-on-navy-muted); white-space: nowrap; }
     html.js .compare__toggle .chip[aria-pressed="true"] { color: var(--color-navy); }
+    @media (max-width: 22.49rem) {
+      html.js .compare__toggle .chip { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; padding-inline: var(--space-sm); }
+    }
     html.js .compare { margin-top: 0; }
     html.js .compare[data-lane="stories"] td:first-child,
     html.js .compare[data-lane="typical"] td:last-child {
