@@ -275,7 +275,10 @@ function marquee(root) {
         const paused = btn.getAttribute('aria-pressed') !== 'true';
         qsa('[data-marquee-toggle]', scope).forEach((b) => { b.setAttribute('aria-pressed', String(paused)); });
         label(paused);
-        (scope === root ? [root] : qsa('[data-marquee]', scope)).forEach((el) => setReason(el, 'user', paused));
+        (scope === root ? [root] : qsa('[data-marquee]', scope)).forEach((el) => {
+          setReason(el, 'user', paused);
+          if (!paused) { setReason(el, 'focus', false); setReason(el, 'hover', false); }
+        });
       }));
     });
 
