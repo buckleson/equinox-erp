@@ -9,17 +9,34 @@
         <a class="btn btn--secondary" href="#cases" data-testid="cta-secondary">View our mandates</a>
       </div>
     </div>
-    <div class="hero__visual" data-testid="hero-tower" data-enter>
-      <figure class="hero__photo" data-slot="hero-photo" hidden></figure>
-      <aside class="hero__panel glass panel" data-liquid="hero-panel" data-html2canvas-ignore aria-labelledby="hero-panel-title">
+    <div class="hero__visual">
+      <div class="hero__stage" data-testid="hero-stage" data-mesh="desk" data-slot-host data-enter>
+        <!-- TEMPORARY STAND-IN (WS-B): replace the inline svg below with
+             <img class="hero__figure" src="assets/figures/storeys-finished.svg" width="640" height="640" alt="The STORIES Model as a finished seven-storey building, one storey for each stage from Position to Advocate, crowned by the STORIES star" decoding="async">
+             once WS-A delivers the hero still (V2-PLAN 7.1). The .hero__figure rules in css/sections/hero.css size both. -->
+        <svg class="hero__figure" viewBox="0 0 640 640" width="640" height="640" role="img" aria-label="The STORIES Model as a finished seven-storey building, one storey for each stage from Position to Advocate, crowned by the STORIES star">
+          <ellipse class="hi-shadow" cx="320" cy="502" rx="300" ry="86"/>
+          <g class="hi-plinth"><polygon class="hi-l hi-plat" points="52,494 320,628 320,612 52,478"/><polygon class="hi-r hi-plat" points="320,628 588,494 588,478 320,612"/><polygon class="hi-t hi-plat" points="52,478 320,612 588,478 320,344"/></g>
+          <g class="hi-storey" data-s="1"><polygon class="hi-l " points="130,478 320,573 320,521 130,426"/><polygon class="hi-r " points="320,573 510,478 510,426 320,521"/><polygon class="hi-t " points="130,426 320,521 510,426 320,331"/><polygon class="hi-g hi-g-l" points="145.2,475.2 304.8,555 304.8,541.5 145.2,461.7"/><polygon class="hi-g hi-g-l" points="145.2,455.4 304.8,535.2 304.8,521.7 145.2,441.9"/><polygon class="hi-g hi-g-r" points="335.2,555 494.8,475.2 494.8,461.7 335.2,541.5"/><polygon class="hi-g hi-g-r" points="335.2,535.2 494.8,455.4 494.8,441.9 335.2,521.7"/></g>
+          <g class="hi-storey" data-s="2"><polygon class="hi-l " points="141,426 320,515.5 320,463.5 141,374"/><polygon class="hi-r " points="320,515.5 499,426 499,374 320,463.5"/><polygon class="hi-t " points="141,374 320,463.5 499,374 320,284.5"/><polygon class="hi-g hi-g-l" points="155.3,422.8 305.7,497.9 305.7,484.4 155.3,409.2"/><polygon class="hi-g hi-g-l" points="155.3,403 305.7,478.2 305.7,464.7 155.3,389.5"/><polygon class="hi-g hi-g-r" points="334.3,497.9 484.7,422.8 484.7,409.2 334.3,484.4"/><polygon class="hi-g hi-g-r" points="334.3,478.2 484.7,403 484.7,389.5 334.3,464.7"/></g>
+          <g class="hi-storey" data-s="3"><polygon class="hi-l " points="152,374 320,458 320,406 152,322"/><polygon class="hi-r " points="320,458 488,374 488,322 320,406"/><polygon class="hi-t " points="152,322 320,406 488,322 320,238"/><polygon class="hi-g hi-g-l" points="165.4,370.3 306.6,440.9 306.6,427.4 165.4,356.8"/><polygon class="hi-g hi-g-l" points="165.4,350.6 306.6,421.1 306.6,407.6 165.4,337"/><polygon class="hi-g hi-g-r" points="333.4,440.9 474.6,370.3 474.6,356.8 333.4,427.4"/><polygon class="hi-g hi-g-r" points="333.4,421.1 474.6,350.6 474.6,337 333.4,407.6"/></g>
+          <g class="hi-storey" data-s="4"><polygon class="hi-l hi-lit" points="163,322 320,400.5 320,348.5 163,270"/><polygon class="hi-r hi-lit" points="320,400.5 477,322 477,270 320,348.5"/><polygon class="hi-t hi-lit" points="163,270 320,348.5 477,270 320,191.5"/><polygon class="hi-g hi-g-l" points="175.6,317.9 307.4,383.8 307.4,370.3 175.6,304.4"/><polygon class="hi-g hi-g-l" points="175.6,298.1 307.4,364.1 307.4,350.5 175.6,284.6"/><polygon class="hi-g hi-g-r" points="332.6,383.8 464.4,317.9 464.4,304.4 332.6,370.3"/><polygon class="hi-g hi-g-r" points="332.6,364.1 464.4,298.1 464.4,284.6 332.6,350.5"/></g>
+          <g class="hi-storey" data-s="5"><polygon class="hi-l " points="174,270 320,343 320,291 174,218"/><polygon class="hi-r " points="320,343 466,270 466,218 320,291"/><polygon class="hi-t " points="174,218 320,291 466,218 320,145"/><polygon class="hi-g hi-g-l" points="185.7,265.4 308.3,326.8 308.3,313.2 185.7,251.9"/><polygon class="hi-g hi-g-l" points="185.7,245.7 308.3,307 308.3,293.5 185.7,232.2"/><polygon class="hi-g hi-g-r" points="331.7,326.8 454.3,265.4 454.3,251.9 331.7,313.2"/><polygon class="hi-g hi-g-r" points="331.7,307 454.3,245.7 454.3,232.2 331.7,293.5"/></g>
+          <g class="hi-storey" data-s="6"><polygon class="hi-l " points="185,218 320,285.5 320,233.5 185,166"/><polygon class="hi-r " points="320,285.5 455,218 455,166 320,233.5"/><polygon class="hi-t " points="185,166 320,233.5 455,166 320,98.5"/><polygon class="hi-g hi-g-l" points="195.8,213 309.2,269.7 309.2,256.2 195.8,199.5"/><polygon class="hi-g hi-g-l" points="195.8,193.2 309.2,249.9 309.2,236.4 195.8,179.7"/><polygon class="hi-g hi-g-r" points="330.8,269.7 444.2,213 444.2,199.5 330.8,256.2"/><polygon class="hi-g hi-g-r" points="330.8,249.9 444.2,193.2 444.2,179.7 330.8,236.4"/></g>
+          <g class="hi-storey" data-s="7"><polygon class="hi-l " points="196,166 320,228 320,176 196,114"/><polygon class="hi-r " points="320,228 444,166 444,114 320,176"/><polygon class="hi-t " points="196,114 320,176 444,114 320,52"/><polygon class="hi-g hi-g-l" points="205.9,160.6 310.1,212.6 310.1,199.1 205.9,147"/><polygon class="hi-g hi-g-l" points="205.9,140.8 310.1,192.9 310.1,179.4 205.9,127.3"/><polygon class="hi-g hi-g-r" points="329.9,212.6 434.1,160.6 434.1,147 329.9,199.1"/><polygon class="hi-g hi-g-r" points="329.9,192.9 434.1,140.8 434.1,127.3 329.9,179.4"/></g>
+          <path class="hi-star" d="M320,44 C324,68 326,70 350,74 C326,78 324,80 320,104 C316,80 314,78 290,74 C314,70 316,68 320,44Z"/>
+        </svg>
+        <!-- @photo hero-photo -->
+      </div>
+      <aside class="hero__panel glass panel" data-liquid="hero-panel" data-html2canvas-ignore aria-labelledby="hero-panel-title" data-enter>
         <h2 id="hero-panel-title" class="hero__panel-title">A new era of mandates</h2>
         <ul class="hero__points">
           <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Work with you, for you, by you</span></li>
           <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Hand-off experience for developers</span></li>
           <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Sure-shot closing within deadlines</span></li>
         </ul>
-        <p class="hero__stat" data-testid="hero-stat"><span class="figure" data-count="1000" data-prefix="₹" data-suffix="+ Cr" data-count-manual>₹1,000+ Cr</span> <span class="hero__stat-label">annual growth and revenues enabled, each year since 2023.</span></p>
       </aside>
+      <p class="hero__stat glass" data-testid="hero-stat" data-html2canvas-ignore data-enter><span class="figure" data-count="1000" data-prefix="₹" data-suffix="+ Cr" data-count-manual>₹1,000+ Cr</span> <span class="hero__stat-label">annual growth and revenues enabled, each year since 2023.</span></p>
     </div>
   </div>
 </section>

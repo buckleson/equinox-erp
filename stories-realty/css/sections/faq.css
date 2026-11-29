@@ -1,52 +1,179 @@
-/* faq: native details accordion, hairline rows, fade-only answer. */
+/* faq (V2-PLAN 7.16, Watermelon faq-5 / faq-6 / accordion ported): a sticky intro column with topic chips, three groups of
+   numbered accordion rows inside double-bezel panels. The answer opens by animating the browser's own ::details-content
+   where interpolate-size exists, and by a grid-template-rows wrapper (faq.js sets .faq[data-faq="grid"]) elsewhere.
+   Without JS the rows are plain native details. */
 @layer sections {
-  .faq__layout { display: grid; gap: var(--space-xl); align-items: start; }
+  .faq__layout { display: grid; gap: var(--space-lg); align-items: start; }
+  .faq__intro { display: contents; }
   .faq__head { margin-bottom: 0; }
   .faq__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
-  .faq__list { border-bottom: 1px solid var(--color-rule); }
-  .faq__item { border-top: 1px solid var(--color-rule); }
-  .faq__q {
+  /* ---- Topic chips: on a phone a glass bar that sticks under the top bar and scrolls sideways; the shared pill follows the group in view ---- */
+  .faq__chips {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-xs));
+    z-index: var(--z-sticky);
     display: flex;
+    gap: var(--space-2xs);
+    padding: var(--space-2xs);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border: 1px solid var(--color-white-a55);
+    border-radius: var(--radius-pill);
+    background: var(--glass-chrome-bg-strong);
+    -webkit-backdrop-filter: var(--blur-chrome);
+    backdrop-filter: var(--blur-chrome);
+    box-shadow: var(--shadow-chrome);
+  }
+  .faq__chips::-webkit-scrollbar { display: none; }
+  .faq__chips .chip { flex: 0 0 auto; white-space: nowrap; border-color: transparent; }
+  .faq__chips .chip[aria-current="true"] { color: var(--color-surface); }
+  .faq__chips { --indicator-bg: var(--color-ink); }
+  @media (hover: hover) {
+    .faq__chips .chip:hover:not([aria-current="true"]) { border-color: var(--color-steel); }
+  }
+
+  /* ---- Groups ---- */
+  .faq__groups { display: grid; gap: var(--space-2xl); }
+  .faq__group { scroll-margin-top: var(--space-3xl); }
+  .faq__group-title {
+    margin-bottom: var(--space-md);
+    font-size: var(--text-title);
+    line-height: var(--lh-title);
+  }
+  .faq__list { --bezel-pad: 0; padding: 0 var(--space-md); }
+  .faq__item + .faq__item { border-top: 1px solid var(--color-rule); }
+
+  /* ---- Row: Q number, question, 36 px plus ring that turns into a close mark ---- */
+  .faq__q {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    min-height: 3.5rem;
+    column-gap: var(--space-sm);
+    min-height: 4rem;
     padding-block: var(--space-md);
     list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .faq__q::-webkit-details-marker { display: none; }
+  .faq__q:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
+  .faq__num {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-muted);
+  }
+  .faq__q-text {
+    min-width: 0;
+    overflow-wrap: break-word;
     font-size: 1.125rem;
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
-    transition: color var(--dur-short) var(--ease-out);
+    transition: color var(--dur-color) var(--ease-color);
   }
-  .faq__q::-webkit-details-marker { display: none; }
-  .faq__q-text { min-width: 0; overflow-wrap: break-word; }
-  .faq__chevron {
-    color: var(--color-muted);
-    transition: transform var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+  .faq__toggle {
+    width: 2.25rem;
+    height: 2.25rem;
+    transition: border-color var(--dur-color) var(--ease-color), background-color var(--dur-color) var(--ease-color), color var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
   }
-  .faq__item[open] .faq__chevron { transform: rotate(180deg); color: var(--color-peacock); }
-  @media (hover: hover) { .faq__q:hover { color: var(--color-peacock-strong); } }
-  .faq__q:focus-visible { outline-offset: -2px; border-radius: var(--radius-xs); }
+  .faq__toggle .icon { transition: transform var(--dur-tap) var(--ease-spring); }
+  .faq__item[open] .faq__toggle { border-color: var(--color-steel); background-color: var(--color-steel-soft); color: var(--color-steel-strong); }
+  .faq__item[open] .faq__toggle .icon { transform: rotate(45deg); }
+  .faq__q:active .faq__toggle { transform: scale(var(--mi-press-sm)); transition-duration: var(--dur-color), var(--dur-color), var(--dur-color), var(--dur-press-in); }
+  @media (hover: hover) {
+    .faq__q:hover .faq__q-text { color: var(--color-steel); }
+    .faq__q:hover .faq__toggle { border-color: var(--color-steel); }
+  }
 
-  .faq__answer { padding-bottom: var(--space-lg); }
-  .faq__answer p { color: var(--color-ink-2); }
-  .faq__item[data-toggled][open] .faq__answer { animation: faq-in var(--dur-short) var(--ease-out) both; }
+  /* ---- Answer: indented to the question text, padding on the paragraph so the wrapper can collapse to zero ---- */
+  .faq__answer-inner p {
+    max-width: 62ch;
+    padding: 0 calc(2.25rem + var(--space-sm)) var(--space-lg) calc(2rem + var(--space-sm));
+    color: var(--color-ink-2);
+  }
+
+  /* Path A: the browser's disclosure animation (block-size of ::details-content) */
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .faq__item { interpolate-size: allow-keywords; }
+    .faq__item::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size var(--dur-long) var(--ease-in-out), content-visibility var(--dur-long) allow-discrete;
+    }
+    .faq__item[open]::details-content { block-size: auto; }
+    .faq__item[data-toggled][open] .faq__answer-inner { animation: faq-in var(--dur-long) var(--ease-out) both; }
+  }
   @keyframes faq-in {
-    from { opacity: 0; transform: translateY(-4px); }
+    from { opacity: 0; transform: translateY(-6px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* Path B: grid-template-rows 0fr to 1fr (faq.js drives data-state: closed, open, closing) */
+  .faq[data-faq="grid"] .faq__answer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-long) var(--ease-in-out);
+  }
+  .faq[data-faq="grid"] .faq__answer-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity var(--dur-long) var(--ease-fade), transform var(--dur-long) var(--ease-out);
+  }
+  .faq[data-faq="grid"] .faq__item[data-state="open"] .faq__answer { grid-template-rows: 1fr; }
+  .faq[data-faq="grid"] .faq__item[data-state="open"] .faq__answer-inner { opacity: 1; transform: none; }
+  .faq[data-faq="grid"] .faq__item[data-state="closing"] .faq__answer,
+  .faq[data-faq="grid"] .faq__item[data-state="closing"] .faq__answer-inner { transition-duration: 280ms; }
+  /* No JS: every open item stays a native details, no wrapper tricks. */
+
+  @media (min-width: 48rem) {
+    .faq__list { padding: 0 var(--space-lg); }
+    .faq__q { grid-template-columns: 2.5rem minmax(0, 1fr) auto; column-gap: var(--space-md); padding-block: var(--space-lg); min-height: 4.5rem; }
+    .faq__q-text { font-size: 1.25rem; }
+    .faq__answer-inner p { padding-left: calc(2.5rem + var(--space-md)); padding-right: calc(2.25rem + var(--space-lg)); padding-bottom: var(--space-xl); }
+  }
+
+  /* Desktop: the intro (heading, actions, chips) sticks while the groups scroll past */
   @media (min-width: 64rem) {
-    .faq__layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
-    .faq__head { grid-column: 1 / 5; position: sticky; top: calc(var(--header-h) + var(--space-lg)); }
-    .faq__list { grid-column: 6 / -1; }
-    .faq__actions { flex-direction: column; align-items: flex-start; }
+    .faq__layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 0; }
+    .faq__intro {
+      display: grid;
+      grid-column: 1 / 5;
+      gap: var(--space-xl);
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-xl));
+    }
+    .faq__groups { grid-column: 6 / -1; gap: var(--space-3xl); }
+    .faq__group { scroll-margin-top: var(--space-xl); }
+    /* Over flat paper the chips are plain: glass only ever sits over a mesh or content that moves under it. */
+    .faq__chips {
+      position: relative;
+      top: auto;
+      flex-wrap: wrap;
+      overflow: visible;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    .faq__chips .chip { border-color: var(--color-rule); }
+    .faq__chips .chip[aria-current="true"] { border-color: transparent; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .faq__item[data-toggled][open] .faq__answer { animation: none; }
-    .faq__chevron { transition: color var(--dur-short) var(--ease-out); }
-    .faq__item[open] .faq__chevron { transform: none; }
+    .faq__item::details-content { transition: none; }
+    .faq__item[data-toggled][open] .faq__answer-inner { animation: none; }
+    .faq[data-faq="grid"] .faq__answer { transition: none; }
+    .faq[data-faq="grid"] .faq__answer-inner { transform: none; transition: opacity var(--dur-tap) var(--ease-fade); }
+    .faq__toggle, .faq__toggle .icon { transition: border-color var(--dur-tap) var(--ease-color), background-color var(--dur-tap) var(--ease-color), color var(--dur-tap) var(--ease-color); }
+    .faq__item[open] .faq__toggle .icon { transform: none; }
+    .faq__q:active .faq__toggle { transform: none; }
   }
 }

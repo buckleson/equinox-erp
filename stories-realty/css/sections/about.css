@@ -1,85 +1,225 @@
-/* about: founder, quote, associations */
+/* #about who we are (WS-B, V2-PLAN § 7.3): a bento of four cards, the numbers, the four differences.
+   Ground: paper with an architectural grid texture that drifts slowly (a real element, so GSAP can move it). */
 @layer sections {
-  .about__grid {
-    display: grid;
-    gap: var(--space-xl);
-  }
-  .about__grid > * { min-width: 0; }
-
-  .about__portrait {
-    position: relative;
-    overflow: hidden;
-    max-height: 20rem;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius-xl);
-    background-color: var(--color-navy);
-    color: var(--color-marigold);
-  }
-  .about__plate {
+  .about { overflow: clip; }
+  .about::before { content: none; }
+  .about__texture {
     position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-sm);
+    inset: -4% 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, var(--color-ink-a04) 0 1px, transparent 1px var(--grid-cell)),
+      repeating-linear-gradient(90deg, var(--color-ink-a04) 0 1px, transparent 1px var(--grid-cell));
+    -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, var(--color-mask) 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, var(--color-mask) 40%, transparent 100%);
   }
-  .about__mark { width: 4rem; height: 4rem; }
-  .about__mono {
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: var(--text-display-s);
-    line-height: var(--lh-display);
-    letter-spacing: var(--track-display);
-  }
-  .about__portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .about__portrait.has-photo .about__plate { display: none; }
 
-  .about__body { display: grid; gap: var(--space-lg); align-content: start; }
-  .about__quote { display: grid; gap: var(--space-md); }
-  .about__quote p {
-    max-width: 28ch;
+  .about .container > * + * { margin-top: var(--section-pad-tight); }
+  .about .container > .section-head + .about__bento { margin-top: 0; }
+  .about .section-head { margin-bottom: var(--head-gap); }
+
+  /* ---- Bento: four cards ---- */
+  .about__bento {
+    display: grid;
+    gap: var(--space-md);
+  }
+  .about__card { --r: var(--radius-xl); min-width: 0; }
+  .about__card h3 { margin-bottom: var(--space-md); }
+  .about__card .bezel__inner { display: flex; flex-direction: column; }
+  .about__statement {
+    max-width: none;
     font-family: var(--font-display);
     font-weight: var(--weight-display);
     font-size: var(--text-title);
-    line-height: var(--lh-tight);
-    text-indent: -0.45em;
+    line-height: var(--lh-title);
+    letter-spacing: -0.005em;
   }
-  .about__quote p::before { content: "\201C"; color: var(--color-peacock); }
-  .about__quote p::after { content: "\201D"; color: var(--color-peacock); }
-  .about__quote cite {
-    font-style: normal;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-strong);
-    color: var(--color-muted);
-  }
-  .about__career { display: grid; gap: var(--space-sm); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
-  .about__career h3 { font-size: var(--text-md); }
-  .about__assoc {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-xs) var(--space-md);
-    color: var(--color-ink-2);
+  .about__card--mission .bezel__inner {
+    background:
+      radial-gradient(72% 90% at 100% 0%, var(--color-champagne-a18) 0%, var(--color-champagne-a0) 72%),
+      var(--color-surface);
   }
 
-  @media (min-width: 48rem) {
-    .about__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap); }
-    .about__portrait { grid-column: 1 / 3; aspect-ratio: 4 / 5; max-height: none; align-self: start; }
-    .about__body { grid-column: 3 / -1; }
-    .about__mark { width: 3rem; height: 3rem; }
-    .about__mono { font-size: var(--text-section); }
-    .about__assoc { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Vision: the one dark block. A G5 glass card over a navy mesh with the logo's star behind it. */
+  .about__card--vision {
+    position: relative;
+    display: flex;
+    isolation: isolate;
+    overflow: clip;
+    padding: var(--space-xs);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(60% 70% at 6% 6%, var(--color-bloom-navy-steel) 0%, var(--color-bloom-navy-steel-0) 72%),
+      radial-gradient(56% 66% at 94% 94%, var(--color-bloom-navy-champagne) 0%, var(--color-bloom-navy-champagne-0) 72%),
+      var(--color-navy);
+    color: var(--color-on-navy);
+    --color-focus: var(--color-focus-on-navy);
   }
+  .about__star {
+    position: absolute;
+    z-index: -1;
+    top: -3.5rem;
+    right: -2.5rem;
+    width: min(15rem, 66%);
+    height: auto;
+    fill: var(--color-champagne);
+    opacity: 0.6;
+  }
+  .about__vision-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-lg);
+    border-radius: calc(var(--radius-xl) - var(--space-xs));
+  }
+  .about__vision-card h3 { color: var(--color-champagne); }
+
+  .about__definition {
+    max-width: 34ch;
+    margin-bottom: var(--space-lg);
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-title);
+    line-height: var(--lh-title);
+  }
+  .about__parts {
+    counter-reset: part;
+    display: grid;
+    gap: 0;
+    margin-bottom: var(--space-lg);
+    border-top: 1px solid var(--color-rule);
+  }
+  .about__parts li {
+    counter-increment: part;
+    display: flex;
+    gap: var(--space-sm);
+    padding-block: var(--space-sm);
+    border-bottom: 1px solid var(--color-rule);
+    color: var(--color-ink-2);
+    line-height: var(--lh-tight);
+  }
+  .about__parts li::before {
+    content: counter(part);
+    flex: 0 0 1.25rem;
+    font-family: var(--font-display);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-steel);
+  }
+  .about__more { align-self: flex-start; margin-top: auto; display: inline-flex; align-items: center; gap: var(--space-xs); font-weight: var(--weight-strong); }
+  .about__card--brokerage p { font-size: var(--text-lead); line-height: var(--lh-tight); color: var(--color-ink-2); }
+
+  /* ---- Numbers: hairline grid, figures set in the display face ---- */
+  .about__sub { margin-bottom: var(--space-lg); }
+  .about__figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .about__figure {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    padding: var(--space-lg) var(--space-md);
+    border-top: 1px solid var(--color-rule);
+  }
+  .about__figure::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: var(--space-lg);
+    bottom: var(--space-lg);
+    width: 1px;
+    background: var(--color-rule);
+    transform: scaleY(var(--hair, 1));
+    transform-origin: 50% 0;
+  }
+  .about__figure:nth-child(2n + 1)::before { display: none; }
+  .about__figure:nth-child(2n + 1) { padding-left: 0; }
+  .about__figure .figure { font-size: var(--text-figure-s); }
+  .about__figure-label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    color: var(--color-muted);
+  }
+
+  /* ---- Differences: on phones a sticky stack of surfaces, from 48rem four columns ---- */
+  .about__diff-list { display: grid; gap: var(--space-md); }
+  .about__diff-item {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-sm);
+    padding: var(--space-lg);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-bezel);
+  }
+  .about__diff-item p { color: var(--color-ink-2); }
+  .about__diff-title { font-family: var(--font-body); font-weight: var(--weight-strong); font-size: var(--text-title); line-height: var(--lh-title); }
+
+  @media (min-width: 48rem) {
+    .about__bento { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    .about__card--mandate, .about__card--brokerage { grid-column: 1 / -1; }
+    .about__parts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
+    .about__vision-card { padding: var(--space-xl); }
+    .about__figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .about__figure:nth-child(2n + 1)::before { display: block; }
+    .about__figure:nth-child(2n + 1) { padding-left: var(--space-md); }
+    .about__figure:nth-child(4n + 1)::before { display: none; }
+    .about__figure:nth-child(4n + 1) { padding-left: 0; }
+    .about__figure .figure { font-size: var(--text-figure-s); }
+    .about__diff-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+  }
+
   @media (min-width: 64rem) {
-    .about__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-    .about__portrait { grid-column: 1 / 6; max-width: 36rem; }
-    .about__body { grid-column: 7 / -1; gap: var(--space-xl); }
-    .about__mark { width: 6rem; height: 6rem; }
-    .about__mono { font-size: var(--text-display); }
-    .about__quote p { font-size: var(--text-title); max-width: 30ch; }
-    .about__assoc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .about__bento { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(11rem, auto); }
+    .about__card--mission { grid-column: 1 / 7; }
+    .about__card--vision { grid-column: 7 / -1; }
+    .about__card--mandate { grid-column: 1 / 9; }
+    .about__card--brokerage { grid-column: 9 / -1; }
+    .about__vision-card { padding: var(--space-2xl) var(--space-xl); }
+    .about__card--mandate .bezel__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: "title title" "def parts" "more parts";
+      grid-template-rows: auto auto 1fr;
+      column-gap: var(--space-2xl);
+    }
+    .about__card--mandate h3 { grid-area: title; }
+    .about__card--mandate .about__definition { grid-area: def; margin-bottom: var(--space-md); }
+    .about__card--mandate .about__parts { grid-area: parts; grid-template-columns: 1fr; align-self: start; margin-bottom: 0; }
+    .about__card--mandate .about__more { grid-area: more; align-self: end; margin-top: 0; }
+    .about__card .bezel__inner { padding: var(--space-xl); }
+    .about__figures { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .about__figure:nth-child(n) { grid-column: span 1; }
+    .about__figure:nth-child(1) { grid-column: span 2; }
+    .about__figure:nth-child(n + 6) { grid-column: span 2; }
+    .about__figure:nth-child(n)::before { display: block; }
+    .about__figure:nth-child(n) { padding-left: var(--space-md); }
+    .about__figure:nth-child(1)::before, .about__figure:nth-child(6)::before { display: none; }
+    .about__figure:nth-child(1), .about__figure:nth-child(6) { padding-left: 0; }
+    .about__figure:nth-child(1) .figure { font-size: var(--text-section); }
+    .about__diff-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+    .about__diff-item {
+      padding: var(--space-lg) 0 0;
+      border-top: 1px solid var(--color-rule);
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
   }
   @media (min-width: 80rem) {
-    .about__assoc { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .about__statement { font-size: var(--text-figure-s); line-height: var(--lh-tight); }
+  }
+
+  /* Phones: the stack's cards are opaque, with room to scale back under the next one. */
+  @media (max-width: 47.99rem) {
+    .about__figure .figure { font-size: var(--text-figure-s); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about__texture { transform: none; }
   }
 }

@@ -470,52 +470,52 @@ function figure(root, ctx) {
 
 // ---- js/chrome/nav.js ----
 const __nav = (() => {
-// js/chrome/nav.js  owner: Dev A
-// Header, dock and More sheet: scroll-spy, header state, sheet behaviour.
+// js/chrome/nav.js  owner: WS-B
+// Header, dock and More sheet: scroll-spy, the shared indicator (P11), top bar hide on scroll (phones), progress
+// hairline (desktop), header state, sheet behaviour (open, close, drag to dismiss).
 
 
-function init(root, { env }) {
+function init(root, { env, motion, ui }) {
   if (!root) return;
   const nav = qs('#primary-nav', root);
   const dock = qs('#dock');
   const sheet = qs('#more-sheet');
   const more = qs('[data-testid="dock-more"]');
 
+  if (ui) {
+    // Items are the links; the pill follows aria-current by itself.
+    if (nav) ui.indicator(nav, { items: 'a', pop: false });
+    if (dock) ui.indicator(dock, { items: 'a, button' });
+  }
   spy(nav, dock);
   scrolled(root);
-  if (sheet && more) setupSheet(sheet, more, env);
+  if (sheet && more) setupSheet(sheet, more, env, motion);
+  hideOnScroll(root, motion);
+  progress(root, motion);
 }
 
-// Marks the item of the section crossing the middle of the viewport, moves the indicator under it.
+// Sections without a link of their own belong to a neighbour in the desktop pill; the dock matches exactly.
+const NAV_ALIAS = { mandate: 'about', founder: 'about', catalysts: 'about', testimonials: 'alliances', why: 'alliances' };
+
+// Marks the item of the section crossing the middle of the viewport.
 function spy(nav, dock) {
   const sections = qsa('main > section[id]');
   const groups = [
-    { box: nav, links: nav ? qsa('.nav__link', nav) : [], ind: nav && qs('.nav__indicator', nav), place: placeNav },
-    { box: dock, links: dock ? qsa('a.dock__item', dock) : [], ind: dock && qs('.dock__indicator', dock), place: placeDock },
-  ].filter((g) => g.box && g.links.length);
+    { links: nav ? qsa('.nav__link', nav) : [], alias: NAV_ALIAS },
+    { links: dock ? qsa('a.dock__item', dock) : [], alias: {} },
+  ].filter((g) => g.links.length);
   if (!sections.length || !groups.length) return;
 
   const visible = new Set();
   let current = null;
-  const placed = new WeakSet();
 
   const paint = () => {
     for (const g of groups) {
-      let hit = null;
+      const target = g.alias[current] || current;
       for (const a of g.links) {
-        const isCur = current && a.getAttribute('href') === `#${current}`;
-        if (isCur) { a.setAttribute('aria-current', 'true'); hit = a; } else a.removeAttribute('aria-current');
+        if (target && a.getAttribute('href') === `#${target}`) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
       }
-      if (hit) {
-        if (!placed.has(g.ind)) {
-          g.ind.style.transition = 'none';
-          g.place(g, hit);
-          void g.ind.offsetWidth;
-          g.ind.style.transition = '';
-          placed.add(g.ind);
-        } else g.place(g, hit);
-        g.box.dataset.active = '';
-      } else delete g.box.dataset.active;
     }
   };
 
@@ -532,32 +532,6 @@ function spy(nav, dock) {
     }, { rootMargin: '-45% 0px -54% 0px' });
     sections.forEach((s) => io.observe(s));
   }
-
-  // Keep the indicator on its item when layout changes (resize, font load).
-  if ('ResizeObserver' in window) {
-    const ro = new ResizeObserver(() => {
-      for (const g of groups) {
-        const hit = g.links.find((a) => a.hasAttribute('aria-current'));
-        if (hit) g.place(g, hit);
-      }
-    });
-    groups.forEach((g) => ro.observe(g.box));
-  }
-}
-
-function placeNav(g, link) {
-  const box = g.box.getBoundingClientRect();
-  const r = link.getBoundingClientRect();
-  if (!r.width) return;
-  g.ind.style.setProperty('--x', `${r.left - box.left}px`);
-  g.ind.style.setProperty('--s', String(r.width / g.ind.offsetWidth));
-}
-
-function placeDock(g, link) {
-  const box = g.box.getBoundingClientRect();
-  const r = link.getBoundingClientRect();
-  if (!r.width) return;
-  g.ind.style.setProperty('--x', `${r.left + r.width / 2 - box.left - g.box.clientLeft - g.ind.offsetWidth / 2}px`);
 }
 
 // Header .is-scrolled once the hero's top sentinel has left the viewport.
@@ -567,7 +541,58 @@ function scrolled(header) {
   new IntersectionObserver(([e]) => header.classList.toggle('is-scrolled', !e.isIntersecting)).observe(sentinel);
 }
 
-function setupSheet(sheet, more, env) {
+// Phones: the top bar leaves on scroll down (after the first screen) and returns on any scroll up. It stays while the
+// sheet or the project viewer is open and while focus is inside it. Transform only, so nothing shifts.
+function hideOnScroll(header, motion) {
+  if (!motion.enabled || !motion.ScrollTrigger) return;
+  const html = document.documentElement;
+  motion.media('(max-width: 63.99rem)', () => {
+    const { gsap, ScrollTrigger } = motion;
+    let hidden = false;
+    const set = (hide) => {
+      if (hide === hidden) return;
+      hidden = hide;
+      gsap.to(header, { yPercent: hide ? -110 : 0, duration: 0.35, ease: 'power3.out', overwrite: true });
+    };
+    const pinned = () => html.hasAttribute('data-scroll-lock') || Boolean(document.querySelector('#case-viewer[open]')) || header.matches(':focus-within');
+    const st = ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate(self) {
+        if (pinned()) { set(false); return; }
+        if (self.direction === 1 && self.scroll() > window.innerHeight) set(true);
+        else if (self.direction === -1) set(false);
+      },
+    });
+    const off = on(header, 'focusin', () => set(false));
+    return () => {
+      st.kill();
+      off();
+      gsap.set(header, { clearProps: 'transform' });
+      hidden = false;
+    };
+  });
+  // The sheet announces itself so the bar is never left hidden behind it.
+  document.addEventListener('stories:chrome-show', () => {
+    if (motion.gsap) motion.gsap.to(header, { yPercent: 0, duration: 0.2, ease: 'power3.out', overwrite: true });
+  });
+}
+
+// Desktop: the champagne hairline along the pill's lower edge follows the document scroll (scrubbed, linear).
+function progress(header, motion) {
+  const line = qs('.site-header__progress', header);
+  if (!line || !motion.enabled || !motion.ScrollTrigger) return;
+  motion.media('(min-width: 64rem)', () => {
+    const tween = motion.gsap.fromTo(line, { scaleX: 0 }, {
+      scaleX: 1,
+      ease: 'none',
+      scrollTrigger: { start: 0, end: 'max', scrub: true },
+    });
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); motion.gsap.set(line, { clearProps: 'transform' }); };
+  });
+}
+
+function setupSheet(sheet, more, env, motion) {
   const html = document.documentElement;
   let closeTimer = 0;
 
@@ -579,19 +604,27 @@ function setupSheet(sheet, more, env) {
   function open() {
     if (sheet.open || env.desktop()) return;
     clearTimeout(closeTimer);
+    document.dispatchEvent(new CustomEvent('stories:chrome-show'));
     sheet.showModal();
     sync(true);
     void sheet.offsetHeight; // commit the closed position so the slide runs
     sheet.classList.add('is-open');
+    if (motion.enabled) {
+      motion.gsap.fromTo(qsa('.sheet__link', sheet), { y: 12, autoAlpha: 0 }, {
+        y: 0, autoAlpha: 1, duration: 0.45, ease: 'power3.out', stagger: 0.03, delay: 0.06, clearProps: 'opacity,visibility,transform',
+      });
+    }
   }
 
   function close({ instant = false } = {}) {
     if (!sheet.open) return;
     sheet.classList.remove('is-open');
+    sheet.style.transform = ''; // a drag leaves an inline offset: clear it so the slide-out transition runs from there
     sync(false);
     const done = () => {
       clearTimeout(closeTimer);
       if (sheet.open) sheet.close();
+      sheet.style.transform = '';
       more.focus({ preventScroll: true });
     };
     if (instant) done();
@@ -601,7 +634,7 @@ function setupSheet(sheet, more, env) {
   on(more, 'click', () => (sheet.open ? close() : open()));
   on(qs('.sheet__close', sheet), 'click', () => close());
   on(sheet, 'cancel', (e) => { e.preventDefault(); close(); });
-  on(sheet, 'close', () => { sheet.classList.remove('is-open'); sync(false); });
+  on(sheet, 'close', () => { sheet.classList.remove('is-open'); sheet.style.transform = ''; sync(false); });
   on(sheet, 'click', (e) => {
     const link = e.target.closest && e.target.closest('a[href]');
     if (link) {
@@ -620,6 +653,38 @@ function setupSheet(sheet, more, env) {
     }
   });
 
+  // Drag the handle or title row down to dismiss: follows the finger, closes past 90 px or a quick flick.
+  const grab = qs('.sheet__grab', sheet);
+  if (grab && !env.reducedMotion) {
+    let startY = 0;
+    let dy = 0;
+    let t0 = 0;
+    let live = false;
+    on(grab, 'pointerdown', (e) => {
+      if (e.button || (e.target.closest && e.target.closest('button'))) return;
+      live = true;
+      startY = e.clientY;
+      dy = 0;
+      t0 = e.timeStamp;
+      grab.setPointerCapture?.(e.pointerId);
+      sheet.classList.add('is-dragging');
+    });
+    on(grab, 'pointermove', (e) => {
+      if (!live) return;
+      dy = Math.max(0, e.clientY - startY);
+      sheet.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    const release = (e) => {
+      if (!live) return;
+      live = false;
+      sheet.classList.remove('is-dragging');
+      const fast = dy / Math.max(1, e.timeStamp - t0) > 0.6;
+      if (dy > 90 || (fast && dy > 24)) { close(); } else sheet.style.transform = '';
+    };
+    on(grab, 'pointerup', release);
+    on(grab, 'pointercancel', release);
+  }
+
   const mq = window.matchMedia(env.mq.desktop);
   mq.addEventListener('change', (e) => { if (e.matches) close({ instant: true }); });
 }
@@ -628,11 +693,12 @@ return { default: init };
 
 // ---- js/sections/hero.js ----
 const __hero = (() => {
-// js/sections/hero.js  owner: Dev A
-// Hero entrance (once), the stories:hero-entered event and the magnetic primary button.
+// js/sections/hero.js  owner: WS-B
+// Hero entrance (once), the stories:hero-entered event, the scroll-out drift and the magnetic primary button.
+// V2-PLAN § 7.1. The authored HTML is the end state: without JS or with reduced motion nothing here runs.
 
 
-function init(root, { motion }) {
+function init(root, { env, motion }) {
   if (!root) return;
   const html = document.documentElement;
   let finished = false;
@@ -643,24 +709,25 @@ function init(root, { motion }) {
     html.classList.remove('enter');
     html.dataset.hero = 'entered';
     document.dispatchEvent(new CustomEvent('stories:hero-entered'));
+    scrollOut(root, env, motion);
   };
 
   const hasEntrance = motion.enabled && motion.SplitText && html.classList.contains('enter');
   if (!hasEntrance) finish();
-  else motion.media(() => entrance(root, motion, finish));
+  else motion.media(() => entrance(root, env, motion, finish));
 
   magnetic(root, motion);
 }
 
-function entrance(root, motion, finish) {
+function entrance(root, env, motion, finish) {
   const { gsap, SplitText } = motion;
   const title = qs('.hero__title', root);
   const lead = qs('.hero__lead', root);
   const actions = qs('.hero__actions', root);
-  const panel = qs('.hero__panel', root);
-  const visual = qs('.hero__visual', root);
-  const floors = qsa('.tower__floor', root);
-  const crown = qs('.tower__crown', root);
+  const stage = qs('.hero__stage', root);
+  const figure = qs('.hero__figure', root);
+  const card1 = qs('.hero__panel', root);
+  const card2 = qs('.hero__stat', root);
   const stat = qs('.hero__stat .figure', root);
   let split;
   let started = false;
@@ -671,23 +738,29 @@ function entrance(root, motion, finish) {
     if (started || dead) return;
     started = true;
     split = SplitText.create(title, { type: 'lines', mask: 'lines' });
-    // Wrappers were held by html.enter; reveal them, their contents carry the motion.
-    gsap.set([title, actions, visual], { autoAlpha: 1 });
+    const radius = getComputedStyle(stage).getPropertyValue('--r').trim() || '0px';
+    const clip = (box) => `inset(${box} round ${radius})`;
+    const from = env.mob() ? clip('0% 0% 14% 0%') : clip('10% 10% 10% 10%');
+    const held = [title, lead, actions, stage, card1, card2].filter(Boolean);
+    // The head script holds every [data-enter] at opacity 0; take over with explicit end states.
+    gsap.set(held, { autoAlpha: 1 });
 
     tl = gsap.timeline({
       defaults: { ease: 'power3.out' },
       onComplete() {
         split.revert();
-        gsap.set([title, actions, visual, lead, panel, crown, ...floors, ...actions.children], { clearProps: 'all' });
+        gsap.set([...held, figure, ...actions.children], { clearProps: 'all' });
         finish();
       },
     });
-    tl.from(split.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 0)
-      .from(floors, { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.06 }, 0.1)
-      .from([lead, ...actions.children], { y: 12, autoAlpha: 0, duration: 0.52, stagger: 0.06 }, 0.35)
-      .from(panel, { y: 12, autoAlpha: 0, duration: 0.5 }, 0.7)
-      .from(crown, { scale: 0.9, autoAlpha: 0, duration: 0.4, ease: 'expo.out' }, 0.75);
-    if (stat) tl.call(() => motion.countUp(stat, { duration: 1 }), null, 0.7);
+    tl.from(split.lines, { yPercent: 100, duration: 0.8, ease: 'expo.out', stagger: 0.08 }, 0)
+      .fromTo(stage, { clipPath: from }, { clipPath: clip('0% 0% 0% 0%'), duration: 1, ease: 'expo.out' }, 0.15)
+      .fromTo(figure, { scale: 1.08, y: 24, transformOrigin: '50% 100%' }, { scale: 1, y: 0, duration: 1.2, ease: 'expo.out' }, 0.15)
+      .fromTo(lead, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6 }, 0.35)
+      .fromTo(actions.children, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.06 }, 0.41)
+      .fromTo(card1, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, ease: 'expo.out' }, 0.7)
+      .fromTo(card2, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.55, ease: 'expo.out' }, 0.8);
+    if (stat) tl.call(() => motion.countUp(stat, { duration: 1 }), null, 0.9);
   };
 
   // Fonts are preloaded; wait briefly so the line split uses final metrics, never longer.
@@ -702,7 +775,42 @@ function entrance(root, motion, finish) {
   };
 }
 
-// The primary button leans toward a close fine pointer, never more than 6px.
+// After the entrance: as the hero leaves, the figure eases up (scale 1 to 1.05) and the cards drift (card 1 up 40 px,
+// card 2 up 24 px). Phones use 0.6 of those amounts. Card 1 stays put while liquid glass is on: its refraction is a still.
+function scrollOut(root, env, motion) {
+  if (!motion.enabled || !motion.ScrollTrigger) return;
+  const html = document.documentElement;
+  motion.media(() => {
+    const { gsap } = motion;
+    const k = env.mob() ? 0.6 : 1;
+    const figure = qs('.hero__figure', root);
+    const card1 = qs('.hero__panel', root);
+    const card2 = qs('.hero__stat', root);
+    const trigger = { trigger: root, start: 'top top', end: 'bottom top', scrub: true };
+    const tl = gsap.timeline({ scrollTrigger: trigger, defaults: { ease: 'none' } });
+    if (figure) tl.fromTo(figure, { scale: 1, transformOrigin: '50% 100%' }, { scale: 1 + 0.05 * k }, 0);
+    if (card2) tl.fromTo(card2, { y: 0 }, { y: -24 * k }, 0);
+    const st = motion.ScrollTrigger.create({
+      ...trigger,
+      scrub: undefined,
+      onUpdate(self) {
+        if (!card1) return;
+        const state = html.dataset.liquidState;
+        if (state === 'on' || state === 'pending') return;
+        gsap.set(card1, { y: -40 * k * self.progress });
+      },
+    });
+    return () => {
+      st.kill();
+      tl.scrollTrigger?.kill();
+      tl.kill();
+      gsap.set([figure, card1, card2].filter(Boolean), { clearProps: 'transform' });
+    };
+  });
+}
+
+// The primary button leans toward a close fine pointer, never more than 6px, and presses to 0.97 (GSAP owns its
+// transform here, so the CSS :active scale cannot apply).
 function magnetic(root, motion) {
   const btn = qs('.btn--magnetic', root);
   if (!btn || !motion.gsap) return;
@@ -738,11 +846,19 @@ function magnetic(root, motion) {
       if (!frame) frame = requestAnimationFrame(update);
     };
     const leave = () => { x(0); y(0); };
+    const down = () => gsap.to(btn, { scale: 0.97, duration: 0.09, ease: 'power3.out', overwrite: 'auto' });
+    const up = () => gsap.to(btn, { scale: 1, duration: 0.15, ease: 'back.out(1.7)', overwrite: 'auto' });
     document.addEventListener('pointermove', move, { passive: true });
     document.documentElement.addEventListener('pointerleave', leave);
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
     return () => {
       document.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('pointerleave', leave);
+      btn.removeEventListener('pointerdown', down);
+      btn.removeEventListener('pointerup', up);
+      btn.removeEventListener('pointerleave', up);
       cancelAnimationFrame(frame);
       gsap.set(btn, { clearProps: 'transform' });
     };
@@ -753,40 +869,76 @@ return { default: init };
 
 // ---- js/sections/proof.js ----
 const __proof = (() => {
-// js/sections/proof.js  owner: Dev A
-// Ticker: pause button and off-screen pause. The marquee itself is CSS.
+// js/sections/proof.js  owner: WS-B
+// The wordmark marquee (V2-PLAN § 7.2): ui.marquee clones the list, runs the CSS loop and owns every pause
+// (hover, focus, touch hold, the toggle, off-screen). Without JS, GSAP or with reduced motion the list stays a
+// static wrapping grid with all 22 names.
 
 
-function init(root) {
-  if (!root) return;
-  const ticker = qs('.ticker', root);
-  const toggle = qs('.ticker__toggle', root);
-  if (!ticker) return;
-
-  if (toggle) {
-    const label = qs('.visually-hidden', toggle);
-    on(toggle, 'click', () => {
-      const paused = toggle.getAttribute('aria-pressed') !== 'true';
-      toggle.setAttribute('aria-pressed', String(paused));
-      if (label) label.textContent = paused ? 'Play numbers' : 'Pause numbers';
-    });
-  }
-
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) delete ticker.dataset.offscreen;
-      else ticker.dataset.offscreen = '';
-    }).observe(ticker);
-  }
+function init(root, { ui }) {
+  if (!root || !ui) return;
+  ui.marquee(qs('[data-marquee]', root));
 }
 return { default: init };
 })();
 
 // ---- js/sections/about.js ----
 const __about = (() => {
-// #about: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
-function init(root, { env, motion, ui }) {
+// js/sections/about.js  owner: WS-B
+// #about (V2-PLAN § 7.3): bento cards unmask in, figure hairlines draw, differences rise (4 columns) or stack (phones),
+// the grid texture drifts. Counters are automatic (data-count). The authored HTML is the end state.
+
+
+function init(root, { motion, ui }) {
   if (!root) return;
+  const { gsap } = motion;
+  if (!gsap) return;
+
+  const cards = qsa('.about__card', root);
+  const figures = qsa('.about__figure', root);
+  const figureList = qs('.about__figures', root);
+  const diffList = qs('.about__diff-list', root);
+  const items = qsa('.about__diff-item', root);
+  const rings = qsa('.about__diff-item .icon-ring', root);
+
+  // Numbers: each vertical hairline draws down (a custom property drives a scaleY, so the pseudo-element can move).
+  const hairlines = () => {
+    if (!figureList) return;
+    gsap.fromTo(figures, { '--hair': 0 }, {
+      '--hair': 1, duration: 0.6, ease: 'power3.out', stagger: 0.05,
+      scrollTrigger: { trigger: figureList, start: 'top 85%', once: true },
+    });
+  };
+
+  motion.media('wide', () => {
+    motion.unmask(cards, { from: 'bottom' });
+    cards.forEach((card) => {
+      const parts = qsa('.bezel__inner > *, .about__vision-card > *', card);
+      if (!parts.length) return;
+      gsap.from(parts, {
+        y: 12, autoAlpha: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06, delay: 0.1,
+        clearProps: 'opacity,visibility,transform',
+        scrollTrigger: { trigger: card, start: 'top 88%', once: true },
+      });
+    });
+    hairlines();
+    motion.rise(items);
+    if (rings.length && diffList) {
+      gsap.from(rings, {
+        scale: 0.8, duration: 0.4, ease: 'back.out(1.7)', stagger: 0.06, clearProps: 'transform',
+        scrollTrigger: { trigger: diffList, start: 'top 85%', once: true },
+      });
+    }
+    const texture = qs('.about__texture', root);
+    if (texture) motion.parallax(texture, { amount: 3, trigger: root });
+  });
+
+  // Phones: the same cards unmask top-down (the thumb's direction); the differences become a sticky stack (P5).
+  motion.media('mob', () => {
+    motion.unmask(cards);
+    hairlines();
+    if (ui && diffList) ui.stack(diffList);
+  });
 }
 return { default: init };
 })();
@@ -802,32 +954,169 @@ return { default: init };
 
 // ---- js/sections/founder.js ----
 const __founder = (() => {
-// #founder: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
-function init(root, { env, motion, ui }) {
-  if (!root) return;
+// js/sections/founder.js  owner: WS-B
+// #founder (V2-PLAN § 7.5): the quote rises line by line, its mark settles, the associations rise (rail on phones).
+// The photo, when the build injected one, unmasks. The authored HTML is the end state.
+
+
+function init(root, { motion }) {
+  if (!root || !motion.gsap) return;
+  const quote = qs('.founder__blockquote p', root);
+  const mark = qs('.founder__mark', root);
+  const photo = qs('.founder__photo', root);
+
+  const common = () => {
+    const { gsap, SplitText } = motion;
+    if (quote && SplitText) {
+      SplitText.create(quote, {
+        type: 'lines',
+        mask: 'lines',
+        autoSplit: true,
+        onSplit: (self) => gsap.from(self.lines, {
+          yPercent: 100, duration: 0.8, ease: 'expo.out', stagger: 0.07,
+          scrollTrigger: { trigger: quote, start: 'top 85%', once: true },
+        }),
+      });
+    }
+    if (mark) {
+      gsap.from(mark, {
+        scale: 0.85, autoAlpha: 0, duration: 0.5, ease: 'back.out(1.7)', clearProps: 'opacity,visibility,transform',
+        scrollTrigger: { trigger: mark, start: 'top 88%', once: true },
+      });
+    }
+    if (photo) motion.unmask(photo);
+  };
+
+  motion.media('wide', () => {
+    common();
+    motion.rise(qsa('.founder__assoc .rail__item', root), { stagger: 0.05 });
+  });
+
+  motion.media('mob', () => {
+    const { gsap } = motion;
+    common();
+    const items = qsa('.founder__assoc .rail__item', root);
+    if (items.length) {
+      gsap.from(items, {
+        x: 32, autoAlpha: 0, duration: 0.6, ease: 'power3.out', stagger: 0.05, clearProps: 'opacity,visibility,transform',
+        scrollTrigger: { trigger: items[0], start: 'top 90%', once: true },
+      });
+    }
+  });
 }
 return { default: init };
 })();
 
 // ---- js/sections/catalysts.js ----
 const __catalysts = (() => {
-// #catalysts: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
-function init(root, { env, motion, ui }) {
+// js/sections/catalysts.js  owner: WS-B
+// #catalysts (V2-PLAN § 7.6): from 48rem the cards unmask and their numerals rise into place; on phones the three
+// cards are a sticky stacked deck (ui.stack). The authored HTML is the end state.
+
+
+function init(root, { motion, ui }) {
   if (!root) return;
+  const list = qs('.catalysts__list', root);
+  const cards = qsa('.catalysts__item', root);
+  if (!list || !motion.gsap) return;
+
+  motion.media('wide', () => {
+    const { gsap } = motion;
+    motion.unmask(cards, { from: 'bottom' });
+    cards.forEach((card, i) => {
+      const num = qs('.catalysts__num', card);
+      if (!num) return;
+      gsap.from(num, {
+        yPercent: 30, autoAlpha: 0, duration: 0.9, ease: 'expo.out', delay: 0.08 + i * 0.02,
+        clearProps: 'opacity,visibility,transform',
+        scrollTrigger: { trigger: card, start: 'top 88%', once: true },
+      });
+    });
+  });
+
+  motion.media('mob', () => {
+    if (ui) ui.stack(list);
+  });
 }
 return { default: init };
 })();
 
 // ---- js/sections/services.js ----
 const __services = (() => {
-// js/sections/services.js  owner: Dev B
-// Spotlight: tracks the pointer over each tile as --mx/--my (fine pointers, motion allowed).
+// js/sections/services.js  owner: WS-C
+// Services (V2-PLAN 7.7): phone snap rail (ui.rail: counter, buttons, data-current), glow-border tiles that
+// follow the pointer (W10), tile reveals, and the lead tile's step line drawn as its card enters.
+
 
 
 function init(root, { motion }) {
   if (!root) return;
+  const railRoot = qs('[data-rail]', root);
+  const track = qs('.rail__track', root);
   const tiles = qsa('.services__tile', root);
+  if (!tiles.length) return;
 
+  // Behaviour that works without motion: counter, buttons and the active card.
+  if (railRoot) rail(railRoot);
+
+  // ---- Lead strip: the line draws (P9) and the four nodes pop once the lead card is in view (and active on phones) ----
+  const lead = qs('.services__tile--lead', root);
+  const nodes = lead ? qsa('.services__node', lead) : [];
+  function prepareStrip(pathSel) {
+    const { gsap, DrawSVGPlugin } = motion;
+    const path = lead && qs(pathSel, lead);
+    if (!path) return null;
+    gsap.set(nodes, { scale: 0, transformOrigin: '50% 50%' });
+    if (DrawSVGPlugin) gsap.set(path, { drawSVG: '0% 0%' });
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      const tl = gsap.timeline();
+      if (DrawSVGPlugin) tl.to(path, { drawSVG: '0% 100%', duration: 1.2, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, 0);
+      tl.to(nodes, { scale: 1, duration: 0.4, ease: 'back.out(1.7)', stagger: 0.15, clearProps: 'transform' }, 0.1);
+    };
+  }
+
+  // ---- Tablet and desktop: mask reveal per tile (P3), the ring settles, the strip draws, the glow follows ----
+  motion.media('wide', () => {
+    const { gsap } = motion;
+    const rings = qsa('.services__ring', root);
+    gsap.set(rings, { scale: 0.8 });
+    const stops = tiles.map((tile) => motion.inView(tile, () => {
+      const ring = qs('.services__ring', tile);
+      gsap.to(ring, { scale: 1, duration: 0.9, ease: 'expo.out', delay: 0.18, clearProps: 'transform' });
+    }, { rootMargin: '0px 0px -10% 0px' }));
+    const triggers = motion.unmask(tiles);
+
+    const play = prepareStrip('.services__line-h');
+    if (play && lead) stops.push(motion.inView(lead, play, { rootMargin: '0px 0px -15% 0px' }));
+    motion.refresh();
+    return () => { stops.forEach((stop) => stop()); triggers.forEach((st) => st.kill()); };
+  });
+
+  // ---- Phone: the rail slides in once; the strip draws when the lead card is the active one ----
+  motion.media('mob', () => {
+    const { gsap } = motion;
+    const stops = [];
+    if (track) {
+      gsap.set(track, { x: 40, autoAlpha: 0 });
+      stops.push(motion.inView(railRoot || track, () => {
+        gsap.to(track, { x: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
+      }, { rootMargin: '0px 0px -8% 0px' }));
+    }
+    const play = prepareStrip('.services__line-v');
+    if (play && lead) {
+      let seen = false;
+      const check = () => { if (seen && lead.hasAttribute('data-current')) { mo.disconnect(); play(); } };
+      const mo = new MutationObserver(check);
+      mo.observe(lead, { attributes: true, attributeFilter: ['data-current'] });
+      stops.push(motion.inView(lead, () => { seen = true; check(); }, { rootMargin: '0px 0px -10% 0px' }), () => mo.disconnect());
+    }
+    return () => stops.forEach((stop) => stop());
+  });
+
+  // ---- Fine pointer: --mx/--my follow the pointer (rAF-throttled), the CSS fades the glow in ----
   motion.media('(hover: hover) and (pointer: fine)', () => {
     const offs = tiles.map((tile) => {
       let rect = null;
@@ -846,9 +1135,9 @@ function init(root, { motion }) {
         y = event.clientY - rect.top;
         if (!frame) frame = requestAnimationFrame(paint);
       }, { passive: true });
+      const offLeave = on(tile, 'pointerleave', () => { rect = null; }, { passive: true });
       return () => {
-        offEnter();
-        offMove();
+        offEnter(); offMove(); offLeave();
         if (frame) cancelAnimationFrame(frame);
         tile.style.removeProperty('--mx');
         tile.style.removeProperty('--my');
@@ -914,48 +1203,95 @@ return { default: init };
 
 // ---- js/sections/cases.js ----
 const __cases = (() => {
-// js/sections/cases.js  owner: Dev C
-// Filter chips for the case index: aria-pressed toggles, hidden cards, live count, entering animation.
+// js/sections/cases.js  owner: WS-C
+// The project gallery (V2-PLAN 7.9): filters with the shared indicator and a Flip re-layout, tile reveals
+// and maquette parallax, and one dialog viewer (Flip-style morph from the tile, keyboard, swipe, focus return).
 
 
-function init(root, { motion }) {
+
+function init(root, { env, motion }) {
   if (!root) return;
-  const buttons = qsa('.filter[data-filter]', root);
-  const cards = qsa('.case', root);
   const grid = qs('.cases__grid', root);
+  const tiles = qsa('.case', root);
+  if (!grid || !tiles.length) return;
+  const { gsap, Flip, Observer } = motion;
+  const buttons = qsa('.filter[data-filter]', root);
+  const group = qs('.cases__filters', root);
   const count = qs('.cases__count', root);
   const empty = qs('.cases__empty', root);
-  if (!buttons.length || !cards.length || !grid) return;
+  const dlg = qs('#case-viewer', root);
+  const anim = () => motion.enabled && Boolean(gsap);
 
-  let play = null; // set while motion is allowed (reduced motion and breakpoint changes revert it)
-  motion.media(() => {
-    play = (entering) => {
-      motion.gsap.from(entering.slice(0, 12), {
-        autoAlpha: 0,
-        y: 8,
-        duration: 0.3,
-        ease: 'power3.out',
-        stagger: 0.03,
-        clearProps: 'opacity,visibility,transform',
-        overwrite: 'auto',
-      });
-    };
-    return () => { play = null; };
-  });
+  const isShown = (tile) => !tile.hidden && !tile.classList.contains('is-off');
+  const shownTiles = () => tiles.filter(isShown);
+  const nameOf = (tile) => qs('.case__open', tile).textContent.trim();
+
+  // ---- Tile visuals: a maquette that loaded replaces the built-in plinth drawing; a missing one is dropped ----
+  for (const visual of qsa('.case__visual', grid)) {
+    const img = qs('img.case__maquette', visual);
+    if (!img) continue;
+    const ready = () => visual.setAttribute('data-model', 'ready');
+    if (img.complete && img.naturalWidth) ready();
+    else {
+      on(img, 'load', ready, { once: true });
+      on(img, 'error', () => img.remove(), { once: true });
+    }
+  }
+
+  // =======================================================================================================
+  // Filters
+  // =======================================================================================================
+  if (group) indicator(group, { items: '.filter' });
+  let flip = null;
+
+  function updateLead(filter) {
+    tiles.forEach((tile) => tile.removeAttribute('data-lead'));
+    if (filter === 'all') return;
+    const list = shownTiles();
+    const first = list[0];
+    // Under 64rem the filtered grid has two columns: an odd count of one-wide tiles gets a 2 x 2 lead, so no cell is empty.
+    if (first && list.length % 2 === 1 && getComputedStyle(first).getPropertyValue('--cm').trim() === '1') first.setAttribute('data-lead', '');
+  }
+
+  function finishFlip() {
+    if (flip) { flip.progress(1); flip = null; }
+  }
 
   function apply(filter, animate) {
-    const entering = [];
+    finishFlip();
+    const play = animate && anim() && Flip;
+    const state = play ? Flip.getState(tiles) : null;
+    const before = grid.offsetHeight;
     let shown = 0;
-    for (const card of cards) {
-      const match = filter === 'all' || card.dataset.category === filter;
-      if (match) shown += 1;
-      if (match && card.hidden) entering.push(card);
-      card.hidden = !match;
+    for (const tile of tiles) {
+      const match = filter === 'all' || tile.dataset.category === filter;
+      if (match) { shown += 1; tile.hidden = false; }
+      tile.classList.toggle('is-off', !match);
+      if (!match && !play) tile.hidden = true;
     }
     grid.dataset.filter = filter;
+    updateLead(filter);
     if (count) count.textContent = `Showing ${shown} ${shown === 1 ? 'project' : 'projects'}`;
     if (empty) empty.hidden = shown !== 0;
-    if (animate && play && entering.length) play(entering);
+
+    const finish = () => {
+      for (const tile of tiles) if (tile.classList.contains('is-off')) tile.hidden = true;
+      grid.style.minHeight = '';
+      flip = null;
+      motion.refresh();
+    };
+    if (!play) { finish(); return; }
+
+    grid.style.minHeight = `${before}px`; // the grid keeps its height while every tile is absolute
+    flip = Flip.from(state, {
+      duration: 0.6,
+      ease: 'power3.inOut',
+      absolute: true,
+      scale: true,
+      onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.inOut', clearProps: 'opacity,transform' }),
+      onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.92, duration: 0.6, ease: 'power3.inOut', clearProps: 'opacity,transform' }),
+      onComplete: finish,
+    });
     motion.refresh();
   }
 
@@ -966,9 +1302,6 @@ function init(root, { motion }) {
       apply(button.dataset.filter, true);
     });
   }
-
-  // Arrow keys move between chips (focus only; Enter or Space applies).
-  const group = qs('.cases__filters', root);
   if (group) {
     on(group, 'keydown', (event) => {
       const i = buttons.indexOf(document.activeElement);
@@ -983,28 +1316,374 @@ function init(root, { motion }) {
       buttons[next].focus();
     });
   }
+
+  // =======================================================================================================
+  // Scroll motion: P3 reveals per row, and one scroll trigger for every maquette's parallax (P4, amount 6 / 3.6)
+  // =======================================================================================================
+  function parallaxAll(amount) {
+    const { ScrollTrigger, enabled } = motion;
+    if (!enabled || !ScrollTrigger || env.saveData) return () => {};
+    const items = tiles.map((tile) => ({ tile, img: qs('.case__maquette', tile) })).filter((item) => item.img);
+    const live = new Set();
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) { if (entry.isIntersecting) live.add(entry.target); else live.delete(entry.target); }
+      paint();
+    }, { rootMargin: '12% 0px' });
+    items.forEach((item) => { item.set = gsap.quickSetter(item.img, 'yPercent'); io.observe(item.tile); });
+    function paint() {
+      const vh = window.innerHeight;
+      for (const item of items) {
+        if (!live.has(item.tile)) continue;
+        const rect = item.tile.getBoundingClientRect();
+        const t = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
+        item.set(-amount + 2 * amount * t);
+      }
+    }
+    const st = ScrollTrigger.create({ trigger: grid, start: 'top bottom', end: 'bottom top', onUpdate: paint, onRefresh: paint });
+    return () => { st.kill(); io.disconnect(); items.forEach((item) => gsap.set(item.img, { clearProps: 'transform' })); };
+  }
+  motion.media('wide', () => {
+    const triggers = motion.unmask(tiles);
+    const off = parallaxAll(6);
+    motion.refresh();
+    return () => { off(); triggers.forEach((st) => st.kill()); };
+  });
+  motion.media('mob', () => {
+    const triggers = motion.unmask(tiles);
+    const off = parallaxAll(3.6);
+    motion.refresh();
+    return () => { off(); triggers.forEach((st) => st.kill()); };
+  });
+
+  if (!dlg) return;
+
+  // =======================================================================================================
+  // Viewer
+  // =======================================================================================================
+  const stage = qs('.viewer__stage', dlg);
+  const slide = qs('.viewer__slide', dlg);
+  const frame = qs('.viewer__frame', dlg);
+  const info = qs('.viewer__info', dlg);
+  const text = qs('.viewer__text', dlg);
+  const bar = qs('.viewer__bar', dlg);
+  const closeBtn = qs('.viewer__close', dlg);
+  const title = qs('#viewer-title', dlg);
+  const status = qs('.viewer__status', dlg);
+  const outcome = qs('.viewer__outcome', dlg);
+  const facts = qs('.viewer__facts', dlg);
+  const counter = qs('.viewer__count', dlg);
+  const prevBtn = qs('[data-testid="viewer-prev"]', dlg);
+  const nextBtn = qs('[data-testid="viewer-next"]', dlg);
+  const maquette = qs('.viewer__maquette', dlg);
+  const photo = qs('.viewer__photo', dlg);
+  const word = qs('.viewer__word', dlg);
+  const html = document.documentElement;
+
+  let list = [];
+  let index = 0;
+  let opener = null;
+  let closing = false;
+  let navTl = null;
+  let flight = null;
+
+  const stageWidth = () => stage.getBoundingClientRect().width;
+
+  function render(i) {
+    const tile = list[i];
+    index = i;
+    const mesh = tile.dataset.mesh;
+    const type = tile.dataset.type;
+    slide.dataset.mesh = mesh;
+    slide.dataset.type = type;
+    slide.removeAttribute('data-model');
+    slide.removeAttribute('data-photo');
+    info.dataset.tone = mesh === 'dark' ? 'dark' : 'light';
+    word.textContent = qs('.case__word', tile)?.textContent || '';
+
+    const art = qs('.case__maquette', tile);
+    const media = qs('.case__media', tile);
+    maquette.onload = () => slide.setAttribute('data-model', 'ready');
+    maquette.onerror = () => { maquette.removeAttribute('src'); };
+    if (art && !media) {
+      const src = art.getAttribute('src');
+      if (maquette.getAttribute('src') !== src) maquette.setAttribute('src', src);
+      else if (maquette.complete && maquette.naturalWidth) slide.setAttribute('data-model', 'ready');
+    } else maquette.removeAttribute('src');
+    if (media) {
+      photo.src = media.currentSrc || media.src;
+      photo.alt = media.alt;
+      photo.hidden = false;
+      slide.setAttribute('data-photo', '');
+    } else { photo.hidden = true; photo.removeAttribute('src'); }
+
+    status.replaceChildren(...qsa('.case__status', tile).flatMap((el) => [...el.childNodes].map((n) => n.cloneNode(true))));
+    title.textContent = nameOf(tile);
+    outcome.textContent = qs('.case__outcome', tile)?.textContent || '';
+    facts.replaceChildren(...qsa('.case__list li', tile).map((li) => li.cloneNode(true)));
+    counter.textContent = `${i + 1} of ${list.length}`;
+    info.scrollTop = 0;
+  }
+
+  // A fade for reduced motion, and the fallback when GSAP is missing.
+  const quickFade = (el) => { el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease' }); };
+
+  // ---- Navigation: the slide leaves (xPercent-like, 18 %), the next one settles in with a spring (W7) ----
+  function settleNav() { if (navTl) { navTl.progress(1); navTl = null; } }
+  function step(delta, fromX = 0) { settleNav(); go(index + delta, delta < 0 ? -1 : 1, fromX); }
+  function go(next, dir, fromX = 0) {
+    if (!dlg.open || closing || list.length < 2) return;
+    next = (next + list.length) % list.length;
+    if (next === index && fromX === 0) return;
+    settleNav();
+    const sign = dir || (next > index ? 1 : -1);
+    if (!anim()) { render(next); quickFade(stage); quickFade(text); return; }
+    const d = stageWidth() * 0.18;
+    navTl = gsap.timeline({ onComplete: () => { navTl = null; gsap.set([slide, text], { clearProps: 'transform,opacity,visibility' }); } });
+    navTl
+      .to(slide, { x: -sign * d, opacity: 0, duration: 0.25, ease: 'power2.in' }, 0)
+      .to(text, { opacity: 0, duration: 0.2, ease: 'power2.in' }, 0)
+      .add(() => { render(next); gsap.set(slide, { x: sign * d, scale: 0.94 }); })
+      .to(slide, { x: 0, duration: 0.5, ease: 'back.out(1.2)' }, '>')
+      .to(slide, { scale: 1, duration: 0.35, ease: 'power2.out' }, '<')
+      .to(slide, { opacity: 1, duration: 0.25, ease: 'power2.out' }, '<')
+      .to(text, { opacity: 1, duration: 0.25, ease: 'power2.out' }, '<0.05');
+  }
+
+  // ---- The morph: a clone of the stage flies between the tile's visual and the stage ----
+  const zoneOf = (S) => {
+    if (env.mob() || window.matchMedia('(orientation: landscape) and (max-height: 30rem)').matches) return S; // the stage is the picture
+    return { left: S.left, top: S.top, width: S.width * 0.58333, height: S.height };
+  };
+  function makeGhost(S, fr) {
+    const g = document.createElement('div');
+    g.className = 'viewer__ghost';
+    g.setAttribute('aria-hidden', 'true');
+    g.style.left = `${S.left - fr.left}px`;
+    g.style.top = `${S.top - fr.top}px`;
+    g.style.width = `${S.width}px`;
+    g.style.height = `${S.height}px`;
+    g.style.borderRadius = getComputedStyle(stage).borderRadius;
+    const clone = slide.cloneNode(true);
+    clone.removeAttribute('style');
+    g.append(clone);
+    frame.append(g);
+    return g;
+  }
+  // Maps the ghost (stage-sized) so that the picture zone covers the tile's visual, cropped to it.
+  function pose(ghost, S, T, radiusT) {
+    const Z = zoneOf(S);
+    const s = Math.max(T.width / Z.width, T.height / Z.height);
+    const zc = { x: Z.left + Z.width / 2 - S.left, y: Z.top + Z.height / 2 - S.top };
+    const w = T.width / s;
+    const h = T.height / s;
+    const clip = `inset(${(zc.y - h / 2).toFixed(1)}px ${(S.width - zc.x - w / 2).toFixed(1)}px ${(S.height - zc.y - h / 2).toFixed(1)}px ${(zc.x - w / 2).toFixed(1)}px round ${(radiusT / s).toFixed(1)}px)`;
+    return {
+      origin: `${zc.x}px ${zc.y}px`,
+      x: T.left + T.width / 2 - (Z.left + Z.width / 2),
+      y: T.top + T.height / 2 - (Z.top + Z.height / 2),
+      scale: s,
+      clip,
+    };
+  }
+  const radiusOf = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  const rest = (S) => `inset(0px 0px 0px 0px round ${radiusOf(stage)}px)`;
+
+  function flightIn(tile) {
+    const visual = qs('.case__visual', tile);
+    if (!visual) return;
+    const T = visual.getBoundingClientRect();
+    const S = stage.getBoundingClientRect();
+    const fr = frame.getBoundingClientRect();
+    const ghost = makeGhost(S, fr);
+    const p = pose(ghost, S, T, radiusOf(tile));
+    const chrome = [info, bar, closeBtn];
+    gsap.set(stage, { opacity: 0 });
+    gsap.set(visual, { opacity: 0 });
+    gsap.set(ghost, { transformOrigin: p.origin, x: p.x, y: p.y, scale: p.scale, clipPath: p.clip });
+    flight = gsap.timeline({
+      onComplete: () => {
+        gsap.set(stage, { clearProps: 'opacity,visibility' });
+        ghost.remove();
+        flight = null;
+      },
+    });
+    flight
+      .to(ghost, { x: 0, y: 0, scale: 1, clipPath: rest(S), duration: 0.55, ease: 'power3.inOut' }, 0)
+      .fromTo(chrome, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out', stagger: 0.06, clearProps: 'opacity,visibility,transform' }, 0.3);
+  }
+
+  function lockScroll(on_) { html.classList.toggle('viewer-open', on_); }
+
+  function open(tile, trigger) {
+    if (dlg.open) return;
+    list = shownTiles();
+    const i = list.indexOf(tile);
+    if (i < 0) return;
+    opener = trigger;
+    closing = false;
+    dlg.classList.remove('is-closing');
+    render(i);
+    lockScroll(true);
+    dlg.showModal();
+    title.focus({ preventScroll: true });
+    if (anim()) flightIn(tile); else quickFade(frame);
+  }
+
+  function finishClose() {
+    flight?.kill();
+    flight = null;
+    frame.querySelectorAll('.viewer__ghost').forEach((g) => g.remove());
+    if (gsap) {
+      gsap.set([stage, info, bar, closeBtn, slide, text, frame], { clearProps: 'all' });
+      tiles.forEach((tile) => { const v = qs('.case__visual', tile); if (v) gsap.set(v, { clearProps: 'opacity,visibility' }); });
+    }
+    dlg.classList.remove('is-closing');
+    dlg.close();
+    lockScroll(false);
+    closing = false;
+    if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (!dlg.open || closing) return;
+    closing = true;
+    settleNav();
+    flight?.kill();
+    flight = null;
+    frame.querySelectorAll('.viewer__ghost').forEach((g) => g.remove());
+    if (!anim()) { finishClose(); return; }
+    dlg.classList.add('is-closing');
+    const tile = list[index];
+    const visual = tile && qs('.case__visual', tile);
+    const T = visual ? visual.getBoundingClientRect() : null;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const inView = T && T.width > 0 && T.bottom > vh * 0.1 && T.top < vh * 0.9 && T.right > 0 && T.left < vw;
+    const chrome = [info, bar, closeBtn];
+    if (!inView) {
+      gsap.to([frame], { opacity: 0, duration: 0.25, ease: 'power2.in', onComplete: finishClose });
+      return;
+    }
+    const S = stage.getBoundingClientRect();
+    const fr = frame.getBoundingClientRect();
+    const ghost = makeGhost(S, fr);
+    const p = pose(ghost, S, T, radiusOf(tile));
+    gsap.set(visual, { opacity: 0 });
+    gsap.set(stage, { opacity: 0 });
+    gsap.set(ghost, { transformOrigin: p.origin, x: 0, y: 0, scale: 1, clipPath: rest(S) });
+    flight = gsap.timeline({ onComplete: () => { flight = null; finishClose(); } });
+    flight
+      .to(chrome, { opacity: 0, duration: 0.18, ease: 'power2.in' }, 0)
+      .to(ghost, { x: p.x, y: p.y, scale: p.scale, clipPath: p.clip, duration: 0.55, ease: 'power3.inOut' }, 0.05);
+  }
+
+  // ---- Events ----
+  on(grid, 'click', (event) => {
+    const btn = event.target.closest('.case__open');
+    if (!btn) return;
+    event.preventDefault();
+    open(btn.closest('.case'), btn);
+  });
+  on(prevBtn, 'click', () => step(-1));
+  on(nextBtn, 'click', () => step(1));
+  on(closeBtn, 'click', close);
+  on(dlg, 'cancel', (event) => { event.preventDefault(); close(); });
+  on(dlg, 'click', (event) => { if (event.target === dlg) close(); });
+  on(dlg, 'keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
+    else if (event.key === 'Home') { event.preventDefault(); settleNav(); go(0, -1); }
+    else if (event.key === 'End') { event.preventDefault(); settleNav(); go(list.length - 1, 1); }
+  });
+
+  // ---- Swipe (touch and pointer drags on the stage): follow at .6, commit past 80 px or 500 px/s, else spring back.
+  //      Reduced motion still navigates, without the follow. A downward drag over 120 px closes on phones. ----
+  if (Observer) {
+    let dx = 0;
+    let dy = 0;
+    Observer.create({
+      target: stage,
+      type: 'touch,pointer',
+      dragMinimum: 8,
+      lockAxis: true,
+      preventDefault: true,
+      onDragStart: () => { dx = 0; dy = 0; settleNav(); },
+      onDrag: (self) => {
+        if (closing) return;
+        if (self.axis === 'x') {
+          dx = self.x - self.startX;
+          if (anim()) gsap.set(slide, { x: dx * 0.6 });
+        } else if (self.axis === 'y' && env.mob()) {
+          dy = Math.max(0, self.y - self.startY);
+          if (anim()) gsap.set(frame, { y: dy * 0.5 });
+        }
+      },
+      onDragEnd: (self) => {
+        if (closing || !dlg.open) return;
+        if (self.axis === 'x') {
+          const vx = self.velocityX;
+          const commit = Math.abs(dx) > 80 || (Math.abs(vx) > 500 && Math.abs(dx) > 16);
+          if (commit) {
+            const dir = (dx < 0 || (dx === 0 && vx < 0)) ? 1 : -1;
+            step(dir, dx);
+          } else if (anim()) gsap.to(slide, { x: 0, duration: 0.4, ease: 'back.out(1.7)', clearProps: 'transform' });
+        } else if (self.axis === 'y' && env.mob()) {
+          if (dy > 120) close();
+          else if (anim()) gsap.to(frame, { y: 0, duration: 0.4, ease: 'back.out(1.7)', clearProps: 'transform' });
+        }
+        dx = 0; dy = 0;
+      },
+    });
+  }
 }
 return { default: init };
 })();
 
 // ---- js/sections/capital.js ----
 const __capital = (() => {
-// js/sections/capital.js  owner: Dev C
-// Ledger bars grow from zero once in view. The end state (--grow: 1) is plain CSS.
+// js/sections/capital.js  owner: WS-C
+// Capital (V2-PLAN 7.10): the total counts up (motion.js, automatic), the composition bar's segments grow in turn,
+// the ledger card unmasks and its bars grow. Row hover lights the matching segment. End states are plain CSS.
 
 
 function init(root, { motion }) {
   if (!root) return;
-  const bars = qsa('.ledger__bar', root);
+  const rows = qsa('.ledger__row', root);
   const mix = qs('.capital__mix', root);
-  if (!bars.length) return;
+  const segs = mix ? qsa('span', mix) : [];
+  const card = qs('.capital__ledger', root);
+  const bars = qsa('.ledger__bar', root);
+
+  // Row to segment link (fine pointers and keyboard focus alike).
+  if (segs.length === rows.length) {
+    rows.forEach((row, i) => {
+      const lit = (state) => {
+        segs.forEach((s, j) => s.classList.toggle('is-hl', state && j === i));
+        if (state) mix.setAttribute('data-hl', ''); else mix.removeAttribute('data-hl');
+      };
+      on(row, 'pointerenter', (e) => { if (e.pointerType === 'mouse') lit(true); });
+      on(row, 'pointerleave', () => lit(false));
+    });
+  }
 
   motion.media(() => {
-    const trigger = { trigger: qs('.ledger', root), start: 'top 80%', once: true };
-    const tl = motion.gsap.timeline({ scrollTrigger: trigger });
-    if (mix) tl.from(mix, { scaleX: 0, duration: 0.9, ease: 'power3.out' }, 0);
-    tl.from(bars, { '--grow': 0, duration: 0.9, ease: 'power3.out', stagger: 0.08 }, 0);
-    return () => tl.revert();
+    const { gsap } = motion;
+    const cleanups = [];
+    if (segs.length) {
+      gsap.set(segs, { scaleX: 0 });
+      cleanups.push(motion.inView(mix, () => {
+        gsap.to(segs, { scaleX: 1, duration: 0.5, ease: 'power3.out', stagger: 0.08, clearProps: 'transform' });
+      }, { rootMargin: '0px 0px -10% 0px' }));
+    }
+    const triggers = card ? motion.unmask([card]) : [];
+    if (bars.length && card) {
+      gsap.set(bars, { '--grow': 0 });
+      cleanups.push(motion.inView(card, () => {
+        gsap.to(bars, { '--grow': 1, duration: 0.9, ease: 'power3.out', stagger: 0.08, delay: 0.2, clearProps: '--grow' });
+      }, { rootMargin: '0px 0px -12% 0px' }));
+    }
+    return () => { cleanups.forEach((fn) => fn()); triggers.forEach((st) => st.kill()); };
   });
 }
 return { default: init };
@@ -1082,18 +1761,75 @@ return { default: init };
 
 // ---- js/sections/alliances.js ----
 const __alliances = (() => {
-// #alliances: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
-function init(root, { env, motion, ui }) {
+// js/sections/alliances.js  owner: Dev D
+// Wall cells rise in grid order, the promise wipes in with the scroll, HomeBee unmasks and its counts run (automatic).
+// The end state is the authored HTML and CSS, so no JS or reduced motion shows everything.
+
+
+function init(root, { motion }) {
   if (!root) return;
+  const line = qs('.alliances__line', root);
+
+  motion.media(() => {
+    const { gsap } = motion;
+    motion.rise(qsa('.brand', root), { y: 16, stagger: 0.04 });
+    motion.rise(qs('.alliances__offers-shell', root), { y: 16 });
+    motion.unmask(qsa('.alliances__homebee', root));
+
+    if (line && motion.ScrollTrigger) {
+      // Pattern 2 clip wipe, scrubbed. Ends at the authored state (nothing clipped, nothing shifted).
+      gsap.fromTo(
+        line,
+        { clipPath: 'inset(0% 100% 0% 0%)', xPercent: -2 },
+        {
+          clipPath: 'inset(0% 0% 0% 0%)', xPercent: 0, ease: 'none',
+          scrollTrigger: { trigger: line, start: 'top 85%', end: 'top 45%', scrub: true },
+        },
+      );
+    }
+  });
 }
 return { default: init };
 })();
 
 // ---- js/sections/testimonials.js ----
 const __testimonials = (() => {
-// #testimonials: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
-function init(root, { env, motion, ui }) {
+// js/sections/testimonials.js  owner: Dev D
+// Two marquee rows (ui.marquee does the loop, the clones, hover, focus, touch, off-screen and the shared toggle).
+// This adds the section entrance and, when nothing is moving (reduced motion), scroll buttons for the static rails.
+
+
+function init(root, { motion, ui }) {
   if (!root) return;
+  const rows = qsa('[data-marquee]', root);
+  rows.forEach((row) => ui.marquee(row));
+
+  motion.media(() => {
+    const { gsap } = motion;
+    // Row 1 arrives from the right, row 2 from the left (x 60 to 0, fade).
+    const tweens = rows.map((row, i) => gsap.from(row, {
+      x: i % 2 === 0 ? 60 : -60, autoAlpha: 0, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity,visibility',
+      scrollTrigger: { trigger: row, start: 'top 90%', once: true },
+    }));
+    return () => tweens.forEach((t) => t.revert());
+  });
+
+  // Static rails: keyboard scroll and buttons. Nothing runs, so each row is a region that can be scrolled by key.
+  if (!motion.enabled) {
+    const nav = qs('[data-quotes-nav]', root);
+    const scrollers = qsa('.marquee__row', root);
+    scrollers.forEach((row, i) => {
+      row.tabIndex = 0;
+      row.setAttribute('role', 'region');
+      row.setAttribute('aria-label', `Sample quotes, row ${i + 1}`);
+    });
+    if (nav) {
+      nav.hidden = false;
+      const step = (dir) => scrollers.forEach((row) => row.scrollBy({ left: dir * row.clientWidth * 0.8, behavior: 'auto' }));
+      on(qs('[data-quotes-prev]', nav), 'click', () => step(-1));
+      on(qs('[data-quotes-next]', nav), 'click', () => step(1));
+    }
+  }
 }
 return { default: init };
 })();
@@ -1101,29 +1837,59 @@ return { default: init };
 // ---- js/sections/why.js ----
 const __why = (() => {
 // js/sections/why.js  owner: Dev D
-// Word-by-word highlight of the statement, scrubbed to scroll. Without motion the statement stays ink.
+// Word-by-word highlight of the statement, scrubbed to scroll (all tiers; without motion the statement stays ink),
+// the benefits rise (rail slides in from the right on phones), the icon rings pop, and the phone rail gets its counter.
 
 
-function init(root, { motion }) {
+function init(root, { motion, ui }) {
   if (!root) return;
-  const statement = qs('.why__statement', root);
-  if (!statement || !motion.SplitText || !motion.ScrollTrigger) return;
+  ui.rail(qs('[data-rail]', root));
 
-  motion.media(() => {
-    const { gsap, SplitText } = motion;
-    const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#566871';
-    SplitText.create(statement, {
-      type: 'words',
-      autoSplit: true,
-      onSplit(self) {
-        return gsap.from(self.words, {
-          color: muted,
-          ease: 'none',
-          stagger: 0.1,
-          scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true },
-        });
-      },
+  const statement = qs('.why__statement', root);
+  const benefits = qsa('.why__benefit', root);
+  const cta = qs('.why__cta', root);
+
+  if (statement && motion.SplitText && motion.ScrollTrigger) {
+    motion.media(() => {
+      const { gsap, SplitText } = motion;
+      const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
+      SplitText.create(statement, {
+        type: 'words',
+        autoSplit: true,
+        onSplit(self) {
+          return gsap.from(self.words, {
+            color: muted,
+            ease: 'none',
+            stagger: 0.1,
+            scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true },
+          });
+        },
+      });
     });
+  }
+
+  motion.media('wide', () => {
+    motion.rise([...benefits, cta].filter(Boolean), { y: 24, stagger: 0.05 });
+    const rings = qsa('.icon-ring', root);
+    const pop = motion.gsap.from(rings, {
+      scale: 0.86, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.05, clearProps: 'transform',
+      scrollTrigger: { trigger: qs('.why__grid', root), start: 'top 80%', once: true },
+    });
+    return () => pop.revert();
+  });
+
+  motion.media('mob', () => {
+    const { gsap } = motion;
+    const tween = gsap.from(benefits, {
+      x: 32, autoAlpha: 0, duration: 0.6, ease: 'power3.out', stagger: 0.05, clearProps: 'transform,opacity,visibility',
+      scrollTrigger: { trigger: qs('.why__rail', root), start: 'top 88%', once: true },
+    });
+    const ring = gsap.from(qsa('.icon-ring', root), {
+      scale: 0.86, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.05, clearProps: 'transform',
+      scrollTrigger: { trigger: qs('.why__rail', root), start: 'top 88%', once: true },
+    });
+    const cta2 = cta ? motion.rise(cta, { y: 16 }) : [];
+    return () => { tween.revert(); ring.revert(); cta2.forEach((t) => t.kill()); };
   });
 }
 return { default: init };
@@ -1131,9 +1897,29 @@ return { default: init };
 
 // ---- js/sections/team.js ----
 const __team = (() => {
-// #team: STUB from F0. The owner fills this in; keep exactly one export, "export default function init" (HANDOFF § 5.3).
-function init(root, { env, motion, ui }) {
+// js/sections/team.js  owner: Dev D
+// Rows rise in a batch with their hairlines drawing in; the years count up automatically (motion.js, [data-count]).
+// The authored HTML (final years, full hairlines) is the end state.
+
+
+function init(root, { motion }) {
   if (!root) return;
+  const rows = qsa('.member', root);
+  if (!rows.length) return;
+
+  motion.media(() => {
+    const { gsap, ScrollTrigger } = motion;
+    if (!ScrollTrigger) return;
+    motion.rise(rows, { y: 12, stagger: 0.04 });
+    // The hairline is the row's ::before, so animate a custom property that the pseudo reads.
+    gsap.set(rows, { '--hair': 0 });
+    ScrollTrigger.batch(rows, {
+      start: 'top 90%',
+      once: true,
+      batchMax: 8,
+      onEnter: (batch) => gsap.to(batch, { '--hair': 1, duration: 0.5, ease: 'power3.out', stagger: 0.04, clearProps: '--hair' }),
+    });
+  });
 }
 return { default: init };
 })();
@@ -1141,18 +1927,117 @@ return { default: init };
 // ---- js/sections/faq.js ----
 const __faq = (() => {
 // js/sections/faq.js  owner: Dev D
-// Native <details> does the work. This only mirrors the state onto data-state for styling hooks and keeps layout fresh.
+// Accordion height animation (two paths), topic chips that follow the group in view, entrance of the rows.
+// Path A: where CSS can animate ::details-content (interpolate-size), the stylesheet does it and native details runs.
+// Path B: elsewhere this drives data-state (closed, open, closing) on each item; CSS turns grid-template-rows 0fr to 1fr.
+// Without JS: native details. Reduced motion: no interception, instant, opacity only.
 
 
-function init(root, { motion }) {
+const OPEN_MS = 420;
+const CLOSE_MS = 280;
+
+function init(root, { motion, ui }) {
   if (!root) return;
-  qsa('details.faq__item', root).forEach((item) => {
-    item.dataset.state = item.open ? 'open' : 'closed';
-    on(qs('summary', item), 'click', () => { item.dataset.toggled = ''; });
-    on(item, 'toggle', () => {
-      item.dataset.state = item.open ? 'open' : 'closed';
+  const items = qsa('details.faq__item', root);
+  const nativeAnim = typeof CSS !== 'undefined' && CSS.supports
+    && CSS.supports('interpolate-size', 'allow-keywords') && CSS.supports('selector(::details-content)');
+  const gridPath = !nativeAnim;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const timers = new WeakMap();
+
+  items.forEach((item) => { item.dataset.state = item.open ? 'open' : 'closed'; });
+  if (gridPath) root.dataset.faq = 'grid';
+
+  const settle = (item, ms, done) => {
+    clearTimeout(timers.get(item));
+    const answer = qs('.faq__answer', item);
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      answer?.removeEventListener('transitionend', onEnd);
+      clearTimeout(timers.get(item));
+      done();
       motion.refresh();
+    };
+    const onEnd = (e) => { if (e.target === answer && e.propertyName === 'grid-template-rows') finish(); };
+    answer?.addEventListener('transitionend', onEnd);
+    timers.set(item, setTimeout(finish, ms + 120));
+  };
+
+  function openItem(item) {
+    item.dataset.toggled = '';
+    if (!item.open) {
+      item.open = true;
+      item.dataset.state = 'closed'; // render at 0fr first
+      void item.offsetHeight;
+    }
+    item.dataset.state = 'open';
+    settle(item, OPEN_MS, () => {});
+  }
+  function closeItem(item) {
+    item.dataset.state = 'closing';
+    settle(item, CLOSE_MS, () => {
+      if (item.dataset.state !== 'closing') return;
+      item.open = false;
+      item.dataset.state = 'closed';
     });
+  }
+
+  items.forEach((item) => {
+    const summary = qs('summary', item);
+    on(summary, 'click', (event) => {
+      item.dataset.toggled = '';
+      if (!gridPath || reduced.matches) return; // native toggle (path A animates in CSS, reduced motion is instant)
+      event.preventDefault();
+      const isOpen = item.open && item.dataset.state !== 'closing';
+      if (isOpen) closeItem(item); else openItem(item);
+    });
+    on(item, 'toggle', () => {
+      // Native toggles (reduced motion, find in page, no interception) keep the state attribute honest.
+      if (['opening', 'closing'].includes(item.dataset.state) && gridPath && !reduced.matches) return;
+      if (item.open && item.dataset.state === 'open') { motion.refresh(); return; }
+      if (item.open && item.dataset.state !== 'open') item.dataset.state = 'open';
+      else if (!item.open) item.dataset.state = 'closed';
+      setTimeout(() => motion.refresh(), nativeAnim ? OPEN_MS + 60 : 0);
+    });
+  });
+
+  // ---- Topic chips: the shared pill follows the group in view (scroll spy), clicks pick one at once ----
+  const chipBar = qs('[data-faq-chips]', root);
+  const chips = chipBar ? qsa('a.chip', chipBar) : [];
+  if (chipBar && chips.length) {
+    ui.indicator(chipBar, { items: 'a.chip' });
+    const byId = new Map(chips.map((chip) => [chip.hash.slice(1), chip]));
+    let lock = 0;
+    const setCurrent = (chip) => {
+      if (chip.getAttribute('aria-current') === 'true') return;
+      chips.forEach((c) => { if (c === chip) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
+      // Phones: keep the current chip inside the sideways-scrolling bar (never scrolls the page).
+      if (chipBar.scrollWidth > chipBar.clientWidth) {
+        const left = chip.offsetLeft - (chipBar.clientWidth - chip.offsetWidth) / 2;
+        chipBar.scrollTo({ left, behavior: reduced.matches ? 'auto' : 'smooth' });
+      }
+    };
+    chips.forEach((chip) => on(chip, 'click', () => {
+      setCurrent(chip);
+      lock = performance.now() + 1100;
+    }));
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (performance.now() < lock) return;
+        const hit = entries.filter((e) => e.isIntersecting).pop();
+        const chip = hit && byId.get(hit.target.id);
+        if (chip) setCurrent(chip);
+      }, { rootMargin: '-30% 0px -60% 0px' });
+      qsa('.faq__group', root).forEach((g) => io.observe(g));
+    }
+  }
+
+  // ---- Entrance: rows rise in a batch per group (the end state is the authored one) ----
+  motion.media(() => {
+    motion.rise(items, { y: 16, stagger: 0.04 });
+    motion.rise(qsa('.faq__group-title', root), { y: 12 });
   });
 }
 return { default: init };
@@ -1208,6 +2093,28 @@ function compose(fields, limit) {
   return text;
 }
 
+// The footer has no module of its own in the registry, so its entrance (V2-PLAN 7.18) is set up here, after the form:
+// the columns rise in a batch and the giant sign-off unmasks from the bottom while rising 20 px.
+function footerEntrance(motion) {
+  const footer = qs('.site-footer');
+  if (!footer) return;
+  motion.media(() => {
+    const { gsap } = motion;
+    motion.rise(qsa('.footer__brand, .footer__col, .footer__locations, .footer__legal', footer), { y: 16, stagger: 0.05 });
+    const sign = qs('.footer__sign', footer);
+    if (!sign) return undefined;
+    const tween = gsap.fromTo(
+      sign,
+      { clipPath: 'inset(100% 0% 0% 0%)', y: 20 },
+      {
+        clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 1, ease: 'expo.out', clearProps: 'clipPath,transform',
+        scrollTrigger: { trigger: sign, start: 'top 98%', once: true },
+      },
+    );
+    return () => tween.revert();
+  });
+}
+
 function init(root, { env, motion }) {
   const form = qs('#contact-form', root);
   if (!form) return;
@@ -1227,6 +2134,15 @@ function init(root, { env, motion }) {
     reveal = (el) => motion.gsap.fromTo(el, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out', clearProps: 'opacity,transform' });
     return () => { reveal = null; };
   });
+
+  // Entrance (V2-PLAN 7.17): the form bezel and the direct card unmask, the fields rise. Ends at the authored state.
+  motion.media(() => {
+    const card = qs('.contact__direct', root);
+    motion.unmask([form, card].filter(Boolean), { start: 'top 90%' });
+    motion.rise(qsa('.field, .contact__submit', form), { y: 12, stagger: 0.04, start: 'top 92%' });
+    motion.rise(qsa('.contact__quick-btn', root), { y: 12, stagger: 0.05 });
+  });
+  footerEntrance(motion);
 
   function setError(name, invalid) {
     const el = control(name);

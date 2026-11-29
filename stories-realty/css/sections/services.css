@@ -1,105 +1,185 @@
-/* services: bento of ten linked tiles with a pointer spotlight */
+/* services: ten glow-border wells. Desktop bento, tablet two columns, phone snap rail (ui.rail). WS-C. */
 @layer sections {
   .services__grid {
-    --tile-gap: var(--gap);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--tile-gap);
+    gap: var(--space-md);
+    align-items: stretch;
   }
 
+  /* ---- W10 glowing-border well: a 2 px rule-coloured shell around a surface (concentric radii) ---- */
   .services__tile {
+    --r: var(--radius-lg);
     --mx: 50%;
     --my: 50%;
+    --glow: var(--color-steel-a35);
+    --glow-in: var(--color-steel-a12);
     position: relative;
     isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-sm);
+    display: block;
     min-width: 0;
-    overflow: hidden;
+    padding: 2px;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-rule);
     color: var(--color-ink);
+    transition: transform var(--dur-tap) var(--ease-spring);
   }
+  .services__tile--lead {
+    --glow: var(--color-champagne-a35);
+    --glow-in: var(--color-champagne-a12);
+  }
+  /* The glow lives on the 2 px edge: it follows the pointer and is visible only through the border. */
   .services__tile::before {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background: radial-gradient(18rem circle at var(--mx) var(--my), var(--color-spotlight), var(--color-spotlight-0) 70%);
+    z-index: 0;
+    border-radius: inherit;
+    background: radial-gradient(600px circle at var(--mx) var(--my), var(--glow), transparent 40%);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--dur-short) var(--ease-out);
+    transition: opacity var(--dur-long) var(--ease-fade);
   }
-  .services__tile h3 { padding-right: var(--space-xl); }
-  .services__tile p { max-width: 46ch; color: var(--color-ink-2); }
-  .services__icon { color: var(--color-ink-2); }
-  .services__go {
+  /* Hover shadow: a pseudo-element's opacity, never box-shadow. */
+  .services__tile::after {
+    content: "";
     position: absolute;
-    top: var(--space-lg);
-    right: var(--space-lg);
-    color: var(--color-muted);
-    transition: color var(--dur-short) var(--ease-out);
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--shadow-2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-color) var(--ease-color);
   }
-  .services__tile h3 { transition: color var(--dur-short) var(--ease-out); }
+  .services__tile:active { transform: scale(var(--mi-press)); transition-duration: var(--dur-press-in); transition-timing-function: var(--ease-out); }
 
-  @media (hover: hover) {
-    .services__tile:hover h3 { color: var(--color-peacock-strong); }
-    .services__tile:hover .services__go { color: var(--color-peacock-strong); }
+  .services__well {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    height: 100%;
+    padding: var(--space-lg);
+    overflow: hidden;
+    border-radius: calc(var(--radius-lg) - 2px);
+    background-color: var(--color-surface);
   }
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .services__tile:hover::before { opacity: 1; }
+  /* Soft interior bloom under the pointer (same --mx/--my). */
+  .services__well::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(22rem circle at var(--mx) var(--my), var(--glow-in), transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-long) var(--ease-fade);
   }
+  /* The lead tile carries the 45 degree stripes, fading to the surface (stats-4). */
+  .services__tile--lead .services__well::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(180deg, rgba(252, 251, 248, 0) 0%, var(--color-surface) 78%),
+      repeating-linear-gradient(45deg, var(--color-ink-a04) 0 15px, transparent 15px 30px);
+    pointer-events: none;
+  }
+
+  .services__top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); }
+  .services__go { color: var(--color-muted); transition: transform var(--dur-tap) var(--ease-spring), color var(--dur-color) var(--ease-color); }
+  .services__body { display: grid; gap: var(--space-sm); margin-top: auto; min-width: 0; }
+  .services__body h3 { font-size: var(--text-title); line-height: var(--lh-title); text-wrap: balance; }
+  .services__body p { color: var(--color-ink-2); max-width: 46ch; }
 
   .services__tile--lead h3 {
-    max-width: 24ch;
+    max-width: 18ch;
     font-family: var(--font-display);
     font-weight: var(--weight-display);
     font-size: var(--text-figure-s);
-    line-height: var(--lh-title);
+    letter-spacing: var(--track-section);
+    line-height: var(--lh-section);
   }
+
+  /* Lead strip: four nodes on one connected line (P9 draws it, the nodes pop). */
+  .services__strip { position: relative; padding-top: var(--space-xs); }
   .services__steps {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
     counter-reset: step;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-sm) var(--space-md);
-    width: 100%;
-    margin-top: auto;
-    padding-top: var(--space-md);
     font-weight: var(--weight-strong);
-  }
-  .services__steps li {
-    counter-increment: step;
-    display: grid;
-    gap: var(--space-3xs);
-    padding-top: var(--space-sm);
-    border-top: 1px solid var(--color-rule);
     line-height: var(--lh-tight);
   }
-  .services__steps li::before {
+  .services__steps li { counter-increment: step; display: flex; align-items: center; gap: var(--space-sm); }
+  .services__step::before {
     content: counter(step, decimal-leading-zero);
+    margin-inline-end: var(--space-xs);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
-    color: var(--color-peacock);
+    color: var(--color-steel);
+  }
+  .services__node {
+    position: relative;
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--color-steel);
+    border-radius: 50%;
+    background-color: var(--color-surface);
+  }
+  .services__steps li:last-child .services__node { border-color: var(--color-champagne-deep); background-color: var(--color-champagne); }
+  .services__line { position: absolute; z-index: 0; overflow: visible; pointer-events: none; fill: none; stroke: var(--color-steel); stroke-width: 1.5; stroke-linecap: round; }
+  .services__line--h { display: none; }
+  .services__line { left: 0.3125rem; top: calc(var(--space-xs) + 0.65rem); width: 0.125rem; height: calc(100% - var(--space-xs) - 1.3rem); }
+  .services__steps li, .services__node { z-index: 1; }
+
+  .services__stat { gap: var(--space-3xs); }
+  .services__stat .stat__value { font-size: var(--text-numeral); line-height: var(--lh-display); letter-spacing: var(--track-display); color: var(--color-ink); }
+  .services__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .services__chips .chip { background-color: var(--color-steel-soft); }
+
+  /* ---- Phone: snap rail (ui.rail adds the counter, buttons and data-current) ---- */
+  @media (max-width: 47.99rem) {
+    .services__grid { gap: var(--space-sm); }
+    .services__tile { min-height: 22rem; display: flex; flex-direction: column; }
+    .services__well { flex: 1 1 auto; }
+    html.js .services__tile {
+      transition:
+        opacity 300ms var(--ease-spring-soft),
+        transform 300ms var(--ease-spring-soft);
+    }
+    html.js .services__tile:not([data-current]) { opacity: 0.6; }
+    html.motion-ok .services__tile:not([data-current]) { transform: scale(0.96); }
+    html.motion-ok .services__tile:not([data-current]):active { transform: scale(0.94); }
+    .services__count { color: var(--color-ink-2); }
   }
 
-  .services__stat .stat__value { font-size: var(--text-section); }
-  .services__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-
-  /* Tablet: six columns */
+  /* ---- Tablet: two columns (six-column grid) ---- */
   @media (min-width: 48rem) {
-    .services__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .services__grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-auto-rows: minmax(15rem, auto);
+      gap: var(--gap);
+    }
     .services__tile { grid-column: span 3; }
     .services__tile--lead,
     .services__tile[data-pillar="crm"] { grid-column: 1 / -1; }
-    .services__steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .services__well { padding: var(--space-xl); }
+    .services__go { width: 1.5rem; height: 1.5rem; }
+    .services__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
+    .services__steps li { flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
+    .services__step::before { display: block; margin: 0 0 var(--space-3xs); }
+    .services__line--h { display: block; }
+    .services__line--v { display: none; }
+    .services__line--h { left: 0.3125rem; top: calc(var(--space-xs) + 0.375rem); width: 75%; height: 0.125rem; }
   }
 
-  /* Desktop: twelve columns, five rows */
+  /* ---- Desktop: twelve columns, the v1 spans ---- */
   @media (min-width: 64rem) {
-    .services__grid {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-auto-rows: minmax(15rem, auto);
-    }
+    .services__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
     .services__tile[data-pillar="sales"] { grid-column: 1 / 8; grid-row: 1 / 3; }
     .services__tile[data-pillar="brand"] { grid-column: 8 / 13; grid-row: 1; }
     .services__tile[data-pillar="leadgen"] { grid-column: 8 / 13; grid-row: 2; }
@@ -110,13 +190,33 @@
     .services__tile[data-pillar="crm"] { grid-column: 6 / 13; grid-row: 4; }
     .services__tile[data-pillar="channel"] { grid-column: 1 / 7; grid-row: 5; }
     .services__tile[data-pillar="practices"] { grid-column: 7 / 13; grid-row: 5; }
-    .services__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .services__well { padding: var(--space-xl) var(--space-xl) var(--space-xl); }
+    .services__tile--lead .services__body { margin-top: var(--space-3xl); }
   }
-  @media (min-width: 80rem) {
-    .services__steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (min-width: 64rem) and (max-width: 79.99rem) {
+    .services__steps { gap: var(--space-sm); }
+    .services__step { font-size: var(--text-sm); }
+  }
+
+  /* ---- Fine pointer: lift, glow, arrow nudge (the glow position is written by services.js) ---- */
+  @media (hover: hover) and (pointer: fine) {
+    .services__tile:hover { transform: translateY(var(--mi-lift)); }
+    .services__tile:hover:active { transform: scale(var(--mi-press)); }
+    .services__tile:hover::before,
+    .services__tile:hover::after,
+    .services__tile:hover .services__well::before { opacity: 1; }
+    .services__tile:hover .services__go { color: var(--color-steel); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .services__tile::before { transition: none; }
+    .services__tile,
+    .services__tile:active,
+    .services__tile:hover,
+    .services__tile:hover:active { transform: none; transition: none; }
+    .services__tile::before, .services__tile::after, .services__well::before { transition: opacity var(--dur-tap) var(--ease-color); }
+    html.js .services__tile { transition: opacity var(--dur-tap) var(--ease-color); }
+    html.motion-ok .services__tile:not([data-current]),
+    html.motion-ok .services__tile:not([data-current]):active { transform: none; }
+    .services__go { transition: color var(--dur-tap) var(--ease-color); }
   }
 }

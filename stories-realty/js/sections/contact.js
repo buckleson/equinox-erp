@@ -1,6 +1,6 @@
 // js/sections/contact.js  owner: Dev D
 // Validates the lead form, composes the WhatsApp and mailto links (nothing is sent), and preselects the interest.
-import { qs, on } from '../core/dom.js';
+import { qs, qsa, on } from '../core/dom.js';
 
 const WA_URL = 'https://wa.me/919108877007?text=';
 const MAIL_TO = 'hello@storiesrealty.in';
@@ -46,6 +46,28 @@ function compose(fields, limit) {
   return text;
 }
 
+// The footer has no module of its own in the registry, so its entrance (V2-PLAN 7.18) is set up here, after the form:
+// the columns rise in a batch and the giant sign-off unmasks from the bottom while rising 20 px.
+function footerEntrance(motion) {
+  const footer = qs('.site-footer');
+  if (!footer) return;
+  motion.media(() => {
+    const { gsap } = motion;
+    motion.rise(qsa('.footer__brand, .footer__col, .footer__locations, .footer__legal', footer), { y: 16, stagger: 0.05 });
+    const sign = qs('.footer__sign', footer);
+    if (!sign) return undefined;
+    const tween = gsap.fromTo(
+      sign,
+      { clipPath: 'inset(100% 0% 0% 0%)', y: 20 },
+      {
+        clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 1, ease: 'expo.out', clearProps: 'clipPath,transform',
+        scrollTrigger: { trigger: sign, start: 'top 98%', once: true },
+      },
+    );
+    return () => tween.revert();
+  });
+}
+
 export default function init(root, { env, motion }) {
   const form = qs('#contact-form', root);
   if (!form) return;
@@ -65,6 +87,15 @@ export default function init(root, { env, motion }) {
     reveal = (el) => motion.gsap.fromTo(el, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out', clearProps: 'opacity,transform' });
     return () => { reveal = null; };
   });
+
+  // Entrance (V2-PLAN 7.17): the form bezel and the direct card unmask, the fields rise. Ends at the authored state.
+  motion.media(() => {
+    const card = qs('.contact__direct', root);
+    motion.unmask([form, card].filter(Boolean), { start: 'top 90%' });
+    motion.rise(qsa('.field, .contact__submit', form), { y: 12, stagger: 0.04, start: 'top 92%' });
+    motion.rise(qsa('.contact__quick-btn', root), { y: 12, stagger: 0.05 });
+  });
+  footerEntrance(motion);
 
   function setError(name, invalid) {
     const el = control(name);

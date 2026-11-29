@@ -2,9 +2,106 @@
      Replace every figure.quote with real, client-approved quotes before launch.
      `node build.mjs --release` fails while any [data-placeholder] remains. -->
 <section id="testimonials" class="section section--sheet testimonials" aria-labelledby="testimonials-title" data-ground="navy-mesh" data-module="testimonials" data-placeholder="testimonials">
-  <div class="container">
+  <div class="container testimonials__head">
     <header class="section-head">
       <h2 id="testimonials-title" class="section-head__title" data-reveal="heading" data-draft="testimonials-h2">What developers say about working with us.</h2>
     </header>
+  </div>
+
+  <div class="testimonials__rows" data-marquee-group data-marquee-scope>
+    <button class="marquee-toggle testimonials__toggle" type="button" data-marquee-toggle data-testid="quotes-toggle" data-label-pause="Pause quotes" data-label-play="Play quotes" aria-label="Pause quotes" aria-pressed="false">
+      <svg class="icon icon-pause" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg>
+      <svg class="icon icon-play" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg>
+    </button>
+    <div class="marquee marquee--quotes" data-marquee data-row="1" data-testid="quotes-row-1">
+      <div class="marquee__row">
+        <ul class="marquee__copy" aria-label="Sample quotes, row 1">
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“Sudeep reads a site the way a buyer will. He told us what our project's story was before we had printed a single brochure.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Founder</span>, <span class="quote__org">residential developer, Bengaluru</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“Ads, brokers and the CRM vendor used to point at each other. Under the mandate there was one owner and one monthly number.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Managing Director</span>, <span class="quote__org">villa developer, Chennai</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“They hire one in sixty, and it shows in the sales gallery. Our walk-throughs started to sound like advice, not a pitch.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Director</span>, <span class="quote__org">residential developer, Hyderabad</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“STORIES talks about communities, not inventory. That changed how our buyers talked about us.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Promoter</span>, <span class="quote__org">plotted-development company, Mysuru</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“Three months of preparation, one month of roadshows. The NRI desk came back with conversations our team could close from Bengaluru.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Head of Sales</span>, <span class="quote__org">residential developer, Bengaluru</span></figcaption>
+        </div>
+      </figure></li>
+        </ul>
+      </div>
+    </div>
+    <div class="marquee marquee--quotes" data-marquee data-row="2" data-testid="quotes-row-2">
+      <div class="marquee__row" data-dir="reverse">
+        <ul class="marquee__copy" aria-label="Sample quotes, row 2">
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“The stage-wise MIS was the first collections report our construction team actually waited for.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Chief Financial Officer</span>, <span class="quote__org">apartment developer, Pune</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“Our channel partners had gone quiet. STORIES brought them back to the site with a plan for every week.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Director</span>, <span class="quote__org">villa developer, Bengaluru</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“They knew which financial partners fit our project, and they prepared us for every meeting.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Managing Partner</span>, <span class="quote__org">real estate developer, Chennai</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“We asked about a hotel brand for the clubhouse. Within weeks we were sitting with operators.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Founder</span>, <span class="quote__org">resort-residence developer, Goa</span></figcaption>
+        </div>
+      </figure></li>
+      <li><figure class="quote bezel bezel--navy" data-placeholder="testimonial">
+        <div class="bezel__inner quote__inner">
+          <svg class="icon icon--lg quote__icon" aria-hidden="true" focusable="false"><use href="#i-quote"></use></svg>
+          <blockquote class="quote__text"><p>“We kept our in-house team. STORIES trained, coached and monitored them until they were hitting their monthly targets.”</p></blockquote>
+          <figcaption class="quote__by"><span class="quote__role">Sales Director</span>, <span class="quote__org">residential developer, Coimbatore</span></figcaption>
+        </div>
+      </figure></li>
+        </ul>
+      </div>
+    </div>
+    <div class="testimonials__nav" data-quotes-nav hidden>
+      <button class="rail__btn" type="button" data-quotes-prev aria-label="Earlier quotes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg></button>
+      <button class="rail__btn" type="button" data-quotes-next aria-label="Later quotes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></button>
+    </div>
+  </div>
+
+  <div class="container">
+    <p class="testimonials__note">Sample quotes for layout review. They will be replaced with testimonials approved by STORIES clients before launch.</p>
   </div>
 </section>
