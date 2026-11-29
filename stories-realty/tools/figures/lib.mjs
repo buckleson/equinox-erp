@@ -47,10 +47,10 @@ export class Scene {
   box(x, y, w, d, z, h, o = {}) { return this.slab({ x, y, w, d, r: o.r ?? 0.6 }, z, h, { steps: 2, ...o }); }
 
   cyl(cx, cy, r, z, h, o = {}) {
-    const { tone = "mid", steps = Math.max(14, Math.round(r * 2.4)), bevel = 0, crease = "faint", inner = "", lines = "", ground = false, name, nameBase } = o;
+    const { tone = "mid", steps = Math.max(14, Math.round(r * 2.4)), bevel = 0, crease = "faint", inner = "", lines = "", ground = false, name, nameBase, owner } = o;
     const paths = k.cylinder(cx, cy, r, z, h, this.P, steps, bevel);
     const svg = k.solidSvg(paths, { tone, crease, inner }) + lines;
-    const shape = A.cylinder(cx, cy, r, z, h, { name: name ?? this.R.nameFor(nameBase ?? "cyl"), ground });
+    const shape = A.cylinder(cx, cy, r, z, h, { name: name ?? this.R.nameFor(nameBase ?? "cyl"), ground, ...(owner ? { owner } : {}) });
     return this.add({ svg, shapes: [shape], at: [cx, cy, z + h / 2], bias: o.bias ?? 0, name: shape.name, ...pick(o) });
   }
 
