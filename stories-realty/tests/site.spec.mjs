@@ -428,6 +428,8 @@ function installHelpers() {
     if (el.closest('[aria-disabled="true"]')) return 0.3;                       // disabled rail button at a list end
     if (mo && el.closest('.rail__item:not([data-active]), .rail__track > :not([data-active])') && el.closest('.rail')) return 0.5;   // neighbour dimming is a motion-only design choice
     if (el.closest('[data-testid="compare"] td, [data-testid="compare"] th')) return 0.5;  // typical lane dims to .55
+    if (el.closest('.about__mark')) return 0.89;                                      // the about star is drawn at .9 (V3-PLAN § 3.1)
+    if (mo && el.closest('.compare__card[data-lane="typical"]')) return 0.5;        // v3 typical lane dims to .55 while motion runs (motion-only, V3-PLAN § 3.3)
     return 0.99;
   };
   const stuckScan = (rootSel = 'body') => {
@@ -448,7 +450,7 @@ function installHelpers() {
         if (!/transform|translate|scale|rotate/.test(st)) continue;
         if (el.matches('[class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress') || el.closest('.hero__bg, .liquid-layer, dialog:not([open]), .marquee__track, .marquee__row, .stack, .rail') || !rendered(el)) continue;
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;  // figure parts: figProblems() compares them to the authored SVG
-        if (el.matches('.case__maquette, [data-parallax], [class*="texture"], .hero__bg') && document.documentElement.classList.contains('motion-ok')) continue;  // P4 scrub state
+        if (el.matches('.case__maquette, [data-parallax], [class*="texture"], .hero__bg, .about__mark') && document.documentElement.classList.contains('motion-ok')) continue;  // P4 scrub state
         const t = cs(el).transform;
         if (!isIdentity(t)) out.push(`${desc(el)} transform=${t}`);
       }
@@ -2565,7 +2567,7 @@ for (const w of [390, 1440]) {
           const o = window.__t.effOpacity(el); if (o < 0.99) out.push(`${window.__t.desc(el)} opacity ${o.toFixed(2)}`);
           if (!window.__t.insetZero(getComputedStyle(el).clipPath)) out.push(`${window.__t.desc(el)} clip-path ${getComputedStyle(el).clipPath}`);
           if (top) continue;
-          for (const d of [el, ...el.querySelectorAll('*')]) { if (!/transform|translate|scale|rotate/.test(d.getAttribute('style') || '')) continue; if (d.closest('svg') && d.tagName.toLowerCase() !== 'svg') continue; if (d.closest('[data-flow], .marquee__track, .marquee__row, .case__more, .stack, .rail, .story__dots')) continue; const t = getComputedStyle(d).transform; if (!window.__t.isIdentity(t) && !d.matches('.btn--magnetic, [class*="indicator"], .case__maquette, [data-parallax]') && !d.closest('.hero__bg')) { out.push(`${window.__t.desc(d)} transform ${t}`); break; } }
+          for (const d of [el, ...el.querySelectorAll('*')]) { if (!/transform|translate|scale|rotate/.test(d.getAttribute('style') || '')) continue; if (d.closest('svg') && d.tagName.toLowerCase() !== 'svg') continue; if (d.closest('[data-flow], .marquee__track, .marquee__row, .case__more, .stack, .rail, .story__dots, .about__mark')) continue; const t = getComputedStyle(d).transform; if (!window.__t.isIdentity(t) && !d.matches('.btn--magnetic, [class*="indicator"], .case__maquette, [data-parallax]') && !d.closest('.hero__bg')) { out.push(`${window.__t.desc(d)} transform ${t}`); break; } }
         }
         return top ? out : out.concat(window.__t.stuckScan('main, footer'));
       }, top);
