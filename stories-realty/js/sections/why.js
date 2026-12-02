@@ -11,21 +11,25 @@ export default function init(root, { motion, ui }) {
   const benefits = qsa('.why__benefit', root);
   const cta = qs('.why__cta', root);
 
-  if (statement && motion.SplitText && motion.ScrollTrigger) {
-    motion.media(() => {
-      const { gsap, SplitText } = motion;
-      const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
-      SplitText.create(statement, {
-        type: 'words',
-        autoSplit: true,
-        onSplit(self) {
-          return gsap.from(self.words, {
-            color: muted,
-            ease: 'none',
-            stagger: 0.1,
-            scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true },
-          });
-        },
+  // SplitText is not in the page bundle: it loads on demand (a few KB, off the critical path); without it the statement stays ink.
+  if (statement && motion.ScrollTrigger && motion.enabled) {
+    motion.load('SplitText').then((SplitText) => {
+      if (!SplitText) return;
+      motion.media(() => {
+        const { gsap } = motion;
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
+        SplitText.create(statement, {
+          type: 'words',
+          autoSplit: true,
+          onSplit(self) {
+            return gsap.from(self.words, {
+              color: muted,
+              ease: 'none',
+              stagger: 0.1,
+              scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true },
+            });
+          },
+        });
       });
     });
   }

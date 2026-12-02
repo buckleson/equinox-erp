@@ -1,5 +1,5 @@
 // js/sections/hero.js  owner: WS-B
-// The navy hero: entrance (once) with the stories:hero-entered event, the mandate figure count, the star and skyline
+// The navy hero: the CSS entrance's end event (stories:hero-entered), the mandate figure count, the star and skyline
 // drift as the hero leaves, and the gold stats ticker that follows the section (ui.marquee).
 // The authored HTML is the end state: without JS or with reduced motion nothing here hides or moves anything.
 // The skyline draw is CSS; the star is static (no spin) (css/sections/hero.css); this file only adds the scroll-out parallax.
@@ -19,64 +19,43 @@ export default function init(root, { env, motion, ui }) {
     scrollOut(root, env, motion);
   };
 
-  const hasEntrance = motion.enabled && motion.SplitText && html.classList.contains('enter');
-  if (!hasEntrance) finish();
-  else motion.media(() => entrance(root, motion, finish));
+  // The entrance is CSS only (hero.css, html.enter): the text paints at once, so nothing here hides or waits.
+  // The count starts with it; the event fires when the last rise animation has finished (or at once without one).
+  const stat = qs('.hero__stat-num', root);
+  if (html.classList.contains('enter')) {
+    if (stat && motion.enabled) motion.countUp(stat, { duration: 1.1 });
+    const anims = root.getAnimations ? root.getAnimations({ subtree: true }).filter((a) => a.animationName === 'hero-rise') : [];
+    if (anims.length) {
+      Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(finish);
+      setTimeout(finish, 1500);
+    } else finish();
+  } else finish();
+
+  paintStar(qs('.hero__star-img', root));
 
   // The ticker is the band right after the section: it owns its loop, pause reasons and toggle.
   const ticker = root.nextElementSibling;
   if (ui && ticker && ticker.matches('.ticker')) ui.marquee(qs('[data-marquee]', ticker));
 }
 
-function entrance(root, motion, finish) {
-  const { gsap, SplitText } = motion;
-  const tagline = qs('.hero__tagline', root);
-  const title = qs('.hero__title', root);
-  const lead = qs('.hero__lead', root);
-  const actions = qs('.hero__actions', root);
-  const card = qs('.hero__card', root);
-  const stat = qs('.hero__stat-num', root);
-  const stages = qs('.hero__stages', root);
-  let split;
-  let started = false;
-  let tl;
-  let dead = false;
-
-  const run = () => {
-    if (started || dead) return;
-    started = true;
-    split = SplitText.create(title, { type: 'lines', mask: 'lines' });
-    const held = [tagline, title, lead, actions, card, stages].filter(Boolean);
-    // The head script holds every [data-enter] at opacity 0; take over with explicit end states.
-    gsap.set(held, { autoAlpha: 1 });
-
-    tl = gsap.timeline({
-      defaults: { ease: 'power3.out' },
-      onComplete() {
-        split.revert();
-        gsap.set([...held, ...actions.children, ...(stages ? stages.children : [])], { clearProps: 'all' });
-        finish();
-      },
-    });
-    tl.fromTo(tagline, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6 }, 0)
-      .from(split.lines, { yPercent: 100, duration: 0.8, ease: 'expo.out', stagger: 0.08 }, 0.1)
-      .fromTo(lead, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6 }, 0.4)
-      .fromTo(actions.children, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.08 }, 0.5)
-      .fromTo(card, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'expo.out' }, 0.6);
-    if (stages) tl.fromTo(stages.children, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, stagger: 0.06 }, 0.8);
-    if (stat) tl.call(() => motion.countUp(stat, { duration: 1.1 }), null, 0.8);
+// The star watermark is repainted on a canvas once its image has loaded (see hero.css): same pixels, but never the LCP element.
+function paintStar(img) {
+  if (!img) return;
+  const show = () => { img.style.visibility = 'visible'; };
+  const draw = () => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.className = 'hero__star-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      img.parentElement.appendChild(canvas);
+      img.style.display = 'none';
+    } catch { show(); }
   };
-
-  // Fonts are preloaded; wait briefly so the line split uses final metrics, never longer.
-  const wait = document.fonts && document.fonts.status !== 'loaded' ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 120))]) : Promise.resolve();
-  wait.then(run);
-
-  return () => {
-    dead = true;
-    if (tl) tl.kill();
-    if (split) split.revert();
-    finish();
-  };
+  if (img.complete && img.naturalWidth) draw();
+  else { img.addEventListener('load', draw, { once: true }); img.addEventListener('error', show, { once: true }); }
 }
 
 // After the entrance, as the hero leaves: the star sinks 14 % of its height and the skyline settles 20 % of its own

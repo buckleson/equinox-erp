@@ -36,6 +36,7 @@ const env = {
 // ---- js/core/motion.js ----
 const NO_PREF = '(prefers-reduced-motion: no-preference)';
 const nf = new Intl.NumberFormat('en-IN');
+const ONDEMAND = { SplitText: 'assets/vendor/SplitText.min.js' };   // relative to the page, like every other asset
 
 function initMotion() {
   const { gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin } = window;
@@ -43,11 +44,33 @@ function initMotion() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enabled = Boolean(gsap) && !reduced;
   let mm;
+  const api = {};
   let refreshTimer = 0;
 
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
-  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true }); // no re-layout when a phone's address bar moves
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load' });
   if (enabled) root.classList.add('motion-ok');
+
+  const loading = {};
+  function load(name) {
+    if (api[name]) return Promise.resolve(api[name]);
+    if (!gsap || reduced || !ONDEMAND[name]) return Promise.resolve(null);
+    loading[name] ??= new Promise((resolve) => {
+      const done = () => {
+        const plugin = window[name];
+        if (plugin) { gsap.registerPlugin(plugin); api[name] = plugin; }
+        resolve(plugin || null);
+      };
+      if (window[name]) return done();
+      const el = document.createElement('script');
+      el.src = ONDEMAND[name];
+      el.async = true;
+      el.onload = done;
+      el.onerror = () => resolve(null);
+      document.head.appendChild(el);
+    });
+    return loading[name];
+  }
 
   function media(query, setup) {
     if (typeof query === 'function') { setup = query; query = ''; }
@@ -90,7 +113,7 @@ function initMotion() {
   function refresh() {
     if (!ScrollTrigger) return;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 100);
+    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
   }
 
   const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
@@ -160,34 +183,41 @@ function initMotion() {
     });
   }
 
-  if (SplitText) {
-    media(() => {
-      qsa('[data-reveal="heading"]').forEach((heading) => {
-        const trigger = { trigger: heading, start: 'top 85%', once: true };
-        SplitText.create(heading, {
-          type: 'lines',
-          mask: 'lines',
-          autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, inView, countUp, refresh, rise, unmask, parallax, draw });
+
+  const revealHeadings = () => {
+    const below = qsa('[data-reveal="heading"]').filter((h) => h.getBoundingClientRect().top > window.innerHeight * 0.9);
+    if (below.length) {
+      load('SplitText').then((Split) => {
+        if (!Split) return;
+        media(() => {
+          below.forEach((heading) => {
+            const trigger = { trigger: heading, start: 'top 85%', once: true };
+            Split.create(heading, {
+              type: 'lines',
+              mask: 'lines',
+              autoSplit: true,
+              onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+            });
+            const head = heading.closest('.section-head');
+            const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
+            if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
+          });
         });
-        const head = heading.closest('.section-head');
-        const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
-        if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
       });
-    });
-  }
+    }
+  };
+  if (gsap && ScrollTrigger && !reduced) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(revealHeadings, { timeout: 1500 });
 
   if (enabled) {
     qsa('[data-count]:not([data-count-manual])').forEach((el) => inView(el, (node) => countUp(node)));
   }
 
   if (ScrollTrigger) {
-    document.fonts?.ready.then(refresh);
-    if (document.readyState === 'complete') refresh();
-    else window.addEventListener('load', refresh, { once: true });
+    document.fonts?.ready.then(refresh);   // ScrollTrigger itself refreshes on load (autoRefreshEvents)
   }
 
-  return { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, inView, countUp, refresh, rise, unmask, parallax, draw };
+  return api;
 }
 
 // ---- js/core/ui.js ----
@@ -800,6 +830,8 @@ function init(root, { env, motion }) {
   const outcome = qs('.viewer__outcome', dlg);
   const facts = qs('.viewer__facts', dlg);
   const counter = qs('.viewer__count', dlg);
+  const caseLink = qs('.viewer__case-link', dlg);
+  const isGallery = document.documentElement.dataset.page === 'gallery';
   const prevBtn = qs('[data-testid="viewer-prev"]', dlg);
   const nextBtn = qs('[data-testid="viewer-next"]', dlg);
   const maquette = qs('.viewer__maquette', dlg);
@@ -848,6 +880,11 @@ function init(root, { env, motion }) {
     title.textContent = nameOf(tile);
     outcome.textContent = qs('.case__outcome', tile)?.textContent || '';
     facts.replaceChildren(...qsa('.case__list li', tile).map((li) => li.cloneNode(true)));
+    facts.style.display = facts.children.length ? '' : 'none';   // the gallery tiles carry no outcome or facts: the viewer shows the picture, name and status
+    if (caseLink) {
+      caseLink.hidden = !isGallery;
+      if (isGallery && tile.dataset.slug) caseLink.setAttribute('href', `cases.html#case-${tile.dataset.slug}`);
+    }
     counter.textContent = `${i + 1} of ${list.length}`;
     info.scrollTop = 0;
   }
@@ -1092,15 +1129,67 @@ async function start(name, root) {
   try {
     if (!registry[name]) throw new Error('no such module');
     const mod = await registry[name]();
-    await mod.default(root, ctx);
+    const gsap = motion.gsap;
+    if (gsap && gsap.context) {
+      let out;
+      gsap.context(() => { out = mod.default(root, ctx); });
+      await out;
+    } else await mod.default(root, ctx);
   } catch (err) {
     console.error(`[stories] ${name} failed`, err);
   }
 }
 
-async function boot() {
-  await Promise.all(qsa('[data-module]').map((root) => start(root.dataset.module, root)));
-  document.documentElement.dataset.ready = '1';
+const EAGER = new Set(['nav', 'hero', 'fab']);
+const yieldToMain = () => (window.scheduler && scheduler.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+const idle = (fn, timeout) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 50));
+
+function boot() {
+  const items = qsa('[data-module]').map((root) => ({ name: root.dataset.module, root, state: 0 }));   // 0 waiting, 1 queued, 2 done
+  const eager = items.filter((it) => EAGER.has(it.name));
+  const rest = items.filter((it) => !EAGER.has(it.name));
+  let chain = Promise.resolve();
+  let left = items.length;
+  let refreshed = false;
+
+  const run = async (it) => {
+    await start(it.name, it.root);
+    it.state = 2;
+    if (--left === 0) {
+      if (!refreshed) { refreshed = true; motion.refresh(); }
+      document.documentElement.dataset.ready = '1';
+    }
+  };
+  const enqueue = (it) => {
+    if (it.state) return;
+    it.state = 1;
+    chain = chain.then(async () => { await yieldToMain(); await run(it); });
+  };
+
+  eager.forEach((it) => { it.state = 1; chain = chain.then(() => run(it)); });
+  if (!rest.length) return;
+
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        const it = rest.find((r) => r.root === e.target);
+        if (it) enqueue(it);
+      });
+    }, { rootMargin: '100% 0px' });
+    rest.forEach((it) => io.observe(it.root));
+  }
+  const drain = () => {
+    const next = rest.find((it) => !it.state);
+    if (!next) { if (io) io.disconnect(); return; }
+    enqueue(next);
+    idle(drain, 500);
+  };
+  const first = () => idle(drain, 2000);
+  if (document.readyState === 'complete') first();
+  else window.addEventListener('load', first, { once: true });
 }
 
 async function liquid() {

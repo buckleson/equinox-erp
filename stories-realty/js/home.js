@@ -36,6 +36,7 @@ const env = {
 // ---- js/core/motion.js ----
 const NO_PREF = '(prefers-reduced-motion: no-preference)';
 const nf = new Intl.NumberFormat('en-IN');
+const ONDEMAND = { SplitText: 'assets/vendor/SplitText.min.js' };   // relative to the page, like every other asset
 
 function initMotion() {
   const { gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin } = window;
@@ -43,11 +44,33 @@ function initMotion() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enabled = Boolean(gsap) && !reduced;
   let mm;
+  const api = {};
   let refreshTimer = 0;
 
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
-  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true }); // no re-layout when a phone's address bar moves
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load' });
   if (enabled) root.classList.add('motion-ok');
+
+  const loading = {};
+  function load(name) {
+    if (api[name]) return Promise.resolve(api[name]);
+    if (!gsap || reduced || !ONDEMAND[name]) return Promise.resolve(null);
+    loading[name] ??= new Promise((resolve) => {
+      const done = () => {
+        const plugin = window[name];
+        if (plugin) { gsap.registerPlugin(plugin); api[name] = plugin; }
+        resolve(plugin || null);
+      };
+      if (window[name]) return done();
+      const el = document.createElement('script');
+      el.src = ONDEMAND[name];
+      el.async = true;
+      el.onload = done;
+      el.onerror = () => resolve(null);
+      document.head.appendChild(el);
+    });
+    return loading[name];
+  }
 
   function media(query, setup) {
     if (typeof query === 'function') { setup = query; query = ''; }
@@ -90,7 +113,7 @@ function initMotion() {
   function refresh() {
     if (!ScrollTrigger) return;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 100);
+    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
   }
 
   const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
@@ -160,34 +183,41 @@ function initMotion() {
     });
   }
 
-  if (SplitText) {
-    media(() => {
-      qsa('[data-reveal="heading"]').forEach((heading) => {
-        const trigger = { trigger: heading, start: 'top 85%', once: true };
-        SplitText.create(heading, {
-          type: 'lines',
-          mask: 'lines',
-          autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, inView, countUp, refresh, rise, unmask, parallax, draw });
+
+  const revealHeadings = () => {
+    const below = qsa('[data-reveal="heading"]').filter((h) => h.getBoundingClientRect().top > window.innerHeight * 0.9);
+    if (below.length) {
+      load('SplitText').then((Split) => {
+        if (!Split) return;
+        media(() => {
+          below.forEach((heading) => {
+            const trigger = { trigger: heading, start: 'top 85%', once: true };
+            Split.create(heading, {
+              type: 'lines',
+              mask: 'lines',
+              autoSplit: true,
+              onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+            });
+            const head = heading.closest('.section-head');
+            const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
+            if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
+          });
         });
-        const head = heading.closest('.section-head');
-        const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
-        if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
       });
-    });
-  }
+    }
+  };
+  if (gsap && ScrollTrigger && !reduced) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(revealHeadings, { timeout: 1500 });
 
   if (enabled) {
     qsa('[data-count]:not([data-count-manual])').forEach((el) => inView(el, (node) => countUp(node)));
   }
 
   if (ScrollTrigger) {
-    document.fonts?.ready.then(refresh);
-    if (document.readyState === 'complete') refresh();
-    else window.addEventListener('load', refresh, { once: true });
+    document.fonts?.ready.then(refresh);   // ScrollTrigger itself refreshes on load (autoRefreshEvents)
   }
 
-  return { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, inView, countUp, refresh, rise, unmask, parallax, draw };
+  return api;
 }
 
 // ---- js/core/ui.js ----
@@ -429,6 +459,32 @@ const figNum = (s) => String(s || '').trim().split(/\s+/).map(Number);
 function figure(root, ctx) {
   const api = { goTo() {}, destroy() {} };
   if (!root) return api;
+  const motion = ctx && ctx.motion;
+  const lazy = qs('img[data-lazy-figure]', root);
+  if (!lazy || qs('svg.iso-svg', root)) return mount(root, ctx, api);
+  if (!motion || !motion.enabled || !motion.gsap || !motion.ScrollTrigger) return api;
+  let dead = false;
+  fetch(lazy.currentSrc || lazy.src)
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then((text) => {
+      if (dead) return;
+      const holder = document.createElement('div');
+      holder.innerHTML = text;
+      const svg = qs('svg', holder);
+      if (!svg) return;
+      qsa('style', svg).forEach((n) => n.remove());   // the page's figure.css styles it; the file's own rules are for <img> use
+      svg.removeAttribute('xmlns');
+      svg.setAttribute('class', 'iso-svg');
+      svg.setAttribute('aria-label', lazy.alt);
+      lazy.replaceWith(svg);
+      mount(root, ctx, api);
+    })
+    .catch((err) => console.error('[stories] figure svg failed', err));
+  api.destroy = () => { dead = true; };
+  return api;
+}
+
+function mount(root, ctx, api) {
   const motion = ctx && ctx.motion;
   const section = root.closest('section');
   const attr = section && section.id === 'model' ? 'activeStage' : 'activeStep';
@@ -837,61 +893,39 @@ function init(root, { env, motion, ui }) {
     scrollOut(root, env, motion);
   };
 
-  const hasEntrance = motion.enabled && motion.SplitText && html.classList.contains('enter');
-  if (!hasEntrance) finish();
-  else motion.media(() => entrance(root, motion, finish));
+  const stat = qs('.hero__stat-num', root);
+  if (html.classList.contains('enter')) {
+    if (stat && motion.enabled) motion.countUp(stat, { duration: 1.1 });
+    const anims = root.getAnimations ? root.getAnimations({ subtree: true }).filter((a) => a.animationName === 'hero-rise') : [];
+    if (anims.length) {
+      Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(finish);
+      setTimeout(finish, 1500);
+    } else finish();
+  } else finish();
+
+  paintStar(qs('.hero__star-img', root));
 
   const ticker = root.nextElementSibling;
   if (ui && ticker && ticker.matches('.ticker')) ui.marquee(qs('[data-marquee]', ticker));
 }
 
-function entrance(root, motion, finish) {
-  const { gsap, SplitText } = motion;
-  const tagline = qs('.hero__tagline', root);
-  const title = qs('.hero__title', root);
-  const lead = qs('.hero__lead', root);
-  const actions = qs('.hero__actions', root);
-  const card = qs('.hero__card', root);
-  const stat = qs('.hero__stat-num', root);
-  const stages = qs('.hero__stages', root);
-  let split;
-  let started = false;
-  let tl;
-  let dead = false;
-
-  const run = () => {
-    if (started || dead) return;
-    started = true;
-    split = SplitText.create(title, { type: 'lines', mask: 'lines' });
-    const held = [tagline, title, lead, actions, card, stages].filter(Boolean);
-    gsap.set(held, { autoAlpha: 1 });
-
-    tl = gsap.timeline({
-      defaults: { ease: 'power3.out' },
-      onComplete() {
-        split.revert();
-        gsap.set([...held, ...actions.children, ...(stages ? stages.children : [])], { clearProps: 'all' });
-        finish();
-      },
-    });
-    tl.fromTo(tagline, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6 }, 0)
-      .from(split.lines, { yPercent: 100, duration: 0.8, ease: 'expo.out', stagger: 0.08 }, 0.1)
-      .fromTo(lead, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6 }, 0.4)
-      .fromTo(actions.children, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.08 }, 0.5)
-      .fromTo(card, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'expo.out' }, 0.6);
-    if (stages) tl.fromTo(stages.children, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, stagger: 0.06 }, 0.8);
-    if (stat) tl.call(() => motion.countUp(stat, { duration: 1.1 }), null, 0.8);
+function paintStar(img) {
+  if (!img) return;
+  const show = () => { img.style.visibility = 'visible'; };
+  const draw = () => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.className = 'hero__star-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      img.parentElement.appendChild(canvas);
+      img.style.display = 'none';
+    } catch { show(); }
   };
-
-  const wait = document.fonts && document.fonts.status !== 'loaded' ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 120))]) : Promise.resolve();
-  wait.then(run);
-
-  return () => {
-    dead = true;
-    if (tl) tl.kill();
-    if (split) split.revert();
-    finish();
-  };
+  if (img.complete && img.naturalWidth) draw();
+  else { img.addEventListener('load', draw, { once: true }); img.addEventListener('error', show, { once: true }); }
 }
 
 function scrollOut(root, env, motion) {
@@ -1271,6 +1305,8 @@ function init(root, { env, motion }) {
   const outcome = qs('.viewer__outcome', dlg);
   const facts = qs('.viewer__facts', dlg);
   const counter = qs('.viewer__count', dlg);
+  const caseLink = qs('.viewer__case-link', dlg);
+  const isGallery = document.documentElement.dataset.page === 'gallery';
   const prevBtn = qs('[data-testid="viewer-prev"]', dlg);
   const nextBtn = qs('[data-testid="viewer-next"]', dlg);
   const maquette = qs('.viewer__maquette', dlg);
@@ -1319,6 +1355,11 @@ function init(root, { env, motion }) {
     title.textContent = nameOf(tile);
     outcome.textContent = qs('.case__outcome', tile)?.textContent || '';
     facts.replaceChildren(...qsa('.case__list li', tile).map((li) => li.cloneNode(true)));
+    facts.style.display = facts.children.length ? '' : 'none';   // the gallery tiles carry no outcome or facts: the viewer shows the picture, name and status
+    if (caseLink) {
+      caseLink.hidden = !isGallery;
+      if (isGallery && tile.dataset.slug) caseLink.setAttribute('href', `cases.html#case-${tile.dataset.slug}`);
+    }
     counter.textContent = `${i + 1} of ${list.length}`;
     info.scrollTop = 0;
   }
@@ -1742,21 +1783,24 @@ function init(root, { motion, ui }) {
   const benefits = qsa('.why__benefit', root);
   const cta = qs('.why__cta', root);
 
-  if (statement && motion.SplitText && motion.ScrollTrigger) {
-    motion.media(() => {
-      const { gsap, SplitText } = motion;
-      const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
-      SplitText.create(statement, {
-        type: 'words',
-        autoSplit: true,
-        onSplit(self) {
-          return gsap.from(self.words, {
-            color: muted,
-            ease: 'none',
-            stagger: 0.1,
-            scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true },
-          });
-        },
+  if (statement && motion.ScrollTrigger && motion.enabled) {
+    motion.load('SplitText').then((SplitText) => {
+      if (!SplitText) return;
+      motion.media(() => {
+        const { gsap } = motion;
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
+        SplitText.create(statement, {
+          type: 'words',
+          autoSplit: true,
+          onSplit(self) {
+            return gsap.from(self.words, {
+              color: muted,
+              ease: 'none',
+              stagger: 0.1,
+              scrollTrigger: { trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true },
+            });
+          },
+        });
       });
     });
   }
@@ -2162,15 +2206,67 @@ async function start(name, root) {
   try {
     if (!registry[name]) throw new Error('no such module');
     const mod = await registry[name]();
-    await mod.default(root, ctx);
+    const gsap = motion.gsap;
+    if (gsap && gsap.context) {
+      let out;
+      gsap.context(() => { out = mod.default(root, ctx); });
+      await out;
+    } else await mod.default(root, ctx);
   } catch (err) {
     console.error(`[stories] ${name} failed`, err);
   }
 }
 
-async function boot() {
-  await Promise.all(qsa('[data-module]').map((root) => start(root.dataset.module, root)));
-  document.documentElement.dataset.ready = '1';
+const EAGER = new Set(['nav', 'hero', 'fab']);
+const yieldToMain = () => (window.scheduler && scheduler.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+const idle = (fn, timeout) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 50));
+
+function boot() {
+  const items = qsa('[data-module]').map((root) => ({ name: root.dataset.module, root, state: 0 }));   // 0 waiting, 1 queued, 2 done
+  const eager = items.filter((it) => EAGER.has(it.name));
+  const rest = items.filter((it) => !EAGER.has(it.name));
+  let chain = Promise.resolve();
+  let left = items.length;
+  let refreshed = false;
+
+  const run = async (it) => {
+    await start(it.name, it.root);
+    it.state = 2;
+    if (--left === 0) {
+      if (!refreshed) { refreshed = true; motion.refresh(); }
+      document.documentElement.dataset.ready = '1';
+    }
+  };
+  const enqueue = (it) => {
+    if (it.state) return;
+    it.state = 1;
+    chain = chain.then(async () => { await yieldToMain(); await run(it); });
+  };
+
+  eager.forEach((it) => { it.state = 1; chain = chain.then(() => run(it)); });
+  if (!rest.length) return;
+
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        const it = rest.find((r) => r.root === e.target);
+        if (it) enqueue(it);
+      });
+    }, { rootMargin: '100% 0px' });
+    rest.forEach((it) => io.observe(it.root));
+  }
+  const drain = () => {
+    const next = rest.find((it) => !it.state);
+    if (!next) { if (io) io.disconnect(); return; }
+    enqueue(next);
+    idle(drain, 500);
+  };
+  const first = () => idle(drain, 2000);
+  if (document.readyState === 'complete') first();
+  else window.addEventListener('load', first, { once: true });
 }
 
 async function liquid() {

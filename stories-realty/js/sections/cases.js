@@ -170,6 +170,8 @@ export default function init(root, { env, motion }) {
   const outcome = qs('.viewer__outcome', dlg);
   const facts = qs('.viewer__facts', dlg);
   const counter = qs('.viewer__count', dlg);
+  const caseLink = qs('.viewer__case-link', dlg);
+  const isGallery = document.documentElement.dataset.page === 'gallery';
   const prevBtn = qs('[data-testid="viewer-prev"]', dlg);
   const nextBtn = qs('[data-testid="viewer-next"]', dlg);
   const maquette = qs('.viewer__maquette', dlg);
@@ -218,6 +220,12 @@ export default function init(root, { env, motion }) {
     title.textContent = nameOf(tile);
     outcome.textContent = qs('.case__outcome', tile)?.textContent || '';
     facts.replaceChildren(...qsa('.case__list li', tile).map((li) => li.cloneNode(true)));
+    facts.style.display = facts.children.length ? '' : 'none';   // the gallery tiles carry no outcome or facts: the viewer shows the picture, name and status
+    // The gallery's way to the story behind a tile: a link to the full case on cases.html (SEO-PLAN 3, § 10 viewer link).
+    if (caseLink) {
+      caseLink.hidden = !isGallery;
+      if (isGallery && tile.dataset.slug) caseLink.setAttribute('href', `cases.html#case-${tile.dataset.slug}`);
+    }
     counter.textContent = `${i + 1} of ${list.length}`;
     info.scrollTop = 0;
   }

@@ -15,7 +15,7 @@
 // the planner scratch install, the global npm root, then `npx lighthouse`. Chrome: $CHROME_PATH, else /opt/pw-browsers/chromium.
 // FAIL below the floor (90 for the four categories), WARN below the target (95). Exit 1 on any FAIL.
 
-import { spawnSync, execSync } from 'node:child_process';
+import { spawn, spawnSync, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -80,14 +80,23 @@ function findLighthouse() {
   return hit ? [hit] : ['npx', '--yes', 'lighthouse'];
 }
 
+// Async on purpose: the static server runs in this process, so a blocking spawn would starve it.
 function runLighthouse(bin, url, form, base) {
   const args = [...bin.slice(1), url, '--output=json', '--output=html', `--output-path=${base}`, '--quiet',
     '--only-categories=performance,accessibility,best-practices,seo', '--chrome-flags=--headless=new --no-sandbox'];
   if (form === 'desktop') args.push('--preset=desktop');
-  const r = spawnSync(bin[0], args, { cwd: ROOT, encoding: 'utf8', timeout: 240_000, env: { ...process.env, CHROME_PATH: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' } });
-  const jsonFile = `${base}.report.json`;
-  if (!fs.existsSync(jsonFile)) throw new Error(`lighthouse produced no report for ${url} (${form}): status ${r.status} ${r.error ? r.error.message : ''} ${(r.stderr || '').slice(-400)}`);
-  return JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin[0], args, { cwd: ROOT, env: { ...process.env, CHROME_PATH: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' } });
+    let err = '';
+    child.stderr.on('data', (d) => { err += d; });
+    const timer = setTimeout(() => child.kill('SIGKILL'), 240_000);
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const jsonFile = `${base}.report.json`;
+      if (!fs.existsSync(jsonFile)) return reject(new Error(`lighthouse produced no report for ${url} (${form}): exit ${code} ${err.slice(-400)}`));
+      resolve(JSON.parse(fs.readFileSync(jsonFile, 'utf8')));
+    });
+  });
 }
 
 const pct = (r, cat) => Math.round((r.categories[cat]?.score ?? 0) * 100);
@@ -155,7 +164,7 @@ async function main() {
         const url = `http://127.0.0.1:${port}/${page === 'index' ? '' : `${page}.html`}`;
         let best = null;
         for (let n = 1; n <= RUNS; n++) {
-          const r = runLighthouse(bin, url, form, path.join(OUT, `${PREFIX}-${page}-${form}-r${n}`));
+          const r = await runLighthouse(bin, url, form, path.join(OUT, `${PREFIX}-${page}-${form}-r${n}`));
           const key = pct(r, 'performance') * 1e6 - val(r, 'largest-contentful-paint');
           if (!best || key > best.key) best = { key, r, n };
           process.stdout.write(`  ${page} ${form} run ${n}: perf ${pct(r, 'performance')}, LCP ${(val(r, 'largest-contentful-paint') / 1000).toFixed(2)} s, TBT ${Math.round(val(r, 'total-blocking-time'))} ms\n`);

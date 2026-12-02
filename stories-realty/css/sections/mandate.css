@@ -7,6 +7,11 @@
     --step-min-h: 44svh;
     --step-min-h-wide: 56svh;
   }
+  /* Contrast (SEO-PLAN 6.8): an inactive caption keeps its text at full strength (2.1:1 at 0.38 opacity failed WCAG);
+     only the number and the offset dim, so the active step still reads as the current one. */
+  .motion-ok .mandate .story__step { opacity: 1; }
+  .motion-ok .mandate .story__step .story__num { opacity: 0.4; transition: opacity 0.3s var(--ease-out); }
+  .motion-ok .mandate .story__step[data-state="active"] .story__num { opacity: 1; }
   /* Phones: captions are bezel cards sliding under the sticky stage. */
   @media (max-width: 47.99rem) {
     .mandate .story__step {
