@@ -672,3 +672,75 @@ python3 -m http.server 8850   # from the repo root: /stories-realty/{,cases.html
 
 Known: the old `about`, `founder`, `catalysts` partials, css and js files are still on disk until WS-2 deletes them; the home
 page no longer includes `founder` and `catalysts`. `id="founder"` is gone from the sheet; no `#founder` link remains.
+
+## 14. SEO, AEO, GEO and performance delta (WS-A: build, head, machine-readable files; read after § 13, it wins where they differ)
+
+Contract: `docs/SEO-PLAN.md` (§§ 4 to 7, 10). This section records what `build.mjs` does now.
+
+### 14.1 Outputs (all generated, never hand-edit; `node build.mjs`, `node build.mjs --check`)
+
+| Output | Content |
+|---|---|
+| `index.html`, `cases.html`, `gallery.html` | one page each, head per SEO-PLAN § 4.2, one JSON-LD script |
+| `css/core.css` | tokens, base, layout, components, chrome, footer, fab, liquid, utilities (Hallmark stamp first), minified |
+| `css/home.css` | `figure.css` plus the home sections (hero to contact, including `cases`, because the home block shows tiles and the viewer) |
+| `css/cases.css` | `sections/cases.css` and `sections/gallery.css` (cases.html and gallery.html) |
+| `js/vendor-home.js` | gsap, ScrollTrigger, Observer, DrawSVGPlugin (+ SplitText only while a home module still reads `SplitText` synchronously) |
+| `js/vendor-cases.js` | gsap, ScrollTrigger, Flip, Observer |
+| `js/home.js`, `js/cases.js`, `js/gallery.js` | core + only the modules whose `[data-module]` is on that page (`figure.js` only when a module imports it); the registry entries of absent modules are dropped from `main.js`; `liquid.js` stays a lazy file in `js/core/` |
+| `sitemap.xml`, `llms.txt`, `llms-full.txt` | project root (the Pages workflow already copies them) |
+
+`css/site.css`, `js/site.js` and `js/vendor.js` no longer exist; `--check` fails if they come back. Two stylesheets per
+page, `core.css` first. The layer order is declared in `tokens.css`, so the split does not change the cascade (verified: computed
+style of every element identical to the old single sheet on all three pages at 390 and 1440).
+Every `src/seo/*.mjs` file is a build helper (no dependencies): `html.mjs` (tokenizer, `data-pages`, tile and FAQ parsers, HTML to
+Markdown), `jsonld.mjs`, `minify.mjs` (CSS: comments and whitespace only, never the space before `:` or around combinators; JS: whole-line
+comments only, so strings and regex literals are untouched).
+
+### 14.2 Template slots and `PAGES`
+
+`src/page.template.html` slots: `{{title}} {{description}} {{ogDescription}} {{url}} {{canonical}} {{page}} {{ogImageAlt}}` (attribute-escaped)
+and the raw slots `{{preloads}} {{css}} {{vendor}} {{app}} {{jsonld}}`. Per page, `PAGES` holds `title`, `description`, `css`, `vendor`, `app`,
+`preloadFonts` (home: Playfair 500 and Roboto 400; subpages: Playfair 500) and `key` (`index|cases|gallery`, the names `data-pages` uses).
+`UPDATED` (a constant, `2026-12-02`) feeds `dateModified`, the sitemap `lastmod` and `llms-full.txt`; the build fails when a footer
+`<time datetime>` differs from it. **Bump `UPDATED` with every content change.** `SITE_URL` stays the one place to change for a custom domain.
+
+### 14.3 `data-pages` and `data-nosnippet`
+
+- `data-pages="index cases gallery"` on any element keeps it on those pages only (dropped elsewhere, attribute stripped where kept; void
+  elements such as `img` work). An unknown page name fails the build.
+- Any element with `data-placeholder` (the testimonials section) also gets `data-nosnippet` from the build. The section stays visible; its
+  text is in no JSON-LD (no `Review`, `AggregateRating`, `Testimonial`), not in `llms.txt` and not in `llms-full.txt` (the converter skips
+  `[data-placeholder]`, `aria-hidden`, `hidden`, `dialog`, `svg` and buttons).
+
+### 14.4 JSON-LD
+
+`src/seo/site.json` holds the organisation facts (names, NAP, area served, offices, founder, team, nine service pillars, the `llms.txt`
+copy). Case and FAQ nodes are parsed from the built page (`article.case[id]`, `h3.case__name`, `.case__outcome`, `.case__list li`,
+`time[datetime]`, `.faq__q-text`, `.faq__answer-inner p`), the WebPage name and description from `PAGES`. Output for today's content equals the
+three blocks in SEO-PLAN § 5 exactly (deep and key-order compare). Hooks WS-B must keep: those selectors and `data-slug`/`data-category`.
+To add a service or change a fact, edit `site.json`; to add a FAQ or a tile, edit the partial (JSON-LD, `llms-full.txt` and the sitemap follow).
+
+### 14.5 Lints added (all fail the build)
+
+Title 30 to 65 chars; description 120 to 160; one `<title>`; exactly one canonical equal to `SITE_URL + path`; `og:url`, `hreflang` en-IN and x-default
+equal to it; one robots meta with `index`, `max-image-preview:large`, never `noindex`; OG and Twitter tags complete; `share.jpg` is a 1200x630 JPEG;
+each page references only bundles the build produces; exactly one JSON-LD script that parses, has the expected `@graph` types, only `@id`s under
+`SITE_URL`, and none of `Review|AggregateRating|SearchAction|Testimonial`; home FAQPage questions equal the visible FAQs and the count is
+`EXPECTED_FAQS` (6; change the constant when a FAQ is added); cases `ItemList` length equals the tile count; no em or en dash or arrow in the
+three text files; no placeholder copy in `llms-full.txt`; every FAQ question present in it. The old lints (ids, links, one h1, no em dash in visible
+text, `oklch()`, `transition: all`, root-relative URLs) now run on each of the three CSS bundles and every page.
+
+### 14.6 Sitemap and llms files
+
+`sitemap.xml`: three canonical `<loc>`s, `lastmod = UPDATED`, `share.jpg` on home, the maquette SVGs (dark variants collapsed) on gallery, no `/erp/`.
+`llms.txt`: summary, key facts, contact and the page and service lists, from `site.json` and `PAGES`. `llms-full.txt`: header, then each page's
+`<main>` as Markdown (`## Page: <name>`, headings shifted one level, tiles as `#### Name (year, category)` plus outcome and facts, FAQ as headings with the
+answer, the capital table as a table, drafts included), then a Contact block from `site.json`.
+
+### 14.7 Known and open
+
+- Bundle sizes (gzip): see the build output; budgets in SEO-PLAN § 6 hold (CSS 26.9 KB home, 15.8 KB subpages; vendor 53.0 and 57.3 KB).
+  Home loads Observer because the home `#cases` block opens the same viewer with swipe; the plan's vendor list omitted it.
+- Tests that name the old bundles (`BUILD-01`, `PERF-01` to `PERF-04`, `ROB-*`, `HALL-01`, `MI-04`, `BUILD-05/12`) belong to WS-C (§ 9.3 of the plan).
+- Search Console / Bing verification, IndexNow and the custom-domain move are owner actions (SEO-PLAN §§ 2.3, 8).

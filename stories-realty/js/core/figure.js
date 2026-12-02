@@ -23,9 +23,38 @@ import { qs, qsa } from './dom.js';
 
 const figNum = (s) => String(s || '').trim().split(/\s+/).map(Number);
 
+// #mandate ships a lazy <img src="assets/figures/mandate.svg" data-lazy-figure> (the finished figure, so no JS and reduced
+// motion are done). With motion, the file is fetched when the module starts (near the viewport) and swapped inline so the
+// parts can be animated. The img has the figure's width and height, so the swap shifts nothing.
 export function figure(root, ctx) {
   const api = { goTo() {}, destroy() {} };
   if (!root) return api;
+  const motion = ctx && ctx.motion;
+  const lazy = qs('img[data-lazy-figure]', root);
+  if (!lazy || qs('svg.iso-svg', root)) return mount(root, ctx, api);
+  if (!motion || !motion.enabled || !motion.gsap || !motion.ScrollTrigger) return api;
+  let dead = false;
+  fetch(lazy.currentSrc || lazy.src)
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then((text) => {
+      if (dead) return;
+      const holder = document.createElement('div');
+      holder.innerHTML = text;
+      const svg = qs('svg', holder);
+      if (!svg) return;
+      qsa('style', svg).forEach((n) => n.remove());   // the page's figure.css styles it; the file's own rules are for <img> use
+      svg.removeAttribute('xmlns');
+      svg.setAttribute('class', 'iso-svg');
+      svg.setAttribute('aria-label', lazy.alt);
+      lazy.replaceWith(svg);
+      mount(root, ctx, api);
+    })
+    .catch((err) => console.error('[stories] figure svg failed', err));
+  api.destroy = () => { dead = true; };
+  return api;
+}
+
+function mount(root, ctx, api) {
   const motion = ctx && ctx.motion;
   const section = root.closest('section');
   const attr = section && section.id === 'model' ? 'activeStage' : 'activeStep';

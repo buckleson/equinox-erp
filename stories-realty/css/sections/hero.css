@@ -29,6 +29,10 @@
   }
   .hero__star { position: absolute; right: -10rem; top: 50%; width: 45rem; height: 45rem; margin-top: -24.75rem; opacity: 0.08; }
   /* The compass star is static artwork (brand book: never rotate). Only a translate parallax on .hero__star (hero.js) is allowed. */
+  /* The star is a 150 KB decorative watermark that is bigger than any text block, so as an <img> it would become the LCP
+     element. Under JS it is hidden (still fetched) and hero.js repaints it on a canvas, which is never an LCP candidate. */
+  html.js .hero__star-img { visibility: hidden; }
+  .hero__star-canvas { display: block; width: 100%; height: 100%; }
   .hero__star-img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; animation: none; transform: none; filter: none; }
   .hero__sky {
     position: absolute;
@@ -49,6 +53,29 @@
   html.js.enter .hero__sky path, html.motion-ok .hero__sky path { stroke-dasharray: 1; stroke-dashoffset: 1; }
   html.motion-ok .hero__sky path { animation: hero-draw 6s ease 0.4s forwards; }
   @keyframes hero-draw { to { stroke-dashoffset: 0; } }
+
+  /* Entrance (SEO-PLAN 6.1): CSS only, transform only, starts at first paint under html.enter (the head script adds it
+     unless reduced motion is asked for). Nothing is held at opacity 0, so the h1 and lead paint at once and LCP never
+     waits for JS. hero.js removes .enter when the last animation ends. */
+  html.js.enter .hero__tagline,
+  html.js.enter .hero__title,
+  html.js.enter .hero__lead,
+  html.js.enter .hero__actions > *,
+  html.js.enter .hero__card,
+  html.js.enter .hero__stage {
+    animation: hero-rise 0.7s var(--ease-out) backwards;
+    animation-delay: var(--rise-delay, 0s);
+  }
+  html.js.enter .hero__title { --rise-delay: 0.08s; }
+  html.js.enter .hero__lead { --rise-delay: 0.16s; }
+  html.js.enter .hero__actions > :nth-child(1) { --rise-delay: 0.24s; }
+  html.js.enter .hero__actions > :nth-child(2) { --rise-delay: 0.3s; }
+  html.js.enter .hero__card { --rise-delay: 0.3s; }
+  html.js.enter .hero__stage:nth-child(1) { --rise-delay: 0.4s; }
+  html.js.enter .hero__stage:nth-child(2) { --rise-delay: 0.45s; }
+  html.js.enter .hero__stage:nth-child(3) { --rise-delay: 0.5s; }
+  html.js.enter .hero__stage:nth-child(4) { --rise-delay: 0.55s; }
+  @keyframes hero-rise { from { transform: translateY(12px); } }
 
   .hero__inner {
     position: relative;
@@ -82,6 +109,18 @@
     line-height: 1.04;
     letter-spacing: -0.01em;
     color: var(--hero-ivory);
+  }
+  /* The descriptive pre-line is part of the h1 (SEO) but reads as a small line above the headline. */
+  .hero__title-pre {
+    display: block;
+    max-width: 34rem;
+    margin-bottom: var(--space-md);
+    font-family: var(--font-body);
+    font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+    color: var(--hero-gold-l);
   }
   .hero__title em { display: block; font-style: italic; font-weight: 400; color: var(--hero-gold); }
   .hero__lead {

@@ -5,6 +5,7 @@ import { env } from './env.js';
 
 const NO_PREF = '(prefers-reduced-motion: no-preference)';
 const nf = new Intl.NumberFormat('en-IN');
+const ONDEMAND = { SplitText: 'assets/vendor/SplitText.min.js' };   // relative to the page, like every other asset
 
 export function initMotion() {
   const { gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin } = window;
@@ -12,11 +13,36 @@ export function initMotion() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enabled = Boolean(gsap) && !reduced;
   let mm;
+  const api = {};
   let refreshTimer = 0;
 
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
-  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true }); // no re-layout when a phone's address bar moves
+  // No re-layout when a phone's address bar moves; no automatic refresh on resize/orientation storms (we refresh once, debounced).
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load' });
   if (enabled) root.classList.add('motion-ok');
+
+  // Plugins that are not in the page's vendor bundle load on demand (SplitText: 3.7 KB gz, off the critical path).
+  // load('SplitText') resolves with the plugin (also stored on this object), or null when it cannot load; never rejects.
+  const loading = {};
+  function load(name) {
+    if (api[name]) return Promise.resolve(api[name]);
+    if (!gsap || reduced || !ONDEMAND[name]) return Promise.resolve(null);
+    loading[name] ??= new Promise((resolve) => {
+      const done = () => {
+        const plugin = window[name];
+        if (plugin) { gsap.registerPlugin(plugin); api[name] = plugin; }
+        resolve(plugin || null);
+      };
+      if (window[name]) return done();
+      const el = document.createElement('script');
+      el.src = ONDEMAND[name];
+      el.async = true;
+      el.onload = done;
+      el.onerror = () => resolve(null);
+      document.head.appendChild(el);
+    });
+    return loading[name];
+  }
 
   // Runs setup under gsap.matchMedia so reduced motion and breakpoint changes revert it. No-op without GSAP.
   // query: a media-query string, or a tier name ('desk', 'wide', 'mob') resolved through env.mq.
@@ -63,7 +89,7 @@ export function initMotion() {
   function refresh() {
     if (!ScrollTrigger) return;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 100);
+    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
   }
 
   const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
@@ -141,23 +167,34 @@ export function initMotion() {
     });
   }
 
-  // Automatic: every [data-reveal="heading"] rises line by line once, plus the lead that follows it.
-  if (SplitText) {
-    media(() => {
-      qsa('[data-reveal="heading"]').forEach((heading) => {
-        const trigger = { trigger: heading, start: 'top 85%', once: true };
-        SplitText.create(heading, {
-          type: 'lines',
-          mask: 'lines',
-          autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, inView, countUp, refresh, rise, unmask, parallax, draw });
+
+  // Automatic: every [data-reveal="heading"] below the fold rises line by line once, plus the lead that follows it.
+  // Headings already on screen at start are left as authored (they may be the LCP text), and SplitText is fetched only
+  // when at least one heading is still below the fold, after the page is idle.
+  const revealHeadings = () => {
+    const below = qsa('[data-reveal="heading"]').filter((h) => h.getBoundingClientRect().top > window.innerHeight * 0.9);
+    if (below.length) {
+      load('SplitText').then((Split) => {
+        if (!Split) return;
+        media(() => {
+          below.forEach((heading) => {
+            const trigger = { trigger: heading, start: 'top 85%', once: true };
+            Split.create(heading, {
+              type: 'lines',
+              mask: 'lines',
+              autoSplit: true,
+              onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+            });
+            const head = heading.closest('.section-head');
+            const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
+            if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
+          });
         });
-        const head = heading.closest('.section-head');
-        const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
-        if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
       });
-    });
-  }
+    }
+  };
+  if (gsap && ScrollTrigger && !reduced) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(revealHeadings, { timeout: 1500 });
 
   // Automatic: counters start when they enter the viewport.
   if (enabled) {
@@ -165,12 +202,10 @@ export function initMotion() {
   }
 
   if (ScrollTrigger) {
-    document.fonts?.ready.then(refresh);
-    if (document.readyState === 'complete') refresh();
-    else window.addEventListener('load', refresh, { once: true });
+    document.fonts?.ready.then(refresh);   // ScrollTrigger itself refreshes on load (autoRefreshEvents)
   }
 
-  return { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, inView, countUp, refresh, rise, unmask, parallax, draw };
+  return api;
 }
 
 export default initMotion;

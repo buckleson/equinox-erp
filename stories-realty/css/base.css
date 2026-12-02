@@ -111,6 +111,6 @@
     outline-offset: 2px;
   }
 
-  /* Hero pre-entrance hold (the inline head script adds .js and .enter; .enter is removed by hero.js or after 1.6s) */
-  html.js.enter [data-enter] { opacity: 0; }
+  /* The hero entrance is CSS only (css/sections/hero.css, a transform rise under html.enter) and never holds opacity:
+     the h1, lead, card and stages are LCP candidates and must paint with the first frame (SEO-PLAN 6.1). */
 }

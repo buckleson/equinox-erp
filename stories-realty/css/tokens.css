@@ -18,6 +18,9 @@
 @font-face { font-family: "Montserrat"; src: url("../assets/fonts/montserrat-latin-600-normal.woff2") format("woff2"); font-weight: 500 600; font-style: normal; font-display: swap; }
 @font-face { font-family: "Roboto"; src: url("../assets/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Roboto"; src: url("../assets/fonts/roboto-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+/* Metric-matched fallbacks so the swap to the web fonts shifts nothing (SEO-PLAN 6.5). They sit second in each stack. */
+@font-face { font-family: "Playfair Fallback"; src: local("Georgia"), local("Times New Roman"); size-adjust: 112%; ascent-override: 92%; descent-override: 22%; line-gap-override: 0%; }
+@font-face { font-family: "Roboto Fallback"; src: local("Arial"), local("Helvetica"); size-adjust: 100.3%; ascent-override: 92.5%; descent-override: 24.3%; line-gap-override: 0%; }
 
 @layer tokens {
   :root {
@@ -167,13 +170,13 @@
     --hero-navy-d-a88: rgba(11, 22, 40, 0.88);
     --hero-navy-d-a25: rgba(11, 22, 40, 0.25);
     --font-serif-hero: var(--font-display);
-    --font-label: "Montserrat", "Roboto", ui-sans-serif, system-ui, sans-serif;
+    --font-label: "Montserrat", "Roboto", "Roboto Fallback", ui-sans-serif, system-ui, sans-serif;
 
     --color-mask: #0e1c2b;           /* opaque stop of mask-image gradients (alpha is all that matters) */
 
     /* Type (brand pass): Playfair Display for display, Montserrat for labels, Roboto for body. */
-    --font-display: "Playfair Display", "Roboto", Georgia, "Times New Roman", serif;
-    --font-body: "Roboto", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Playfair Display", "Playfair Fallback", "Roboto", Georgia, "Times New Roman", serif;
+    --font-body: "Roboto", "Roboto Fallback", ui-sans-serif, system-ui, sans-serif;
     --weight-body: 400;
     --weight-display: 500;
     --weight-strong: 600;

@@ -31,15 +31,73 @@ async function start(name, root) {
   try {
     if (!registry[name]) throw new Error('no such module');
     const mod = await registry[name]();
-    await mod.default(root, ctx);
+    // one gsap.context per module: its tweens and ScrollTriggers are tracked together (no scope, so selectors stay global)
+    const gsap = motion.gsap;
+    if (gsap && gsap.context) {
+      let out;
+      gsap.context(() => { out = mod.default(root, ctx); });
+      await out;
+    } else await mod.default(root, ctx);
   } catch (err) {
     console.error(`[stories] ${name} failed`, err);
   }
 }
 
-async function boot() {
-  await Promise.all(qsa('[data-module]').map((root) => start(root.dataset.module, root)));
-  document.documentElement.dataset.ready = '1';
+// Idle-until-urgent boot (SEO-PLAN 6.2). nav, hero and fab start at once. Every other module starts when its root is
+// within one viewport, or when the browser is idle (2 s at the latest, then one module per idle slice), whichever is
+// first, one at a time with a yield between modules so no single task holds the main thread. html[data-ready] is set
+// when every module on the page has started, and the first batch refreshes ScrollTrigger once.
+const EAGER = new Set(['nav', 'hero', 'fab']);
+const yieldToMain = () => (window.scheduler && scheduler.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+const idle = (fn, timeout) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 50));
+
+function boot() {
+  const items = qsa('[data-module]').map((root) => ({ name: root.dataset.module, root, state: 0 }));   // 0 waiting, 1 queued, 2 done
+  const eager = items.filter((it) => EAGER.has(it.name));
+  const rest = items.filter((it) => !EAGER.has(it.name));
+  let chain = Promise.resolve();
+  let left = items.length;
+  let refreshed = false;
+
+  const run = async (it) => {
+    await start(it.name, it.root);
+    it.state = 2;
+    if (--left === 0) {
+      if (!refreshed) { refreshed = true; motion.refresh(); }
+      document.documentElement.dataset.ready = '1';
+    }
+  };
+  const enqueue = (it) => {
+    if (it.state) return;
+    it.state = 1;
+    chain = chain.then(async () => { await yieldToMain(); await run(it); });
+  };
+
+  eager.forEach((it) => { it.state = 1; chain = chain.then(() => run(it)); });
+  if (!rest.length) return;
+
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        const it = rest.find((r) => r.root === e.target);
+        if (it) enqueue(it);
+      });
+    }, { rootMargin: '100% 0px' });
+    rest.forEach((it) => io.observe(it.root));
+  }
+  // Idle: the first slice after load (2 s at the latest), then the remaining modules one per idle slice (0.5 s at the latest).
+  const drain = () => {
+    const next = rest.find((it) => !it.state);
+    if (!next) { if (io) io.disconnect(); return; }
+    enqueue(next);
+    idle(drain, 500);
+  };
+  const first = () => idle(drain, 2000);
+  if (document.readyState === 'complete') first();
+  else window.addEventListener('load', first, { once: true });
 }
 
 async function liquid() {
