@@ -392,6 +392,8 @@ function installHelpers() {
     let c = [255, 255, 255, 1];
     // The header is transparent over the navy hero (html[data-hero-band="dark"]): its text sits on the band, not on the page paper.
     if (el.closest('#site-header') && document.documentElement.dataset.heroBand === 'dark') { c = tokenColor('--hero-navy') || c; chain = chain.filter((n) => n.closest('#site-header')); }
+    // The about portrait frame is a navy gradient (a background-image, which this probe cannot read): its text sits on navy.
+    const frame = el.closest('.about__frame'); if (frame) { c = tokenColor('--color-navy') || c; chain = chain.filter((n) => frame.contains(n)); }
     for (const n of chain.reverse()) { const b = parseColor(cs(n).backgroundColor); if (b && b[3] > 0) c = over(b, c); }
     // The active item of an indicator group is painted by the group's shared pill (a sibling span), not by its own ancestors.
     const item = el.closest('[data-indicator] > *');
@@ -537,7 +539,7 @@ function installHelpers() {
   // Every element in scope at opacity 1 and identity transform, except running loops and by-design states.
   const leftoverMotion = (rootSel, extraSkip = '') => {
     const out = [];
-    const skip = `.marquee__track, .marquee__row, [data-flow], dialog:not([open]), template, .liquid-layer, .case__more, [class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress, .case__maquette, [data-parallax], #home .hero__bg, #home .hero__bg *, .stack > *, .rail > *, .rail__item, .story__dots, .marquee-toggle, [class*="texture"], .story__step:not([data-state="active"])${extraSkip ? ', ' + extraSkip : ''}`;
+    const skip = `.compare__card[data-lane="typical"], .about__mark, .marquee__track, .marquee__row, [data-flow], dialog:not([open]), template, .liquid-layer, .case__more, [class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress, .case__maquette, [data-parallax], #home .hero__bg, #home .hero__bg *, .stack > *, .rail > *, .rail__item, .story__dots, .marquee-toggle, [class*="texture"], .story__step:not([data-state="active"])${extraSkip ? ', ' + extraSkip : ''}`;
     for (const root of document.querySelectorAll(rootSel)) {
       for (const el of root.querySelectorAll('*')) {
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;

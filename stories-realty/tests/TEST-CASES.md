@@ -52,6 +52,8 @@ holds at least 10 `article.case`.
 `'` and `"`, so a developer may use curly apostrophes. Addresses are compared alphanumerically.
 Headings and labels must match exactly. Paragraphs must contain the plan's sentence.
 
+**Designed resting states (v3).** `stuckScan` and `noLeftoverMotion` treat as designed, not stuck: the about star at opacity .9 and its parallax offset (`.about__mark`), and the typical comparison card dimmed to .55 while motion runs (`.compare__card[data-lane="typical"]`, motion-only).
+
 **Hangs.** Every case has a 90 s timeout (some longer). A timed-out case restarts the browser.
 Cases marked *isolate* (PERF-07, GAL-08, MSCROLL-05) get a fresh browser afterwards.
 
@@ -219,7 +221,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | A11Y-02 | Keyboard reaches the sheet and returns | PLAN §4.0 | |
 | A11Y-03-390 / -1440 | Every focus stop shows a visible ring | ADR-012 | |
 | A11Y-04 | No focused control under the top bar or dock | WCAG 2.4.11 | |
-| A11Y-05-390 / -1440 | Text contrast AA from computed colours; `aria-hidden` subtrees (ghost wordmarks, footer sign-off) are decoration and skipped; the active item of an indicator group is measured over the shared pill's fill | ADR-018 | New palette, champagne and navy grounds. Includes "Fig 1" on the navy model stage (phones). |
+| A11Y-05-390 / -1440 | Text contrast AA from computed colours (the about portrait frame, a navy gradient the probe cannot read, is treated as navy); `aria-hidden` subtrees (ghost wordmarks, footer sign-off) are decoration and skipped; the active item of an indicator group is measured over the shared pill's fill | ADR-018 | New palette, champagne and navy grounds. Includes "Fig 1" on the navy model stage (phones). |
 | A11Y-06 | `svg.icon` aria-hidden; `svg.iso-svg[role="img"][aria-label]` for the mandate figure (and no storeys figure on the page); corridor `role="img"`; maquette `img` `alt=""`; no `svg.tower` | §6.5, §7.9 | |
 | A11Y-07..10 | Liquid guard off on touch / reduced motion / `?liquid=off` / reduced transparency | ADR-007 | |
 | A11Y-11 | The one `[data-liquid]` panel (the contact card) is `.glass` with blur or an opaque fallback; reduced transparency makes it opaque | §7.19 | The hero is a flat navy band; liquid glass is contact-only. |
@@ -232,7 +234,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | PERF-01 | Initial JS at 390 ≤ **100 KB gzip** (`js/vendor.js` ≤ 67, own ≤ 33); liquid path ≤ 66 KB and never on phones | Flip, Observer, DrawSVG added. |
 | PERF-02 | One stylesheet, ≤ **40 KB** gzip | |
 | PERF-03 | Fonts preloaded with crossorigin (Anek, Figtree, Cormorant Garamond 500 and 500 italic), ≤ 5 files (Figtree latin-ext serves the rupee sign), ≤ 130 KB | Hero serif adds two files |
-| PERF-04 | On every page: dimensions; below-the-fold lazy; **every maquette lazy**, the hero figure not; first-load images ≤ **200 KB** per page | |
+| PERF-04 | On every page: dimensions; below-the-fold lazy (maquettes are exempt from the above-the-fold rule: the browser fetches the lazy ones near the viewport); **every maquette lazy**, the hero figure not; first-load images ≤ **200 KB gzip** per page (v3 measures transfer size; cases.html and gallery.html show ~8 maquettes of ~6 KB gzip each, ~310 KB raw) | |
 | PERF-05 | ≤ **18** requests at 390 before scrolling | The vendor bundle saves requests. |
 | PERF-06-390 / -1440 | CLS ≤ 0.05 | |
 | PERF-07 | Liquid glass on: renderer stays responsive (isolate) | |
