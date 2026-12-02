@@ -170,7 +170,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | SEC-CASES-02 | cases.html: each filter shows **7/6/6/19** after Flip settles (no GSAP tween on any tile), only that category, one pressed, count text, `.cases__grid[data-filter]`, no semi-transparent tile | §3.5 | Flip `absolute` leaves tiles mid-fade if killed. The legacy tiles now sit under Signature (Olympia, Artha, HomeBee) and Sales results (Elements). |
 | SEC-CASES-03 | cases.html: re-clicking the active filter never empties the grid; Enter/Space (6 and 6 tiles); 7 synchronous clicks settle on the last ("Showing 6 projects"); no overflow at 390 | §3.5 | |
 | SEC-CAP-01 / 02 / 03 | Capital content; bars end at `scaleX(--share)` under reduced motion / after animating | §7.10 | Unchanged contract. |
-| SEC-NRI-01 | NRI content (unchanged) | §7.11 | |
+| SEC-NRI-01 | NRI content; v4: the corridor diagram and method bar are replaced by the globe (`svg.globe__svg[role=img]`, 5 routes, decorative spinning `.globe__star`) | §7.11 | |
 | SEC-NRI-02 | Tabs ARIA pattern; **each tab ≥ 48 px tall, ≥ 112 px wide** | §7.11 | v1 tabs were too narrow to tap. |
 | SEC-ALL-01 | `#alliances .alliances__wall > li` = 12 brand cells in §8.6 order (Taj note "IHCL umbrella", Tonino Lamborghini "Branded living") + "+ 300 more / At your disposal" strip; no img/svg logos; no "·"; 4 offers (300+, 10, Fractionals, Branded real estate); statement; HomeBee | §7.12 | |
 | SEC-WHY-01 | Statement h2, lead, 7 benefit h3s, plus an `a[href="#contact"]` CTA cell | §7.14 | |

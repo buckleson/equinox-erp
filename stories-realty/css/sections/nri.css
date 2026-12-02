@@ -1,112 +1,112 @@
-/* nri: figures, corridor diagram, method bar, coverage tabs and offices. */
+/* nri: the International Desk on the navy sheet. Figures, India / International tabs, the globe with the spinning
+   compass star and the two overseas offices. The HTML is the finished state (no JS: both lists readable). */
 @layer sections {
+  .nri__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); align-items: center; }
+  .nri__main, .nri__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); align-content: start; min-width: 0; }
+  .nri .section-head { margin-bottom: 0; }
+  @media (min-width: 64rem) {
+    .nri__grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); column-gap: var(--space-4xl); }
+  }
+
+  /* Figures: 2 x 2 hairline grid */
   .nri__stats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-lg) var(--gap);
-    margin-bottom: var(--head-gap);
+    gap: 1px;
+    border: 1px solid var(--color-on-navy-a12);
+    background-color: var(--color-on-navy-a12);
   }
-  /* Two by two on phones: reset the stacked hairlines from .stat + .stat. */
-  .nri__stats .stat,
-  .nri__stats .stat + .stat { padding: 0; border: 0; }
-  .nri__stats .stat__value { font-size: var(--text-section); font-variant-numeric: lining-nums tabular-nums; }
-  @media (min-width: 64rem) {
-    .nri__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
-    .nri__stats .stat + .stat { padding-left: var(--gap); border-left: 1px solid var(--color-rule); }
-  }
+  .nri__stats .stat, .nri__stats .stat + .stat { padding: var(--space-lg) var(--space-md); border: 0; background-color: var(--color-navy); }
+  .nri__stats .stat__value { font-family: var(--font-display); font-weight: var(--weight-display); font-size: clamp(1.625rem, 1.2rem + 2.2vw, 3rem); line-height: 1; white-space: nowrap; color: var(--color-champagne); }
+  .nri__stats .stat__label { color: var(--color-on-navy-muted); }
 
-  .nri__split { display: grid; gap: var(--space-2xl); }
-  .nri__visual, .nri__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); align-content: start; min-width: 0; }
-  @media (min-width: 64rem) {
-    .nri__split { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
-    .nri__visual { grid-column: 1 / 7; }
-    .nri__side { grid-column: 7 / 13; padding-inline-start: var(--space-lg); }
-  }
-
-  /* Corridor diagram: a schematic in a bezel, over a mesh; the labels are HTML glass plates positioned in % so they stay 14 px+ */
-  .nri__diagram { --bezel-pad: var(--space-xs); }
-  .nri__diagram .bezel__inner { padding: var(--space-xs); }
-  .corridor__wrap {
-    position: relative;
-    aspect-ratio: 600 / 420;
-    overflow: hidden;
-    border-radius: calc(var(--radius-xl) - var(--radius-bezel) - var(--space-xs));
-  }
-  .corridor { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .corridor__arc { fill: none; stroke: var(--color-steel); stroke-width: 2.5; stroke-linecap: round; stroke-opacity: 0.75; }
-  .corridor__arc--desk { stroke: var(--color-champagne-deep); stroke-width: 3.5; stroke-opacity: 1; }
-  .corridor__hub { fill: var(--color-ink); }
-  .corridor__pulse { fill: var(--color-steel-a35); }
-  .corridor__dot { fill: var(--color-steel); }
-  .corridor__ring { fill: var(--color-champagne-soft); stroke: var(--color-champagne); stroke-width: 3; }
-  .corridor__node { transform-box: fill-box; transform-origin: 50% 50%; }
-  .corridor__node--desk .corridor__dot { fill: var(--color-champagne-deep); }
-  .corridor__plates { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; pointer-events: none; }
-  .corridor__plate { position: absolute; left: var(--x); top: var(--y); }
-  .corridor__plate[data-pos="t"] { transform: translate(-50%, calc(-100% - 0.75rem)); }
-  .corridor__plate[data-pos="b"] { transform: translate(-50%, 0.75rem); }
-  .corridor__plate[data-pos="l"] { transform: translate(calc(-100% - 0.875rem), -50%); }
-  .corridor__plate[data-pos="r"] { transform: translate(0.875rem, -50%); }
-  .corridor__tag {
-    display: block;
-    padding: var(--space-2xs) var(--space-sm);
-    border-radius: var(--radius-xs);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-strong);
-    line-height: 1.25;
-    white-space: nowrap;
-    color: var(--color-ink);
-  }
-  .corridor__tag--desk { display: grid; padding: var(--space-2xs) var(--space-sm); box-shadow: inset 0 0 0 1px var(--color-champagne), inset 0 1px 0 var(--color-white-a85); }
-  .corridor__tag--desk span { font-size: var(--text-xs); font-weight: var(--weight-body); color: var(--color-champagne-deep); }
-  .corridor__plate--hub .corridor__tag { background-color: var(--color-ink); color: var(--color-on-navy); }
-
-  /* Phones: only the hub and the two desks are labelled on the drawing (the tabs below list every country). */
-  @media (max-width: 35.99rem) {
-    .corridor__plate:not(.corridor__plate--desk):not(.corridor__plate--hub) { display: none; }
-  }
-
-  /* Method bar: three months to prepare, one to execute. */
-  .nri__method { display: grid; gap: var(--space-xs); }
-  .method__bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2xs); height: 1rem; }
-  .method__seg { background-color: var(--color-steel-soft); transform-origin: left center; }
-  .method__seg:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
-  .method__seg:nth-child(2) { background-color: var(--color-steel-a35); }
-  .method__seg:nth-child(3) { background-color: var(--color-steel-a45); }
-  .method__seg--go { background-color: var(--color-champagne); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
-  .method__labels { display: grid; grid-template-columns: 3fr 1fr; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); }
-  .method__prep { color: var(--color-steel-strong); }
-  .method__go { color: var(--color-champagne-deep); padding-left: var(--space-xs); }
-
-  /* Tabs: chip pills on one rail; the shared indicator (P11) is the filled pill */
+  /* Tabs: chips on a hairline rail; the shared indicator is the filled pill */
   .tabs { display: grid; gap: var(--space-lg); }
   .tabs__list {
     display: inline-flex;
     justify-self: start;
     gap: var(--space-2xs);
     padding: var(--space-2xs);
-    border: 1px solid var(--color-rule);
+    border: 1px solid var(--color-on-navy-a20);
     border-radius: var(--radius-pill);
-    background-color: var(--color-paper-2);
   }
   html:not(.js) .tabs__list { display: none; }
-  .tabs__tab { min-height: var(--tap); min-width: 7rem; justify-content: center; font-size: var(--text-md); border-color: transparent; }
-  .tabs__label { display: none; margin-bottom: var(--space-xs); font-weight: var(--weight-strong); color: var(--color-muted); }
+  .tabs__tab { min-height: var(--tap); min-width: 7rem; justify-content: center; font-size: var(--text-md); border-color: transparent !important; }
+  .nri .tabs__tab[aria-selected="true"] { color: var(--color-navy); }
+  .tabs__label { display: none; margin-bottom: var(--space-xs); font-weight: var(--weight-strong); color: var(--color-on-navy-muted); }
   html:not(.js) .tabs__label { display: block; }
   html:not(.js) .tabs__panel + .tabs__panel { margin-top: var(--space-lg); }
-  .tabs__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .tabs__chips .chip { padding: var(--space-xs) var(--space-md); font-size: var(--text-md); }
+  .tabs__chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); list-style: none; padding: 0; margin: 0; }
+  .tabs__chips .chip {
+    padding: var(--space-xs) var(--space-md);
+    font-size: var(--text-md);
+    font-weight: var(--weight-body);
+    background-color: transparent;
+    border: 1px solid var(--color-champagne-a35);
+    color: var(--color-on-navy);
+  }
   .tabs[data-switched] .tabs__panel:not([hidden]) { animation: nri-panel var(--dur-short) var(--ease-out); }
   @keyframes nri-panel { from { opacity: 0; } to { opacity: 1; } }
 
-  /* Offices: two bezel cards (a rail on phones) */
-  .nri__offices .rail__track { align-items: stretch; }
-  .office { display: grid; gap: var(--space-sm); align-content: start; min-height: 11rem; }
-  .office__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
-  .office__city { font-size: var(--text-title); }
-  .office address { color: var(--color-ink-2); }
+  /* Globe: a disc, the spinning star, then the routes and labels on top (so no dot is ever hidden by the star) */
+  .globe { position: relative; width: 100%; max-width: 21.25rem; aspect-ratio: 1; margin-inline: auto; }
+  .globe__disc, .globe__star, .globe__svg { position: absolute; }
+  .globe__disc {
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid var(--color-champagne-a35);
+    background: radial-gradient(circle at 35% 35%, var(--color-navy-2), var(--color-navy) 95%);
+    background-color: var(--color-navy-2);
+  }
+  .globe__star {
+    left: 50%; top: 50%;
+    width: 26%; height: 26%;
+    margin: -13% 0 0 -13%;
+    object-fit: contain;
+    animation: nri-spin 40s linear infinite;
+    will-change: transform;
+    pointer-events: none;
+  }
+  .globe[data-paused] .globe__star { animation-play-state: paused; }
+  @keyframes nri-spin { to { transform: rotate(360deg); } }
+  .globe__svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .globe__grid { fill: none; stroke: var(--color-champagne); stroke-opacity: 0.22; }
+  .globe__grid circle { stroke-opacity: 0; }
+  .globe__routes { fill: none; stroke: var(--color-champagne); stroke-width: 1.4; stroke-dasharray: 4 5; stroke-linecap: round; }
+  .globe__dots { fill: var(--color-champagne); }
+  .globe__pulse { fill: none; stroke: var(--color-champagne); transform-box: fill-box; transform-origin: 50% 50%; animation: nri-pulse 2s ease-out infinite; }
+  .globe[data-paused] .globe__pulse { animation-play-state: paused; }
+  @keyframes nri-pulse { from { transform: scale(1); opacity: 1; } to { transform: scale(3.4); opacity: 0; } }
+
+  .globe__labels { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; pointer-events: none; }
+  .globe__label {
+    position: absolute; left: var(--x); top: var(--y);
+    font-family: var(--font-label);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.12em;
+    line-height: 1;
+    color: var(--color-on-navy);
+    white-space: nowrap;
+  }
+  .globe__label[data-pos="t"] { transform: translate(-50%, calc(-100% - 0.5rem)); }
+  .globe__label[data-pos="r"] { transform: translate(0.75rem, -50%); }
+  .globe__label[data-pos="l"] { transform: translate(calc(-100% - 0.75rem), -50%); }
+  .globe__label--home { color: var(--color-champagne); }
+
+  /* Offices */
+  .nri__offices { display: grid; gap: var(--space-sm); list-style: none; margin: 0; padding: 0; }
+  .office {
+    display: flex; gap: var(--space-md); align-items: flex-start;
+    padding: var(--space-md) var(--space-lg);
+    border: 1px solid var(--color-on-navy-a12);
+  }
+  .office__code { font-family: var(--font-display); font-size: var(--text-title); line-height: 1; color: var(--color-champagne); min-width: 3.25rem; }
+  .office__city { font-size: var(--text-md); font-family: var(--font-label); font-weight: var(--weight-strong); letter-spacing: 0.04em; margin: 0 0 var(--space-3xs); color: var(--color-on-navy); }
+  .office address { font-style: normal; font-size: var(--text-sm); line-height: 1.5; color: var(--color-on-navy-muted); }
 
   @media (prefers-reduced-motion: reduce) {
+    .globe__star, .globe__pulse { animation: none; }
     .tabs[data-switched] .tabs__panel:not([hidden]) { animation: none; }
   }
 }

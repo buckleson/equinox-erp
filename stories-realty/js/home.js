@@ -1698,45 +1698,20 @@ function init(root, { motion }) {
     qs(':scope > .indicator', list)?.classList.add('tabs__indicator');
   }
 
-  const offices = qs('.nri__offices', root);
-  if (offices) rail(offices);
-
-  const svg = qs('.corridor', root);
-  if (svg) {
-    motion.media(() => {
-      const { gsap, DrawSVGPlugin } = motion;
-      const arcs = qsa('.corridor__arc', svg);
-      const nodes = qsa('.corridor__node', svg);
-      const plates = qsa('.corridor__plate', root);
-      const tagFor = (country) => qs(`.corridor__plate[data-for="${country}"] .corridor__tag`, root);
-      const tags = nodes.map((n) => tagFor(n.dataset.country));
-      const hubTag = qs('.corridor__plate--hub .corridor__tag', root);
-      const segs = qsa('.method__seg', root);
-
-      if (DrawSVGPlugin) gsap.set(arcs, { drawSVG: '0% 0%' });
-      gsap.set(nodes, { scale: 0.6, autoAlpha: 0 });
-      gsap.set([...tags, hubTag].filter(Boolean), { autoAlpha: 0, scale: 0.85 });
-      gsap.set(segs, { scaleX: 0 });
-
-      const stops = [];
-      stops.push(motion.inView(svg, () => {
-        const tl = gsap.timeline({ onComplete: () => gsap.set([...arcs, ...nodes, ...tags, hubTag].filter(Boolean), { clearProps: 'strokeDasharray,strokeDashoffset,transform,opacity,visibility' }) });
-        if (DrawSVGPlugin) tl.to(arcs, { drawSVG: '0% 100%', duration: 1.2, ease: 'power2.inOut', stagger: 0.1 }, 0);
-        if (hubTag) tl.to(hubTag, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(1.7)' }, 0);
-        nodes.forEach((node, i) => {
-          const at = (DrawSVGPlugin ? 1.0 : 0.1) + i * 0.1;
-          tl.to(node, { scale: 1, autoAlpha: 1, duration: 0.4, ease: 'back.out(1.7)' }, at);
-          if (tags[i]) tl.to(tags[i], { scale: 1, autoAlpha: 1, duration: 0.4, ease: 'back.out(1.7)' }, at + 0.05);
-        });
-      }, { rootMargin: '0px 0px -15% 0px' }));
-      const bar = qs('.method__bar', root);
-      if (bar) stops.push(motion.inView(bar, () => {
-        gsap.to(segs, { scaleX: 1, duration: 0.5, ease: 'power3.out', stagger: 0.12, clearProps: 'transform' });
-      }, { rootMargin: '0px 0px -10% 0px' }));
-      void plates;
-      return () => stops.forEach((stop) => stop());
+  const globe = qs('.globe', root);
+  if (globe && 'IntersectionObserver' in window) {
+    globe.dataset.paused = '';
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) delete globe.dataset.paused; else globe.dataset.paused = '';
     });
+    io.observe(globe);
   }
+
+  motion.media(() => {
+    const targets = [qs('.nri__stats', root), globe, ...qsa('.office', root)].filter(Boolean);
+    const triggers = motion.rise(targets);
+    return () => (triggers || []).forEach((t) => t.kill?.());
+  });
 }
 return { default: init };
 })();
