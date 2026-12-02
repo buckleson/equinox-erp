@@ -179,7 +179,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | SEC-FAQ-01 | Kicker "FAQs", h2, lead "within 24 hours", call/WhatsApp; **exactly 6** `details.faq__item` in V3-PLAN §2.9 order with the exact answers; first open only; `span.faq__num` "Q1…Q6" `aria-hidden` (questions compared without it); no `.faq__group`, nav or chips; none of the removed questions | §2.9 | Groups and chips are gone. |
 | SEC-FAQ-02 | Animated path (390): click, Enter, Space toggle; 500 ms later `open` mirrors the state and the answer is visible (opacity 1, height > 0); closing removes `open` ≤ 500 ms; Space never scrolls; re-open works | §7.16 | JS height animations that set `open` late, or never remove it. |
 | SEC-CONT-01 | v1 contract, plus at 390 the three quick actions (`quick-call`, `quick-whatsapp`, `quick-email`) visible, ≥ 48 px tall, hrefs equal to the direct card's; hidden at 1440 | §7.17 | |
-| SEC-FOOT-01 | Footer brand `img[src$="stories-mark.png"]` + live text "STORIES" "Realty" (no `source-1.webp`); tagline; column heads; Company adds "Our mandate" → `#mandate`, "Projects" → `#cases`; Careers → `#contact`; locations; legal lines; credits line mentions Anatomy and Watermelon UI; `.footer__sign` aria-hidden; no social links | §7.18, AUDIT T13 | |
+| SEC-FOOT-01 | Footer brand logo artwork `img[src$="stories-horizontal-compact-dark-480.webp"]` (no retyped wordmark, no giant sign-off); tagline; column heads; Company adds "Our mandate" → `#mandate`, "Projects" → `#cases`; Careers → `#contact`; locations; legal lines; credits line mentions Anatomy and Watermelon UI; `.footer__sign` aria-hidden; no social links | §7.18, AUDIT T13 | |
 | SEC-SLOT-01 | Without photo files there is **no** `[data-slot]` or `img[data-photo]` element (no hidden empty frames); any slot that exists holds an image | ADR-020, REFLEX 68 | v1 had 20 hidden empty slots. |
 | SEC-COUNT-01..04 | Every `[data-count]` (now incl. the services band and the 9 team years; the about numbers are gone) final in HTML, reaches its value, final under reduced motion, stable accessible value | §3 | Same rules, more counters. |
 | SEC-COUNT-05 | JS off: the services band reads "5,000+" with `data-count="5000" data-suffix="+"` and the label Partners; the 9 team years read "20+" … "5+" with their `data-count`; no `[data-count]` left in `#about` | V3-PLAN §2.2, §2.8 | |
@@ -221,7 +221,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | A11Y-02 | Keyboard reaches the sheet and returns | PLAN §4.0 | |
 | A11Y-03-390 / -1440 | Every focus stop shows a visible ring | ADR-012 | |
 | A11Y-04 | No focused control under the top bar or dock | WCAG 2.4.11 | |
-| A11Y-05-390 / -1440 | Text contrast AA from computed colours (the about portrait frame, a navy gradient the probe cannot read, is treated as navy); `aria-hidden` subtrees (ghost wordmarks, footer sign-off) are decoration and skipped; the active item of an indicator group is measured over the shared pill's fill | ADR-018 | New palette, champagne and navy grounds. Includes "Fig 1" on the navy model stage (phones). |
+| A11Y-05-390 / -1440 | Text contrast AA from computed colours (the about portrait frame, a navy gradient the probe cannot read, is treated as navy); `aria-hidden` subtrees (ghost wordmarks) are decoration and skipped; the active item of an indicator group is measured over the shared pill's fill | ADR-018 | New palette, champagne and navy grounds. Includes "Fig 1" on the navy model stage (phones). |
 | A11Y-06 | `svg.icon` aria-hidden; `svg.iso-svg[role="img"][aria-label]` for the mandate figure (and no storeys figure on the page); corridor `role="img"`; maquette `img` `alt=""`; no `svg.tower` | §6.5, §7.9 | |
 | A11Y-07..10 | Liquid guard off on touch / reduced motion / `?liquid=off` / reduced transparency | ADR-007 | |
 | A11Y-11 | The one `[data-liquid]` panel (the contact card) is `.glass` with blur or an opaque fallback; reduced transparency makes it opaque | §7.19 | The hero is a flat navy band; liquid glass is contact-only. |
@@ -233,7 +233,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 |---|---|---|
 | PERF-01 | Initial JS at 390 ≤ **100 KB gzip** (`js/vendor.js` ≤ 67, own ≤ 33); liquid path ≤ 66 KB and never on phones | Flip, Observer, DrawSVG added. |
 | PERF-02 | One stylesheet, ≤ **40 KB** gzip | |
-| PERF-03 | Fonts preloaded with crossorigin (Anek, Figtree, Cormorant Garamond 500 and 500 italic), ≤ 5 files (Figtree latin-ext serves the rupee sign), ≤ 130 KB | Hero serif adds two files |
+| PERF-03 | Fonts preloaded with crossorigin (Playfair Display 500 and 400 italic, Montserrat 600, Roboto 400), ≤ 5 files (the rupee sign is merged into the two Roboto files), ≤ 130 KB | Playfair serves display and hero |
 | PERF-04 | On every page: dimensions; below-the-fold lazy (maquettes are exempt from the above-the-fold rule: the browser fetches the lazy ones near the viewport); **every maquette lazy**, the hero figure not; first-load images ≤ **200 KB gzip** per page (v3 measures transfer size; cases.html and gallery.html show ~8 maquettes of ~6 KB gzip each, ~310 KB raw) | |
 | PERF-05 | ≤ **18** requests at 390 before scrolling | The vendor bundle saves requests. |
 | PERF-06-390 / -1440 | CLS ≤ 0.05 | |
@@ -326,12 +326,12 @@ All GAL and VIEW cases open `/cases.html` (`pages: ['cases']`, part `cases-page`
 
 | ID | Asserts | Source | Notes |
 |---|---|---|---|
-| TICK-01 | Ticker directly under `#home`: gold ground, navy text, Cormorant figures, the 8 stats exposed once in order, running copies `aria-hidden` and `inert`, `aria-label="Performance highlights"`, no overflow | Client hero port | Uses `ui.marquee`. |
+| TICK-01 | Ticker directly under `#home`: gold ground, navy text, Playfair Display figures, the 8 stats exposed once in order, running copies `aria-hidden` and `inert`, `aria-label="Performance highlights"`, no overflow | Client hero port | Uses `ui.marquee`. |
 | TICK-02 | Pause: the toggle (44 px, `aria-pressed`, label swap) pauses and plays; hover, focus and off-screen pause | §4.2 P7 | |
 | TICK-03 | Reduced motion (390): a static wrapping grid, 8 stats inside the viewport, nothing running, no copies, toggle hidden | §4.2 P7 | |
 | TICK-04 | No JS (1440): same static grid | §4.2 P7 | |
 | HERO-BAND-01 | `html[data-hero-band="dark"]` at the top (transparent bar, gold logo, light links, gold CTA), removed after the hero (light glass, mark and wordmark), back at the top; at 390 the dock stays at the bottom and the More sheet opens | Client hero port | |
-| HERO-SKY-01 | Skyline draws over ~6 s with motion and ends at offset 0; fully drawn and static under reduced motion and without JS; the star spins only with motion, is `aria-hidden`, 8 % opacity | Client hero port | |
+| HERO-SKY-01 | Skyline draws over ~6 s with motion and ends at offset 0; fully drawn and static under reduced motion and without JS; the star never spins, is `aria-hidden`, 8 % opacity | Client hero port | |
 | HERO-COUNT-01 | The figure is authored as "1,000+ Cr" and reads that without JS and under reduced motion, counts up with motion and ends at "1,000+ Cr" | Client hero port | Never "0+". |
 | HERO-OVF-01 | 320 to 2560: no horizontal scroll from the 720 px star or the skyline, hero width equals the viewport, `#home` clips | Client hero port | |
 
@@ -408,11 +408,21 @@ FAQ-03 (groups, chips), FAQ-05, FAQ-06 and FAQ-07 are removed: the groups, the c
 | ERGO-02 | 390: services, why and nri each have a `.rail` once built; every rail has `scroll-snap-type: x mandatory`, snap-aligned children, scrolls inside its container, stays inside the viewport; a touch swipe scrolls it and lands a card on a snap point; no page overflow | Swipe rails with snap. |
 | ERGO-03 | 320x568: viewer and sheet fit with no horizontal overflow; rails inside the viewport; the three quick actions on one row, each ≥ 44 px wide | No horizontal page overflow at 320. |
 
+## BRAND (brand pass, `docs/BRAND-PASS.md`)
+
+| ID | Checks | Why the edge matters |
+|---|---|---|
+| BRAND-01 | Header logo is an `img` with alt "STORIES Realty": light colourway after the hero, dark colourway over the hero band, ≥ 160 px wide, natural aspect ratio kept; no typed wordmark, no separate star (390 and 1440) | The wordmark is artwork and must never be retyped or squashed |
+| BRAND-02 | Hero star: `animation-name: none` on the image and every ancestor, no rotation in the computed transform after 2 s, no `hero-spin` keyframes, `compass-star-720.webp` | Brand rule: never rotate the mark |
+| BRAND-03 | `favicon-32`, `favicon-16`, `icon-192` and `apple-touch-icon` links on all three pages, files exist, old `stories-mark.png` unlinked | Favicon is always the star on the navy tile |
+| BRAND-04 | Computed `filter` and `box-shadow` are `none` on every brand image and its wrapper; no `drop-shadow(` in the CSS | No glows or effects on logos |
+| BRAND-05 | `document.fonts.check` for Playfair Display, Montserrat and Roboto; the rupee sign is covered; h1, body, buttons and labels use them; no Anek, Figtree or Cormorant left; navy, gold and champagne tokens equal the brand hex values | Brand typography and palette via tokens |
+
 ## DOC (build-time records)
 
 | ID | Checks |
 |---|---|
-| DOC-01 | `ATTRIBUTIONS.md` mentions Watermelon, MIT, Anatomy, GSAP, Lucide, liquid-glass, html2canvas, Anek Latin, Figtree |
+| DOC-01 | `ATTRIBUTIONS.md` mentions Watermelon, MIT, Anatomy, GSAP, Lucide, liquid-glass, html2canvas, Playfair Display, Montserrat, Roboto |
 | DOC-02 | `tools/figures/kit/LICENSE` exists and is MIT |
 | DOC-03 | Every `data-draft` value (all pages) is one of the V2-PLAN §11 keys that remain (mandate-h2, mandate-lead, step0-mandate, mandate-steps, testimonials-h2) or the v3 gallery drafts | |
 
@@ -486,3 +496,5 @@ FAQ-03 (groups, chips), FAQ-05, FAQ-06 and FAQ-07 are removed: the groups, the c
 
 **Added:** MP-01 to MP-05, HOME-ORDER-01, ABOUT3-01 to -03, SERV3-01/02, MODEL3-01 to -03, CASESH-01, CPAGE-01 to -06, GPAGE-01 to -05, FAQ3-01, TEAM3-01, FAB-01 to FAB-06, SEC-COUNT-05, RESP-OVF-v3-*, ROB-v3-*, RM-v3-*, PAGE-05-cases / -gallery and the per-page PAGE-xx variants.
 
+
+**Brand pass:** updated PAGE-02 (icons), SEC-FOOT-01, HERO-BAND-01, HERO-SKY-01, TICK-01, PERF-03, DOC-01, ABOUT3-01 (star src); added BRAND-01 to BRAND-05.

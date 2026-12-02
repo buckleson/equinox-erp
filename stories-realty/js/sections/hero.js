@@ -2,7 +2,7 @@
 // The navy hero: entrance (once) with the stories:hero-entered event, the mandate figure count, the star and skyline
 // drift as the hero leaves, and the gold stats ticker that follows the section (ui.marquee).
 // The authored HTML is the end state: without JS or with reduced motion nothing here hides or moves anything.
-// The skyline draw and the star spin are CSS (css/sections/hero.css); this file only adds the scroll-out parallax.
+// The skyline draw is CSS; the star is static (no spin) (css/sections/hero.css); this file only adds the scroll-out parallax.
 import { qs } from '../core/dom.js';
 
 export default function init(root, { env, motion, ui }) {

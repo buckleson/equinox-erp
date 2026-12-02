@@ -58,12 +58,17 @@ by the Liquid Glass layer to snapshot the page behind a panel.
 
 ## Fonts (SIL Open Font License 1.1)
 
-- Anek Latin, Copyright the Anek Latin Project Authors.
-- Figtree, Copyright the Figtree Project Authors.
-- Cormorant Garamond (hero headline, mandate figure, stage numerals, stats ticker), Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant). Latin subset, weights 400 to 600 and italics 400 and 500, taken from `@fontsource/cormorant-garamond` 5.3.0; licence in `assets/fonts/OFL-CormorantGaramond.txt`.
+- Playfair Display (display and headings, the hero headline), Copyright 2017 The Playfair Display Project Authors (github.com/clauseggers/Playfair-Display). Latin subset, 500 normal and 400 italic, from `@fontsource/playfair-display` 5.3.0; licence in `assets/fonts/OFL-PlayfairDisplay.txt`.
+- Montserrat (labels, eyebrows, buttons, caps), Copyright 2011 The Montserrat Project Authors (github.com/JulietaUla/Montserrat). Latin subset, the 600 file (serves 500 and 600), from `@fontsource/montserrat` 5.3.0; licence in `assets/fonts/OFL-Montserrat.txt`.
+- Roboto (body), Copyright 2011 The Roboto Project Authors (github.com/googlefonts/roboto-classic). Latin subset, 400 and 500, from `@fontsource/roboto` 5.3.0 (published under the SIL OFL 1.1, not Apache 2.0). The rupee sign (U+20B9, from that package's latin-ext subset) is merged into both files with fontTools so the first load stays at five font files; no other glyph was changed; licence in `assets/fonts/OFL-Roboto.txt`.
 
-All three are self-hosted subsets in `assets/fonts/`. The OFL permits use, embedding and redistribution
+All five files are self-hosted woff2 subsets in `assets/fonts/`. The OFL permits use, embedding and redistribution
 with the copyright notice and licence.
+
+## STORIES brand artwork
+
+The logo lockups, compass star and icon tiles in `assets/img/brand/` are cut from the client's STORIES Brand Book
+(Chapter 01) and are the client's property; rules for their use are in `docs/BRAND-PASS.md`.
 
 ## 60fps.design
 

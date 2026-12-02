@@ -1,4 +1,4 @@
-/* Hallmark · v2.0.0 · theme: custom (by request) · redesign: full · idea: "the model room: a developer's sales gallery where the work is shown as architect's models" · vibe: "warm porcelain, star-steel and champagne; architect's maquettes under glass" · paper: warm porcelain · display: Anek Latin 500 · body: Figtree · accent: star-steel · posture: full palette (field navy, signal steel, seal champagne) · hero: stage, text left, glass stage with the finished STORIES building right · nav: floating glass pill with progress hairline; top bar plus bottom dock on mobile · footer: navy mast with wordmark sign-off · job: hire · signature: the STORIES Model building assembling storey by storey (Anatomy figure) · imagery: Anatomy isometric figures and maquettes from real facts, diagrams of real data, no photographs (optional slots injected at build) · copy: verbatim (client copy from CONTENT.md, drafts marked) */
+/* Hallmark · v2.0.0 · theme: custom (by request) · redesign: full · idea: "the model room: a developer's sales gallery where the work is shown as architect's models" · vibe: "warm porcelain, star-steel and champagne; architect's maquettes under glass" · paper: warm porcelain · display: Playfair Display 500 · labels: Montserrat · body: Roboto · accent: star-steel · posture: full palette (field navy, signal steel, seal champagne) · hero: stage, text left, glass stage with the finished STORIES building right · nav: floating glass pill with progress hairline; top bar plus bottom dock on mobile · footer: navy mast with wordmark sign-off · job: hire · signature: the STORIES Model building assembling storey by storey (Anatomy figure) · imagery: Anatomy isometric figures and maquettes from real facts, diagrams of real data, no photographs (optional slots injected at build) · copy: verbatim (client copy from CONTENT.md, drafts marked) */
 /* Hallmark · pre-emit critique: P4 H4 E5 S5 R4 V5 · weakest: P, a long client IA; every section has its own composition and a picture or motion */
 /* Hallmark · waive 29 · glass recipes G1 to G5 always over a mesh, figure or navy ground; blooms static, never under running text · the client asks for glassmorphism on this page */
 /* Hallmark · waive 80 · isometric Anatomy figures and maquettes: every part maps to a real stage, desk or typology from CONTENT.md · the client asked for Anatomy figures and decided against photographs */
@@ -9,38 +9,16 @@
 /* Layer order, declared once. Every other stylesheet wraps its rules in one of these. */
 @layer reset, tokens, base, layout, components, figure, chrome, sections, liquid, utilities;
 
-/* Fonts: self-hosted, ADR-004. url() is relative to css/site.css. */
-@font-face {
-  font-family: "Anek Latin";
-  src: url("../assets/fonts/anek-latin-wdth87-wght500-600-latin.woff2") format("woff2");
-  font-weight: 500 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Figtree";
-  src: url("../assets/fonts/figtree-wght400-600-latin.woff2") format("woff2");
-  font-weight: 400 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Figtree";
-  src: url("../assets/fonts/figtree-wght400-600-latin-ext.woff2") format("woff2");
-  font-weight: 400 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-/* Hero serif: Cormorant Garamond latin, OFL; 500 and 500 italic are preloaded. */
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+/* Fonts: self-hosted from npm @fontsource (SIL OFL), latin woff2. url() is relative to css/site.css.
+   Playfair Display = display and headings; Montserrat = labels, eyebrows, buttons, caps; Roboto = body.
+   Five files in all (Playfair 500 and 400 italic, Montserrat 600 also serving 500, Roboto 400 and 500), all preloaded except Roboto 500.
+   The two Roboto files carry U+20B9 (rupee): the glyph was merged in from @fontsource/roboto's latin-ext subset with fontTools,
+   so no sixth file is needed. Display and label stacks fall back to Roboto for the rupee sign. */
+@font-face { font-family: "Playfair Display"; src: url("../assets/fonts/playfair-display-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url("../assets/fonts/playfair-display-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("../assets/fonts/montserrat-latin-600-normal.woff2") format("woff2"); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Roboto"; src: url("../assets/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Roboto"; src: url("../assets/fonts/roboto-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
 
 @layer tokens {
   :root {
@@ -58,15 +36,15 @@
     --color-steel: #2b5677;          /* signal: hover, focus, active indicator, lit figure part: 7.1 */
     --color-steel-strong: #1f4561;   /* text on steel-soft: 8.0 */
     --color-steel-soft: #dde7ee;     /* soft fills, mesh bloom */
-    --color-champagne: #c8a464;      /* seal: star, rules and figures on navy, marquee separators: 7.0 on navy */
+    --color-champagne: #e8c88a;      /* brand champagne: wordmark, star, rules and figures on navy; never text on light */
     --color-champagne-deep: #7f5f24; /* champagne as text on light grounds: 5.4 */
     --color-champagne-soft: #f4ecdb; /* champagne sheet ground, bloom */
-    --color-navy: #0d2133;           /* field: model, testimonials, footer */
-    --color-navy-2: #17324a;         /* raised surfaces on navy */
+    --color-navy: #12233f;           /* brand navy: field for model, testimonials, footer */
+    --color-navy-2: #1b3150;         /* raised surfaces on navy */
     --color-on-navy: #f1efe8;        /* text on navy: 14.2 (11.5 on navy-2) */
     --color-on-navy-muted: #b9c2cb;  /* secondary text on navy: 9.1 */
     --color-focus: #2b5677;          /* focus ring on light grounds */
-    --color-focus-on-navy: #e2c48a;  /* focus ring on navy grounds */
+    --color-focus-on-navy: #e8c88a;  /* focus ring on navy grounds */
     --color-error: #a8322c;
     --color-success: #2f6f4e;
 
@@ -91,12 +69,12 @@
     --color-steel-a12: rgba(43, 86, 119, 0.12);
     --color-steel-a35: rgba(43, 86, 119, 0.35);
     --color-steel-a45: rgba(43, 86, 119, 0.45);
-    --color-champagne-a12: rgba(200, 164, 100, 0.12);
-    --color-champagne-a18: rgba(200, 164, 100, 0.18);
-    --color-champagne-a35: rgba(200, 164, 100, 0.35);
-    --color-champagne-a0: rgba(200, 164, 100, 0);
+    --color-champagne-a12: rgba(232, 200, 138, 0.12);
+    --color-champagne-a18: rgba(232, 200, 138, 0.18);
+    --color-champagne-a35: rgba(232, 200, 138, 0.35);
+    --color-champagne-a0: rgba(232, 200, 138, 0);
     --color-steel-a0: rgba(43, 86, 119, 0);
-    --color-scrim: rgba(13, 33, 51, 0.55);             /* sheet and dialog backdrop */
+    --color-scrim: rgba(18, 35, 63, 0.55);             /* sheet and dialog backdrop */
     --color-selection: var(--color-steel-soft);
 
     /* Bloom pairs: each fades to its own colour at alpha 0 */
@@ -112,17 +90,17 @@
     --color-bloom-sage-0: rgba(226, 233, 225, 0);
     --color-bloom-navy-steel: rgba(43, 86, 119, 0.45);
     --color-bloom-navy-steel-0: rgba(43, 86, 119, 0);
-    --color-bloom-navy-champagne: rgba(200, 164, 100, 0.18);
-    --color-bloom-navy-champagne-0: rgba(200, 164, 100, 0);
+    --color-bloom-navy-champagne: rgba(232, 200, 138, 0.18);
+    --color-bloom-navy-champagne-0: rgba(232, 200, 138, 0);
 
     /* Glass recipes G1 to G5 (components.css). Fallback alpha .94 without backdrop-filter. */
     --glass-chrome-bg: rgba(252, 251, 248, 0.72);
     --glass-chrome-bg-strong: rgba(252, 251, 248, 0.9);
     --glass-panel-bg: rgba(252, 251, 248, 0.58);
     --glass-plate-bg: rgba(252, 251, 248, 0.68);
-    --glass-navy-bg: rgba(23, 50, 74, 0.55);
+    --glass-navy-bg: rgba(27, 49, 80, 0.55);
     --glass-fallback: rgba(252, 251, 248, 0.94);
-    --glass-navy-fallback: rgba(23, 50, 74, 0.94);
+    --glass-navy-fallback: rgba(27, 49, 80, 0.94);
     --blur-chrome: blur(18px) saturate(1.6);
     --blur-panel: blur(24px) saturate(1.5);
     --blur-plate: blur(14px) saturate(1.4);
@@ -144,7 +122,7 @@
     --anatomy-lo: #b6b5ae;
     --anatomy-faint: #d7d3c9;
     --anatomy-lit: #2b5677;          /* the one watched part (steel) */
-    --anatomy-seal: #c8a464;         /* the crown star only */
+    --anatomy-seal: #c9a24b;         /* the crown star only */
     --anatomy-halo: #8a8576;
     --anatomy-halo-opacity: 0.28;
     --anatomy-dot: #3a3f45;
@@ -163,7 +141,7 @@
     --anatomy-navy-mid: #7f8e9c;
     --anatomy-navy-lo: #4a5d70;
     --anatomy-navy-faint: #2c4459;
-    --anatomy-navy-lit: #e2c48a;
+    --anatomy-navy-lit: #e8c88a;
     --anatomy-navy-halo: #050d16;
     --anatomy-navy-halo-opacity: 0.8;
     --anatomy-navy-dot: #e9e6dd;
@@ -173,7 +151,7 @@
     --hero-navy-glow: #1e3762;
     --hero-navy-d: #0b1628;
     --hero-gold: #c9a24b;
-    --hero-gold-l: #e6c77e;
+    --hero-gold-l: #e8c88a;
     --hero-gold-d: #9c7a2e;
     --hero-ivory: #f7f6f2;
     --hero-ivory-a82: rgba(247, 246, 242, 0.82);
@@ -189,13 +167,14 @@
     --hero-navy-d-a50: rgba(11, 22, 40, 0.5);
     --hero-navy-d-a88: rgba(11, 22, 40, 0.88);
     --hero-navy-d-a25: rgba(11, 22, 40, 0.25);
-    --font-serif-hero: "Cormorant Garamond", Cambria, Georgia, serif;
+    --font-serif-hero: var(--font-display);
+    --font-label: "Montserrat", "Roboto", ui-sans-serif, system-ui, sans-serif;
 
     --color-mask: #0e1c2b;           /* opaque stop of mask-image gradients (alpha is all that matters) */
 
-    /* Type (§ 3.2). Faces unchanged: Anek Latin 500/600, Figtree 400/600. */
-    --font-display: "Anek Latin", "Figtree", ui-sans-serif, system-ui, sans-serif;
-    --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
+    /* Type (brand pass): Playfair Display for display, Montserrat for labels, Roboto for body. */
+    --font-display: "Playfair Display", "Roboto", Georgia, "Times New Roman", serif;
+    --font-body: "Roboto", ui-sans-serif, system-ui, sans-serif;
     --weight-body: 400;
     --weight-display: 500;
     --weight-strong: 600;
@@ -467,6 +446,7 @@
     color: var(--color-ink-2);
   }
   small, .label {
+    font-family: var(--font-label);
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
@@ -478,7 +458,7 @@
     font-size: var(--text-section);
     line-height: var(--lh-display);
     letter-spacing: var(--track-section);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   strong, b { font-weight: var(--weight-strong); }
   address { font-style: normal; }
@@ -699,9 +679,10 @@
     padding-inline: var(--space-lg);
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
-    font-family: var(--font-body);
-    font-size: var(--text-md);
+    font-family: var(--font-label);
+    font-size: var(--text-sm);
     font-weight: var(--weight-strong);
+    letter-spacing: 0.04em;
     line-height: 1;
     white-space: nowrap;
     text-decoration: none;
@@ -1080,7 +1061,7 @@
     }
     html:not(.js) .rail__bar { display: none; }
   }
-  .rail__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+  .rail__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: lining-nums tabular-nums; color: var(--color-muted); }
   .rail__buttons { display: flex; gap: var(--space-xs); }
   .rail__btn {
     display: inline-grid;
@@ -1185,7 +1166,7 @@
   }
 
   /* ---- Figures: tabular numerals everywhere (F6) ---- */
-  [data-count], .figure, .numeral, .stat__value { font-variant-numeric: tabular-nums; }
+  [data-count], .figure, .numeral, .stat__value { font-variant-numeric: lining-nums tabular-nums; }
   [data-count] { display: inline-block; }
   .numeral {
     font-family: var(--font-display);
@@ -1356,7 +1337,7 @@
   }
   .figure-plate__fig { top: var(--plate-pad); left: var(--plate-pad); font-weight: var(--weight-strong); color: var(--color-ink); }
   .figure-plate__title { top: var(--plate-pad); right: var(--plate-pad); }
-  .figure-plate__readout { right: var(--plate-pad); bottom: var(--plate-pad); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+  .figure-plate__readout { right: var(--plate-pad); bottom: var(--plate-pad); font-variant-numeric: lining-nums tabular-nums; color: var(--color-ink); }
   .figure-plate .progress-ring { position: absolute; z-index: 2; left: var(--plate-pad); bottom: var(--plate-pad); }
   .figure-plate .figure-art { align-self: stretch; display: grid; place-items: center; min-height: 0; padding-block: calc(var(--plate-pad) * 1.5); }
   .figure-plate .figure-art .iso-svg { width: auto; max-width: 100%; height: 100%; max-height: 100%; }
@@ -1387,7 +1368,7 @@
     min-height: var(--step-min-h, 34svh);
     padding-block: var(--space-md);
   }
-  .story__num { display: block; font-family: var(--font-display); font-weight: var(--weight-display); font-variant-numeric: tabular-nums; font-size: var(--text-figure-s); line-height: 1; color: var(--color-steel-strong); }
+  .story__num { display: block; font-family: var(--font-display); font-weight: var(--weight-display); font-variant-numeric: lining-nums tabular-nums; font-size: var(--text-figure-s); line-height: 1; color: var(--color-steel-strong); }
   .story__num::before { content: counter(step, decimal-leading-zero); }
   .story__step h3 { font-size: var(--text-title); line-height: var(--lh-title); }
   .story__step p { max-width: 36ch; color: var(--color-ink-2); }
@@ -1508,32 +1489,11 @@
     transition: transform var(--dur-tap) var(--ease-spring);
   }
   .brand:active { transform: scale(var(--mi-press-sm)); transition-duration: var(--dur-press-in); transition-timing-function: var(--ease-out); }
-  .brand__mark { width: 2rem; height: 2rem; flex-shrink: 0; }
-  /* The wordmark: live text in the display face, set in capitals on purpose (it is the name, not a label). */
-  .brand__name {
-    font-family: var(--font-display);
-    font-size: var(--text-md);
-    font-weight: var(--weight-strong);
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .brand__suffix {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-strong);
-    line-height: 1;
-    color: var(--color-champagne-deep);
-  }
-  @media (max-width: 22.49rem) {
-    .brand__suffix {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
+  /* The logo is artwork (brand book 01): never retyped, recoloured, stretched or given effects. Clear space 1x = the S cap height,
+     kept by the bar's block padding and the gap to the nav. Horizontal compact minimum on screen: 160px. */
+  .brand__logo { display: block; width: 10rem; height: auto; max-width: none; flex: none; filter: none; }
+  .brand__logo--dark { display: none; }
+  @media (min-width: 64rem) { .brand__logo { width: 11.25rem; } }
 
   /* Desktop links: the shared pill (ui.indicator) slides under the current section's link. */
   .nav { display: none; --indicator-bg: var(--color-steel-soft); }
@@ -1544,8 +1504,10 @@
     min-height: var(--tap-min);
     padding-inline: var(--space-sm);
     border-radius: var(--radius-pill);
+    font-family: var(--font-label);
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
+    letter-spacing: 0.02em;
     line-height: 1;
     white-space: nowrap;
     color: var(--color-ink-2);
@@ -1615,8 +1577,6 @@
   }
 
   /* Dark band (html[data-hero-band="dark"], nav.js): transparent header, gold logo, light links; light glass after the hero. */
-  .brand__band { display: none; width: auto; max-width: none; height: 2.5rem; }
-  @media (max-width: 22.49rem) { .brand__band { height: 2rem; } }
   .site-header, .site-header__bar { transition: background-color var(--dur-long) var(--ease-out); }
   html[data-hero-band="dark"] .site-header {
     --color-focus: var(--hero-gold-l);
@@ -1625,10 +1585,8 @@
     backdrop-filter: none;
     box-shadow: none;
   }
-  html[data-hero-band="dark"] .brand__mark,
-  html[data-hero-band="dark"] .brand__name,
-  html[data-hero-band="dark"] .brand__suffix { display: none; }
-  html[data-hero-band="dark"] .brand__band { display: block; }
+  html[data-hero-band="dark"] .brand__logo--light { display: none; }
+  html[data-hero-band="dark"] .brand__logo--dark { display: block; }
   html[data-hero-band="dark"] .site-header .btn--primary {
     background-image: linear-gradient(135deg, var(--hero-gold-l), var(--hero-gold) 45%, var(--hero-gold-d));
     background-color: var(--hero-gold);
@@ -1654,7 +1612,6 @@
     }
   }
   @media (min-width: 64rem) {
-    .brand__band { height: 3rem; }
     html[data-hero-band="dark"] .site-header .site-header__bar {
       border-color: transparent;
       background-color: transparent;
@@ -1714,6 +1671,7 @@
   }
   .dock__item:active { transform: scale(var(--mi-press-sm)); transition-duration: var(--dur-color), var(--dur-press-in); transition-timing-function: var(--ease-color), var(--ease-out); }
   .dock__label {
+    font-family: var(--font-label);
     font-size: var(--text-xs);
     font-weight: var(--weight-strong);
     line-height: 1.1;
@@ -1904,8 +1862,8 @@
     mask-image: radial-gradient(ellipse at 70% 40%, var(--color-mask) 10%, transparent 70%);
   }
   .hero__star { position: absolute; right: -10rem; top: 50%; width: 45rem; height: 45rem; margin-top: -24.75rem; opacity: 0.08; }
-  .hero__star-img { width: 100%; height: 100%; max-width: none; object-fit: contain; animation: hero-spin 140s linear infinite; }
-  @keyframes hero-spin { to { transform: rotate(360deg); } }
+  /* The compass star is static artwork (brand book: never rotate). Only a translate parallax on .hero__star (hero.js) is allowed. */
+  .hero__star-img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; animation: none; transform: none; filter: none; }
   .hero__sky {
     position: absolute;
     left: 0;
@@ -1936,6 +1894,7 @@
   }
   .hero__inner > *, .hero__copy { min-width: 0; }
   .hero__tagline {
+    font-family: var(--font-label);
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-xs) var(--space-sm);
@@ -1953,12 +1912,12 @@
     max-width: none;
     font-family: var(--font-serif-hero);
     font-weight: 500;
-    font-size: clamp(3.25rem, 8.8vw, 7.25rem);
-    line-height: 0.98;
-    letter-spacing: 0;
+    font-size: clamp(2.75rem, 6.6vw, 6rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
     color: var(--hero-ivory);
   }
-  .hero__title em { display: block; font-style: italic; color: var(--hero-gold); }
+  .hero__title em { display: block; font-style: italic; font-weight: 400; color: var(--hero-gold); }
   .hero__lead {
     max-width: 37.5rem;
     margin-block: var(--space-lg) var(--space-xl);
@@ -1968,6 +1927,7 @@
   }
   .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
   .hero__cta {
+    font-family: var(--font-label);
     padding: 0.9375rem 1.75rem;
     border-radius: 2px;
     font-size: 0.8125rem;
@@ -2008,9 +1968,9 @@
     border-left: 2px solid var(--hero-gold);
   }
   .hero__card-title {
+    font-family: var(--font-label);
     max-width: none;
     margin-bottom: var(--space-md);
-    font-family: var(--font-body);
     font-size: 0.8125rem;
     font-weight: var(--weight-strong);
     letter-spacing: 0.24em;
@@ -2048,6 +2008,7 @@
     color: var(--hero-gold-l);
   }
   .hero__stat-label {
+    font-family: var(--font-label);
     display: block;
     margin-top: var(--space-xs);
     font-size: 0.8125rem;
@@ -2087,6 +2048,7 @@
     color: var(--hero-gold);
   }
   .hero__stage b {
+    font-family: var(--font-label);
     display: block;
     margin-top: var(--space-2xs);
     font-size: 0.8125rem;
@@ -2133,6 +2095,7 @@
     line-height: 1.1;
   }
   .ticker__item span {
+    font-family: var(--font-label);
     font-size: 0.8125rem;
     font-weight: var(--weight-strong);
     letter-spacing: 0.12em;
@@ -2188,7 +2151,6 @@
     .hero { min-height: 0; padding-block-start: calc(var(--header-h) + var(--space-md)); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hero__star-img { animation: none; }
     .hero__stage { transition: background-color var(--dur-tap) var(--ease-color); }
   }
 }
@@ -2251,9 +2213,10 @@
     align-items: center;
     gap: var(--space-sm);
     margin: 0;
-    font-family: var(--font-body);
+    font-family: var(--font-label);
     font-weight: var(--weight-strong);
     font-size: var(--text-sm);
+    letter-spacing: 0.06em;
     line-height: var(--lh-tight);
     color: var(--color-muted);
   }
@@ -2336,6 +2299,7 @@
     background: linear-gradient(180deg, transparent 0%, var(--color-navy) 85%);
   }
   .about__role {
+    font-family: var(--font-label);
     font-weight: var(--weight-strong);
     font-size: var(--text-xs);
     letter-spacing: 0.12em;
@@ -2689,9 +2653,10 @@
     font-weight: var(--weight-strong);
     font-size: var(--text-title);
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   .stage__name {
+    font-family: var(--font-label);
     font-size: var(--text-xs);
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -2760,6 +2725,7 @@
     color: var(--color-on-navy-muted);
   }
   .compare__card h3 {
+    font-family: var(--font-label);
     margin-bottom: var(--space-md);
     font-size: var(--text-xs);
     letter-spacing: 0.12em;
@@ -2814,7 +2780,7 @@
   }
 
   /* ---- Head (home block and cases.html): kicker, heading with the accent half, lead ---- */
-  .cases .kicker { font-family: var(--font-body); font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-muted); }
+  .cases .kicker { font-family: var(--font-label); letter-spacing: 0.06em; font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-muted); }
   .cases .accent, .gallery .accent { font-style: normal; color: var(--color-champagne-deep); }
   .cases h1.section-head__title, .gallery h1.section-head__title {
     max-width: 22ch;
@@ -2837,7 +2803,7 @@
   .cases__filters { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   html:not(.js) .cases__filters { display: none; }
   .filter { flex: 0 0 auto; white-space: nowrap; font-size: var(--text-md); padding-inline: var(--space-lg); }
-  .cases__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+  .cases__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: lining-nums tabular-nums; color: var(--color-muted); }
   .cases__empty { padding: var(--space-xl); text-align: center; color: var(--color-ink-2); }
 
   /* ---- Grid: 2 columns under 64rem (DOM order, no dense), 12 columns from 64rem ---- */
@@ -3023,7 +2989,7 @@
     margin-bottom: var(--space-2xs);
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     line-height: var(--lh-tight);
     color: var(--color-ink-2);
   }
@@ -3063,7 +3029,7 @@
     font-size: 1.375rem;
     line-height: var(--lh-display);
     letter-spacing: var(--track-section);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-steel-strong);
   }
   .case[data-mesh="dark"] .case__outcome { color: var(--color-champagne); }
@@ -3279,7 +3245,7 @@
     font-weight: var(--weight-strong);
     font-size: var(--text-figure-s);
     line-height: var(--lh-display);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-steel-strong);
   }
   .viewer__outcome:empty { display: none; }
@@ -3310,7 +3276,7 @@
     backdrop-filter: var(--blur-chrome);
     box-shadow: var(--shadow-chrome);
   }
-  .viewer__count { min-width: 4.5rem; text-align: center; font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+  .viewer__count { min-width: 4.5rem; text-align: center; font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: lining-nums tabular-nums; color: var(--color-ink); }
   .viewer__nav, .viewer__close {
     display: inline-grid;
     place-items: center;
@@ -3521,7 +3487,7 @@
     font-family: var(--font-display);
     font-weight: var(--weight-strong);
     font-size: var(--text-title);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     text-align: right;
     white-space: nowrap;
   }
@@ -3590,7 +3556,7 @@
   /* Two by two on phones: reset the stacked hairlines from .stat + .stat. */
   .nri__stats .stat,
   .nri__stats .stat + .stat { padding: 0; border: 0; }
-  .nri__stats .stat__value { font-size: var(--text-section); font-variant-numeric: tabular-nums; }
+  .nri__stats .stat__value { font-size: var(--text-section); font-variant-numeric: lining-nums tabular-nums; }
   @media (min-width: 64rem) {
     .nri__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
     .nri__stats .stat + .stat { padding-left: var(--gap); border-left: 1px solid var(--color-rule); }
@@ -3807,7 +3773,7 @@
     font-size: var(--text-figure-s);
     line-height: var(--lh-title);
     letter-spacing: var(--track-section);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-ink);
     overflow-wrap: break-word;
   }
@@ -3859,7 +3825,7 @@
   }
   .alliances__homebee-title { color: var(--color-on-navy); }
   .alliances__homebee-stats { display: grid; gap: var(--space-md); }
-  .alliances__homebee .stat__value { font-variant-numeric: tabular-nums; font-size: var(--text-section); line-height: var(--lh-section); color: var(--color-on-navy); }
+  .alliances__homebee .stat__value { font-variant-numeric: lining-nums tabular-nums; font-size: var(--text-section); line-height: var(--lh-section); color: var(--color-on-navy); }
   .alliances__homebee .stat__label { color: var(--color-on-navy-muted); }
   .alliances__homebee-caption { color: var(--color-on-navy-muted); }
   @media (min-width: 48rem) {
@@ -4076,6 +4042,8 @@
    Tablet: two columns of horizontal cards; phones: one column. Hover: champagne border, a champagne wash, a 1px lift. */
 @layer sections {
   .team .kicker {
+    font-family: var(--font-label);
+    letter-spacing: 0.06em;
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
@@ -4155,7 +4123,7 @@
     font-weight: var(--weight-display);
     font-size: var(--text-md);
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-on-navy);
     white-space: nowrap;
   }
@@ -4216,7 +4184,7 @@
   .faq__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
   .faq em.accent { font-style: normal; color: var(--color-champagne-deep); }
-  .faq .kicker { font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); color: var(--color-muted); }
+  .faq .kicker { font-family: var(--font-label); letter-spacing: 0.06em; font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); color: var(--color-muted); }
   /* Phones: the two actions are full-width buttons. */
   .faq__actions .btn { flex: 1 1 100%; justify-content: center; }
   .faq__list { --bezel-pad: 0; padding: 0 var(--space-md); }
@@ -4240,7 +4208,7 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-muted);
   }
   .faq__q-text {
@@ -4495,8 +4463,8 @@
 }
 
 /* ---- css/sections/footer.css ---- */
-/* footer (V2-PLAN 7.18): navy mast. Brand row with the star mark and a live-text wordmark, three link columns,
-   locations, legal and credits, then the giant champagne sign-off (Watermelon footer-22). */
+/* footer (V2-PLAN 7.18): navy mast. Brand row with the dark-colourway logo artwork, three link columns,
+   locations, legal and credits. The giant typed sign-off is gone (it retyped the wordmark; brand book 01). */
 @layer sections {
   .site-footer {
     --footer-clear: calc(var(--dock-h) + var(--space-xs) + env(safe-area-inset-bottom) + var(--space-lg));
@@ -4524,16 +4492,8 @@
     color: var(--color-on-navy);
     text-decoration: none;
   }
-  .footer__mark { width: 3rem; height: 3rem; }
-  .footer__word { display: inline-flex; align-items: baseline; gap: var(--space-xs); }
-  .footer__home .wordmark { color: var(--color-on-navy); font-size: 1.5rem; }
-  .footer__realty {
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: 1.5rem;
-    letter-spacing: -0.01em;
-    color: var(--color-champagne);
-  }
+  /* Dark colourway artwork on navy; clear space 1x is the footer's own padding and the gap below. Minimum 160px. */
+  .footer__logo { display: block; width: clamp(11rem, 14vw, 15rem); height: auto; max-width: none; filter: none; }
   .footer__tagline {
     max-width: 28ch;
     font-family: var(--font-display);
@@ -4571,24 +4531,6 @@
   .footer__legal { display: grid; gap: var(--space-2xs); }
   .footer__legal p { max-width: none; font-size: var(--text-xs); color: var(--color-on-navy-muted); }
 
-  /* The sign-off: font size scales with the viewport (never a 100vw width); the sheet clips what is below the baseline. */
-  .footer__sign {
-    max-width: none;
-    margin: var(--space-md) 0 0;
-    font-family: var(--font-display);
-    font-weight: var(--weight-strong);
-    font-size: clamp(4rem, 26vw, 24rem);
-    line-height: 0.8;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    text-align: center;
-    color: var(--color-champagne-a35);
-    -webkit-mask-image: linear-gradient(180deg, var(--color-mask) 35%, transparent 100%);
-    mask-image: linear-gradient(180deg, var(--color-mask) 35%, transparent 100%);
-    user-select: none;
-    pointer-events: none;
-  }
-
   @media (min-width: 48rem) {
     .footer__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .footer__legal { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
@@ -4597,7 +4539,7 @@
     .site-footer .container { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: var(--space-2xl); }
     .footer__brand { grid-column: 1 / 6; align-content: start; }
     .footer__cols { grid-column: 6 / -1; }
-    .footer__locations, .footer__legal, .footer__sign { grid-column: 1 / -1; }
+    .footer__locations, .footer__legal { grid-column: 1 / -1; }
   }
 }
 

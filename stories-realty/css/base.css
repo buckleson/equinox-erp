@@ -78,6 +78,7 @@
     color: var(--color-ink-2);
   }
   small, .label {
+    font-family: var(--font-label);
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
@@ -89,7 +90,7 @@
     font-size: var(--text-section);
     line-height: var(--lh-display);
     letter-spacing: var(--track-section);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   strong, b { font-weight: var(--weight-strong); }
   address { font-style: normal; }

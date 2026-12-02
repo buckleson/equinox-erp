@@ -28,8 +28,8 @@
     mask-image: radial-gradient(ellipse at 70% 40%, var(--color-mask) 10%, transparent 70%);
   }
   .hero__star { position: absolute; right: -10rem; top: 50%; width: 45rem; height: 45rem; margin-top: -24.75rem; opacity: 0.08; }
-  .hero__star-img { width: 100%; height: 100%; max-width: none; object-fit: contain; animation: hero-spin 140s linear infinite; }
-  @keyframes hero-spin { to { transform: rotate(360deg); } }
+  /* The compass star is static artwork (brand book: never rotate). Only a translate parallax on .hero__star (hero.js) is allowed. */
+  .hero__star-img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; animation: none; transform: none; filter: none; }
   .hero__sky {
     position: absolute;
     left: 0;
@@ -60,6 +60,7 @@
   }
   .hero__inner > *, .hero__copy { min-width: 0; }
   .hero__tagline {
+    font-family: var(--font-label);
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-xs) var(--space-sm);
@@ -77,12 +78,12 @@
     max-width: none;
     font-family: var(--font-serif-hero);
     font-weight: 500;
-    font-size: clamp(3.25rem, 8.8vw, 7.25rem);
-    line-height: 0.98;
-    letter-spacing: 0;
+    font-size: clamp(2.75rem, 6.6vw, 6rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
     color: var(--hero-ivory);
   }
-  .hero__title em { display: block; font-style: italic; color: var(--hero-gold); }
+  .hero__title em { display: block; font-style: italic; font-weight: 400; color: var(--hero-gold); }
   .hero__lead {
     max-width: 37.5rem;
     margin-block: var(--space-lg) var(--space-xl);
@@ -92,6 +93,7 @@
   }
   .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
   .hero__cta {
+    font-family: var(--font-label);
     padding: 0.9375rem 1.75rem;
     border-radius: 2px;
     font-size: 0.8125rem;
@@ -132,9 +134,9 @@
     border-left: 2px solid var(--hero-gold);
   }
   .hero__card-title {
+    font-family: var(--font-label);
     max-width: none;
     margin-bottom: var(--space-md);
-    font-family: var(--font-body);
     font-size: 0.8125rem;
     font-weight: var(--weight-strong);
     letter-spacing: 0.24em;
@@ -172,6 +174,7 @@
     color: var(--hero-gold-l);
   }
   .hero__stat-label {
+    font-family: var(--font-label);
     display: block;
     margin-top: var(--space-xs);
     font-size: 0.8125rem;
@@ -211,6 +214,7 @@
     color: var(--hero-gold);
   }
   .hero__stage b {
+    font-family: var(--font-label);
     display: block;
     margin-top: var(--space-2xs);
     font-size: 0.8125rem;
@@ -257,6 +261,7 @@
     line-height: 1.1;
   }
   .ticker__item span {
+    font-family: var(--font-label);
     font-size: 0.8125rem;
     font-weight: var(--weight-strong);
     letter-spacing: 0.12em;
@@ -312,7 +317,6 @@
     .hero { min-height: 0; padding-block-start: calc(var(--header-h) + var(--space-md)); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hero__star-img { animation: none; }
     .hero__stage { transition: background-color var(--dur-tap) var(--ease-color); }
   }
 }

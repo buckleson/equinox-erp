@@ -26,9 +26,10 @@
     font-weight: var(--weight-strong);
     font-size: var(--text-title);
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   .stage__name {
+    font-family: var(--font-label);
     font-size: var(--text-xs);
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -97,6 +98,7 @@
     color: var(--color-on-navy-muted);
   }
   .compare__card h3 {
+    font-family: var(--font-label);
     margin-bottom: var(--space-md);
     font-size: var(--text-xs);
     letter-spacing: 0.12em;

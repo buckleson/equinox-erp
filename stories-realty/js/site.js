@@ -1960,17 +1960,6 @@ function footerEntrance(motion) {
   motion.media(() => {
     const { gsap } = motion;
     motion.rise(qsa('.footer__brand, .footer__col, .footer__locations, .footer__legal', footer), { y: 16, stagger: 0.05 });
-    const sign = qs('.footer__sign', footer);
-    if (!sign) return undefined;
-    const tween = gsap.fromTo(
-      sign,
-      { clipPath: 'inset(100% 0% 0% 0%)', y: 20 },
-      {
-        clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 1, ease: 'expo.out', clearProps: 'clipPath,transform',
-        scrollTrigger: { trigger: sign, start: 'top 98%', once: true },
-      },
-    );
-    return () => tween.revert();
   });
 }
 

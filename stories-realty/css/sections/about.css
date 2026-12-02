@@ -8,9 +8,10 @@
     align-items: center;
     gap: var(--space-sm);
     margin: 0;
-    font-family: var(--font-body);
+    font-family: var(--font-label);
     font-weight: var(--weight-strong);
     font-size: var(--text-sm);
+    letter-spacing: 0.06em;
     line-height: var(--lh-tight);
     color: var(--color-muted);
   }
@@ -93,6 +94,7 @@
     background: linear-gradient(180deg, transparent 0%, var(--color-navy) 85%);
   }
   .about__role {
+    font-family: var(--font-label);
     font-weight: var(--weight-strong);
     font-size: var(--text-xs);
     letter-spacing: 0.12em;
