@@ -1,0 +1,79 @@
+{
+  "name": "STORIES Realty",
+  "alternateName": "STORIES",
+  "legalName": "Mandala Academia Pvt Ltd",
+  "description": "India's premium real estate professional services firm for developers: sales leadership, lead generation, brand GTMs, channel partners, NRI sales, hospitality brand alliances, funding and CRM.",
+  "slogan": "Transforming projects into legacy.",
+  "telephone": "+91 91088 77007",
+  "telephoneUri": "+919108877007",
+  "email": "hello@storiesrealty.in",
+  "whatsapp": "https://wa.me/919108877007",
+  "logo": { "file": "assets/img/brand/stories-stacked-light.png", "width": 814, "height": 735, "caption": "STORIES Realty" },
+  "share": { "file": "assets/img/share.jpg", "width": 1200, "height": 630, "alt": "STORIES Realty logo on a navy background" },
+  "address": {
+    "streetAddress": "L-148, 5th Main Rd, Sector 6, HSR Layout",
+    "addressLocality": "Bengaluru",
+    "addressRegion": "Karnataka",
+    "postalCode": "560102",
+    "addressCountry": "IN"
+  },
+  "areaServed": {
+    "countries": ["India"],
+    "cities": ["Bengaluru", "Chennai", "Pune", "Hyderabad"],
+    "international": ["United States", "United Arab Emirates", "United Kingdom", "Canada", "Malaysia", "Singapore", "Australia"]
+  },
+  "offices": [
+    { "name": "Dubai desk", "address": { "streetAddress": "Lake City Tower, near DMCC Metro, Jumeirah Lakes Towers", "addressLocality": "Dubai", "addressCountry": "AE" } },
+    { "name": "Kuala Lumpur desk", "address": { "streetAddress": "Sentral Suites, Brickfields; 3 Towers, Ampang", "addressLocality": "Kuala Lumpur", "addressCountry": "MY" } }
+  ],
+  "founder": {
+    "name": "Sudeep Swaroop",
+    "jobTitle": "Mentor, CEO & Founder",
+    "description": "Sudeep has spent over 20 years working in India's most dynamic real estate markets. He founded STORIES to redefine what a professional strategic services firm could be. He is a strategist, part storyteller and part builder, and he leads mandates across Bengaluru, Chennai, Pune and international NRI corridors.",
+    "knowsAbout": ["Real estate positioning", "Real estate sales leadership", "NRI sales"]
+  },
+  "team": [
+    { "name": "Arnab B", "jobTitle": "Co-founder: Land, Finance, CPs" },
+    { "name": "Kruthi I G", "jobTitle": "HR, Recruitment, Training" },
+    { "name": "Sudhir Padhy", "jobTitle": "Director Projects, PMC" },
+    { "name": "Devaki S", "jobTitle": "Recruitment Manager" }
+  ],
+  "knowsAbout": [
+    "Real estate sales management", "Real estate pricing strategy", "Brand go-to-market for real estate", "Real estate lead generation",
+    "Channel partner networks", "NRI real estate sales", "Branded residences", "Hospitality brand alliances",
+    "Real estate project funding", "Mergers and acquisitions", "Real estate CRM and collections"
+  ],
+  "services": [
+    { "name": "Sales management, high performance", "anchor": "services", "description": "Product development, pricing strategy, benchmarking, phased price appreciation and a sales roadmap built around your project's positioning.", "llms": "product, pricing strategy, benchmarking, phased price appreciation and a sales roadmap." },
+    { "name": "Brand GTMs, CX & storytelling", "anchor": "services", "description": "Distinctive real estate brands that earn trust and a strong online trust score, build recognition and hold long-term value. Launches are coordinated and synchronised.", "llms": "coordinated, synchronised launches and a strong online trust score.", "llmsName": "Brand GTMs, CX and storytelling" },
+    { "name": "LeadGen & 360° marketing", "anchor": "services", "description": "We find the right audience and build a compelling market identity using data and advanced technology. We never stop until CPLs improve.", "llms": "data-led audience targeting until CPLs improve.", "llmsName": "LeadGen and 360° marketing" },
+    { "name": "NRI relations", "anchor": "nri", "description": "Three months to prepare, one month to execute. Focused campaigns and roadshows build NRI trust across 7 countries.", "llms": "three months to prepare, one month to execute; campaigns and roadshows in 7 countries." },
+    { "name": "Pure high-performance consulting & strategy", "anchor": "services", "description": "Even without a mandate, we are the developer's best friend. We structure, strategise, recruit, train, coach, monitor and run high-performance sales.", "llms": "recruit, train, coach and run high-performance sales without a mandate.", "llmsName": "Consulting and strategy" },
+    { "name": "Funding facilitation", "anchor": "capital", "description": "We connect developers with the right financial partners, investors and funding structures to support delivery, and we handle M&A and strategic partnerships.", "llms": "structured debt, equity partners, M&A and strategic partnerships." },
+    { "name": "Hospitality & brand partnerships", "anchor": "alliances", "description": "We broker collaborations with leading hospitality and lifestyle brands that add value and prestige to your project.", "llms": "Taj/IHCL, Marriott, Hyatt, Wyndham, Radisson and 300+ brands for branded residences, sale-and-leaseback and fractionals.", "llmsName": "Hospitality and brand partnerships" },
+    { "name": "Property, asset & CRM management", "anchor": "services", "description": "45,000 guests, 18 resorts and 21+ OTAs, all managed on simple tech with SOP-trained teams and 5-star reviews. A dedicated CRM desk handles bank APFs and collections.", "llms": "CRM desk for bank APFs and stage-wise collections.", "llmsName": "Property, asset and CRM management" },
+    { "name": "Channel partner network", "anchor": "services", "description": "Access to 5,000+ active channel partners across Pune, Mumbai and Bengaluru, driving real footfall to your project.", "llms": "5,000+ active channel partners." }
+  ],
+  "llms": {
+    "summary": "STORIES Realty is India's premium real estate professional services firm for developers, with its head office in Bengaluru. It runs sales and marketing mandates end to end: positioning and pricing, brand launch, lead generation, salesforce hiring and coaching, channel partner and NRI activation, hospitality brand alliances, funding facilitation, and CRM with stage-wise collections, against monthly revenue targets agreed with the developer.",
+    "entity": "Legal entity: Mandala Academia Pvt Ltd. Founder, Mentor and CEO: Sudeep Swaroop (20+ years in Indian real estate).",
+    "facts": [
+      "₹1,000+ Cr of growth and revenues enabled for developers each year since 2023 (2023 to 2025).",
+      "A ₹100 Cr monthly sales streak for 4 months.",
+      "5,000+ active channel partners across Pune, Mumbai and Bengaluru.",
+      "₹365 Cr of project funding, M&A and partnerships facilitated.",
+      "₹250 Cr of NRI revenues in 2 years; 30+ USA cities; 7 countries; desks in Dubai and Kuala Lumpur.",
+      "1 in 60 applicants hired; 300+ hospitality brands available; 10 brands for sale and leaseback.",
+      "Property management through HomeBee Stays: 45,000 guests, 18 resorts, 21+ OTAs.",
+      "Results: ₹360 Cr sold in 5 months (Amberstone, 2025); 221 villas sold with a team of 6 (Natura Atavi); 140 villas and Block A's 60 apartments sold out (Geethanjali Urban X); 20% of inventory sold at launch (Makuta)."
+    ],
+    "response": "The leadership team responds within 24 hours.",
+    "pages": {
+      "index": "who STORIES Realty is, the mandate, nine service pillars, the STORIES Model, funding, the NRI desk, hospitality alliances, team, FAQ and contact.",
+      "cases": "19 projects: current mandates (2026), signature cases and sales results.",
+      "gallery": "the same 19 projects as architect's maquette illustrations, by project type."
+    },
+    "pageNames": { "index": "Home", "cases": "Case studies and sales results", "gallery": "Project gallery" },
+    "faqLine": "what a mandate includes, working without an exclusive mandate, cities and project types, performance tracking, hotel brands, funding."
+  }
+}

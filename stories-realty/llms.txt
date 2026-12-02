@@ -1,0 +1,48 @@
+# STORIES Realty
+
+> STORIES Realty is India's premium real estate professional services firm for developers, with its head office in Bengaluru. It runs sales and marketing mandates end to end: positioning and pricing, brand launch, lead generation, salesforce hiring and coaching, channel partner and NRI activation, hospitality brand alliances, funding facilitation, and CRM with stage-wise collections, against monthly revenue targets agreed with the developer.
+
+Legal entity: Mandala Academia Pvt Ltd. Founder, Mentor and CEO: Sudeep Swaroop (20+ years in Indian real estate).
+
+Key facts (all stated on the site):
+- ₹1,000+ Cr of growth and revenues enabled for developers each year since 2023 (2023 to 2025).
+- A ₹100 Cr monthly sales streak for 4 months.
+- 5,000+ active channel partners across Pune, Mumbai and Bengaluru.
+- ₹365 Cr of project funding, M&A and partnerships facilitated.
+- ₹250 Cr of NRI revenues in 2 years; 30+ USA cities; 7 countries; desks in Dubai and Kuala Lumpur.
+- 1 in 60 applicants hired; 300+ hospitality brands available; 10 brands for sale and leaseback.
+- Property management through HomeBee Stays: 45,000 guests, 18 resorts, 21+ OTAs.
+- Results: ₹360 Cr sold in 5 months (Amberstone, 2025); 221 villas sold with a team of 6 (Natura Atavi); 140 villas and Block A's 60 apartments sold out (Geethanjali Urban X); 20% of inventory sold at launch (Makuta).
+
+Contact:
+- Phone and WhatsApp: +91 91088 77007 (tel:+919108877007, https://wa.me/919108877007)
+- Email: hello@storiesrealty.in
+- Head office: L-148, 5th Main Rd, Sector 6, HSR Layout, Bengaluru, Karnataka 560102, India
+- The leadership team responds within 24 hours.
+
+## Pages
+
+- [Home](https://buckleson.github.io/equinox-erp/): who STORIES Realty is, the mandate, nine service pillars, the STORIES Model, funding, the NRI desk, hospitality alliances, team, FAQ and contact.
+- [Case studies and sales results](https://buckleson.github.io/equinox-erp/cases.html): 19 projects: current mandates (2026), signature cases and sales results.
+- [Project gallery](https://buckleson.github.io/equinox-erp/gallery.html): the same 19 projects as architect's maquette illustrations, by project type.
+
+## Services
+
+- [Sales management, high performance](https://buckleson.github.io/equinox-erp/#services): product, pricing strategy, benchmarking, phased price appreciation and a sales roadmap.
+- [Brand GTMs, CX and storytelling](https://buckleson.github.io/equinox-erp/#services): coordinated, synchronised launches and a strong online trust score.
+- [LeadGen and 360° marketing](https://buckleson.github.io/equinox-erp/#services): data-led audience targeting until CPLs improve.
+- [NRI relations](https://buckleson.github.io/equinox-erp/#nri): three months to prepare, one month to execute; campaigns and roadshows in 7 countries.
+- [Consulting and strategy](https://buckleson.github.io/equinox-erp/#services): recruit, train, coach and run high-performance sales without a mandate.
+- [Funding facilitation](https://buckleson.github.io/equinox-erp/#capital): structured debt, equity partners, M&A and strategic partnerships.
+- [Hospitality and brand partnerships](https://buckleson.github.io/equinox-erp/#alliances): Taj/IHCL, Marriott, Hyatt, Wyndham, Radisson and 300+ brands for branded residences, sale-and-leaseback and fractionals.
+- [Property, asset and CRM management](https://buckleson.github.io/equinox-erp/#services): CRM desk for bank APFs and stage-wise collections.
+- [Channel partner network](https://buckleson.github.io/equinox-erp/#services): 5,000+ active channel partners.
+
+## FAQ
+
+- [Questions developers ask](https://buckleson.github.io/equinox-erp/#faq): what a mandate includes, working without an exclusive mandate, cities and project types, performance tracking, hotel brands, funding.
+
+## Optional
+
+- [Full site content as Markdown](https://buckleson.github.io/equinox-erp/llms-full.txt)
+- [Sitemap](https://buckleson.github.io/equinox-erp/sitemap.xml)
