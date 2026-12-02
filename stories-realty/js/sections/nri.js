@@ -61,7 +61,7 @@ export default function init(root, { motion }) {
   }
 
   motion.media(() => {
-    const targets = [qs('.nri__stats', root), globe, ...qsa('.office', root)].filter(Boolean);
+    const targets = [qs('.nri__stats', root), globe, qs('.nri__offices', root)].filter(Boolean);
     const triggers = motion.rise(targets);
     return () => (triggers || []).forEach((t) => t.kill?.());
   });
