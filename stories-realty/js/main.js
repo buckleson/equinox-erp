@@ -10,8 +10,6 @@ const registry = {
   proof: () => import('./sections/proof.js'),
   about: () => import('./sections/about.js'),
   mandate: () => import('./sections/mandate.js'),
-  founder: () => import('./sections/founder.js'),
-  catalysts: () => import('./sections/catalysts.js'),
   services: () => import('./sections/services.js'),
   model: () => import('./sections/model.js'),
   cases: () => import('./sections/cases.js'),
@@ -23,6 +21,7 @@ const registry = {
   team: () => import('./sections/team.js'),
   faq: () => import('./sections/faq.js'),
   contact: () => import('./sections/contact.js'),
+  fab: () => import('./sections/fab.js'),
 };
 
 const motion = initMotion();

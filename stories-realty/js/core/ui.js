@@ -132,7 +132,7 @@ export function marquee(root) {
 // MutationObserver), so callers only set ARIA. Motion is a CSS transition on --ind-x/--ind-s (--dur-indicator,
 // --ease-spring-soft = back.out(1.2) .32 s); the newly active item pops scale .96, then 1.04, then 1 (GSAP, if present).
 // Style the pill with --indicator-bg and --indicator-radius. Without JS there is no indicator, so nothing is hidden.
-const ACTIVE = '[aria-selected="true"], [aria-pressed="true"], [aria-current="true"], [data-state="active"]';
+const ACTIVE = '[aria-selected="true"], [aria-pressed="true"], [aria-current="true"], [aria-current="page"], [data-state="active"]';
 
 export function indicator(group, { items = '[role="tab"], button, a', pop = true } = {}) {
   if (!group) return { update: noop, destroy: noop };

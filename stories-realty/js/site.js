@@ -302,7 +302,7 @@ function marquee(root) {
 }
 
 // ---- P11 indicator ----------------------------------------------------------------------------------------------
-const ACTIVE = '[aria-selected="true"], [aria-pressed="true"], [aria-current="true"], [data-state="active"]';
+const ACTIVE = '[aria-selected="true"], [aria-pressed="true"], [aria-current="true"], [aria-current="page"], [data-state="active"]';
 
 function indicator(group, { items = '[role="tab"], button, a', pop = true } = {}) {
   if (!group) return { update: noop, destroy: noop };
@@ -614,7 +614,7 @@ function init(root, { env, motion, ui }) {
     if (nav) ui.indicator(nav, { items: 'a', pop: false });
     if (dock) ui.indicator(dock, { items: 'a, button' });
   }
-  spy(nav, dock);
+  if (document.documentElement.getAttribute('data-page') === 'home') spy(nav, dock);
   scrolled(root);
   heroBand();
   if (sheet && more) setupSheet(sheet, more, env, motion);
@@ -622,7 +622,7 @@ function init(root, { env, motion, ui }) {
   progress(root, motion);
 }
 
-const NAV_ALIAS = { mandate: 'about', founder: 'about', catalysts: 'about', testimonials: 'alliances', why: 'alliances' };
+const NAV_ALIAS = { mandate: 'about' };
 
 function spy(nav, dock) {
   const sections = qsa('main > section[id]');
@@ -985,85 +985,6 @@ const __mandate = (() => {
 function init(root, ctx) {
   if (!root) return;
   figure(qs('[data-story]', root), ctx);
-}
-return { default: init };
-})();
-
-// ---- js/sections/founder.js ----
-const __founder = (() => {
-function init(root, { motion }) {
-  if (!root || !motion.gsap) return;
-  const quote = qs('.founder__blockquote p', root);
-  const mark = qs('.founder__mark', root);
-  const photo = qs('.founder__photo', root);
-
-  const common = () => {
-    const { gsap, SplitText } = motion;
-    if (quote && SplitText) {
-      SplitText.create(quote, {
-        type: 'lines',
-        mask: 'lines',
-        autoSplit: true,
-        onSplit: (self) => gsap.from(self.lines, {
-          yPercent: 100, duration: 0.8, ease: 'expo.out', stagger: 0.07,
-          scrollTrigger: { trigger: quote, start: 'top 85%', once: true },
-        }),
-      });
-    }
-    if (mark) {
-      gsap.from(mark, {
-        scale: 0.85, autoAlpha: 0, duration: 0.5, ease: 'back.out(1.7)', clearProps: 'opacity,visibility,transform',
-        scrollTrigger: { trigger: mark, start: 'top 88%', once: true },
-      });
-    }
-    if (photo) motion.unmask(photo);
-  };
-
-  motion.media('wide', () => {
-    common();
-    motion.rise(qsa('.founder__assoc .rail__item', root), { stagger: 0.05 });
-  });
-
-  motion.media('mob', () => {
-    const { gsap } = motion;
-    common();
-    const items = qsa('.founder__assoc .rail__item', root);
-    if (items.length) {
-      gsap.from(items, {
-        x: 32, autoAlpha: 0, duration: 0.6, ease: 'power3.out', stagger: 0.05, clearProps: 'opacity,visibility,transform',
-        scrollTrigger: { trigger: items[0], start: 'top 90%', once: true },
-      });
-    }
-  });
-}
-return { default: init };
-})();
-
-// ---- js/sections/catalysts.js ----
-const __catalysts = (() => {
-function init(root, { motion, ui }) {
-  if (!root) return;
-  const list = qs('.catalysts__list', root);
-  const cards = qsa('.catalysts__item', root);
-  if (!list || !motion.gsap) return;
-
-  motion.media('wide', () => {
-    const { gsap } = motion;
-    motion.unmask(cards, { from: 'bottom' });
-    cards.forEach((card, i) => {
-      const num = qs('.catalysts__num', card);
-      if (!num) return;
-      gsap.from(num, {
-        yPercent: 30, autoAlpha: 0, duration: 0.9, ease: 'expo.out', delay: 0.08 + i * 0.02,
-        clearProps: 'opacity,visibility,transform',
-        scrollTrigger: { trigger: card, start: 'top 88%', once: true },
-      });
-    });
-  });
-
-  motion.media('mob', () => {
-    if (ui) ui.stack(list);
-  });
 }
 return { default: init };
 })();
@@ -2262,6 +2183,17 @@ function init(root, { env, motion }) {
 return { default: init };
 })();
 
+// ---- js/sections/fab.js ----
+const __fab = (() => {
+function init(root) {
+  if (!root) return;
+  const contact = document.getElementById('contact');
+  if (!contact || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => root.toggleAttribute('data-hidden', e.isIntersecting)).observe(contact);
+}
+return { default: init };
+})();
+
 // ---- js/main.js ----
 const registry = {
   nav: () => Promise.resolve(__nav),
@@ -2269,8 +2201,6 @@ const registry = {
   proof: () => Promise.resolve(__proof),
   about: () => Promise.resolve(__about),
   mandate: () => Promise.resolve(__mandate),
-  founder: () => Promise.resolve(__founder),
-  catalysts: () => Promise.resolve(__catalysts),
   services: () => Promise.resolve(__services),
   model: () => Promise.resolve(__model),
   cases: () => Promise.resolve(__cases),
@@ -2282,6 +2212,7 @@ const registry = {
   team: () => Promise.resolve(__team),
   faq: () => Promise.resolve(__faq),
   contact: () => Promise.resolve(__contact),
+  fab: () => Promise.resolve(__fab),
 };
 
 const motion = initMotion();

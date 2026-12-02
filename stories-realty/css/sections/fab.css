@@ -1,0 +1,50 @@
+/* Floating WhatsApp button (V3-PLAN § 3.10). Under the header and dock in z order; dialogs sit in the top layer. */
+@layer sections {
+  .wa-fab {
+    --fab-ring: rgba(37, 211, 102, 0.45);
+    position: fixed;
+    z-index: var(--z-sticky);
+    right: calc(var(--space-md) + env(safe-area-inset-right));
+    bottom: calc(var(--space-xs) + var(--dock-h) + var(--space-sm) + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-2);
+    transition: opacity 200ms var(--ease-out), visibility 200ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+  @media (min-width: 64rem) {
+    .wa-fab { bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); }
+  }
+  .wa-fab__mark { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; }
+  .wa-fab__ring { position: absolute; inset: 0; border-radius: 50%; background: var(--fab-ring); opacity: 0; pointer-events: none; }
+  .wa-fab:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+
+  html:has(dialog[open]) .wa-fab,
+  html[data-scroll-lock] .wa-fab,
+  .wa-fab[data-hidden] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.8);
+  }
+
+  @media (hover: hover) {
+    .wa-fab:hover { transform: scale(var(--mi-pop)); }
+  }
+  .wa-fab:active { transform: scale(var(--mi-press)); }
+
+  /* Motion: an entrance 1.2 s after load and a ring that pulses three times, then stops. */
+  html.motion-ok .wa-fab { animation: wa-fab-in 500ms var(--ease-spring) 1.2s backwards; }
+  html.motion-ok .wa-fab__ring { animation: wa-fab-ring 2.4s ease-out 1.7s 3 backwards; }
+  @keyframes wa-fab-in {
+    from { opacity: 0; scale: 0.6; }
+    to { opacity: 1; scale: 1; }
+  }
+  @keyframes wa-fab-ring {
+    from { opacity: 0.6; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.6); }
+  }
+}

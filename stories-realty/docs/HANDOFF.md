@@ -628,3 +628,47 @@ users (`#services` v1) are rewritten; WS-C swaps it for `i-lightbulb`, then Inte
   button, `data-liquid="hero-panel"`. Liquid glass is the contact card only (`MAX_PANELS = 1`, mounted lazily near the
   viewport). The `hero-photo` slot in `photo-slots.json` has no marker any more (a photo would need a new home in the hero).
 - Type rules still apply: text is at least 13 px, running text at least 16 px on phones, so the draft's 11 px caps are 13 px.
+
+## 13. v3 delta (WS-1: shell, build, FAB, footer; read after § 12, it wins where they differ)
+
+Contract: `docs/V3-PLAN.md` (§ 4 build, § 3.10 FAB). This section records what exists on disk after WS-1 and Task F.
+
+### 13.1 Page model
+
+- Three pages from one shell: `index.html` (`data-page="home"`), `cases.html` (`cases`), `gallery.html` (`gallery`).
+  `src/page.template.html` (renamed from `index.template.html`) carries `{{title}}`, `{{description}}`, `{{ogDescription}}`,
+  `{{url}}`, `{{page}}` and `<!-- @main -->`; `PAGES` in `build.mjs` holds the per-page values and the body include
+  (`src/partials/pages/{index,cases,gallery}.html`). Only generated pages live at the project root.
+- One CSS bundle (`css/site.css`, list `SECTION_CSS` in build.mjs, now with `gallery` and `fab`, without `founder` and
+  `catalysts`) and one JS bundle (`js/site.js`) serve all pages. A module starts only if its `[data-module]` is on the page.
+- Include depth is 4 (template, page, section, tile). Photos are injected per page.
+- Cross-page links: on `cases.html` and `gallery.html` every `href="#id"` whose id is not on that page becomes
+  `href="index.html#id"` (so `#cases` stays `#cases` on `cases.html`, where the section exists). A link to the page itself
+  gets `aria-current="page"`. Lint is per page and also checks `href="x.html#id"` against the built pages.
+- Head script sets `data-hero-band="dark"` only when `data-page="home"`. `nav.js` runs the scroll-spy on home only.
+  `chrome.css` styles `aria-current="page"` like `"true"` for the pill and dock (colour only; the sliding pill indicator follows
+  `aria-current="true"` in `ui.js`, so a sub-page link gets colour but no pill).
+
+### 13.2 Floating WhatsApp button
+
+`src/partials/shared/fab.html` (included after the sheet), `css/sections/fab.css`, `js/sections/fab.js` (hides the button
+while `#contact` is in view). Href `https://wa.me/919108877007?text=Hi`. Above the dock under 64rem. Hidden under open
+dialogs, `html[data-scroll-lock]` and `[data-hidden]`. Ring pulses 3 times (`animation-fill-mode: backwards`, so the hidden state is
+not overridden by a held keyframe), only under `html.motion-ok`.
+
+### 13.3 Stubs handed over (first line `STUB from WS-1`)
+
+`src/partials/cases-all.html` (id `cases`, h1 `#cases-title`), `src/partials/gallery.html` (id `gallery`, h1 `#gallery-title`),
+`src/partials/shared/case-viewer.html` (empty), `css/sections/gallery.css`. `js/sections/fab.js` is final.
+Task F: header pill now About, Services, Our model, Projects, Gallery, NRI desk, Team; sheet has Case studies and Gallery in
+place of Founder and Why STORIES; footer Company column adds Case studies and Gallery.
+
+### 13.4 Run
+
+```
+node build.mjs && node build.mjs --check
+python3 -m http.server 8850   # from the repo root: /stories-realty/{,cases.html,gallery.html}
+```
+
+Known: the old `about`, `founder`, `catalysts` partials, css and js files are still on disk until WS-2 deletes them; the home
+page no longer includes `founder` and `catalysts`. `id="founder"` is gone from the sheet; no `#founder` link remains.
