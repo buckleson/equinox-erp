@@ -18,10 +18,14 @@
 <link rel="apple-touch-icon" href="assets/img/stories-mark.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/anek-latin-wdth87-wght500-600-latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/figtree-wght400-600-latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cormorant-garamond-latin-500-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cormorant-garamond-latin-500-italic.woff2">
 <link rel="stylesheet" href="css/site.css">
 <script>
   (function (d) {
     var h = d.documentElement; h.classList.add('js');
+    // The header floats transparent over the navy hero; nav.js keeps this in step with the scroll position.
+    if (!window.pageYOffset) h.setAttribute('data-hero-band', 'dark');
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       h.classList.add('enter');
       setTimeout(function () { h.classList.remove('enter'); }, 1600);

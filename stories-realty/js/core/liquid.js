@@ -1,7 +1,7 @@
 // js/core/liquid.js  owner: Dev D
-// Progressive enhancement (ADR-007): real refraction on two showcase panels, desktop only, loaded lazily.
+// Progressive enhancement (ADR-007): real refraction on the contact panel, desktop only, loaded lazily.
 // Everything fails silently back to the CSS glass already on the panels. main.js calls the default export after window.load.
-const MAX_PANELS = 2;
+const MAX_PANELS = 1; // the hero is a flat navy band now: the contact card is the one panel
 const SNAPSHOT_BUDGET = 1500; // ms for one panel's snapshot, then the effect is abandoned
 const LAZY_GRACE = 2000; // ms a lazy panel waits for the visitor to come near before it mounts anyway
 const GUARD_QUERIES = {
@@ -11,8 +11,7 @@ const GUARD_QUERIES = {
   transparency: '(prefers-reduced-transparency: reduce)',
 };
 const root = document.documentElement;
-// html[data-liquid-state] is the contract (off, pending, on, failed). The event lets motion code react: the hero
-// card must hold still while the refraction is on (V2-PLAN 7.19), so hero.js can read the attribute and listen here.
+// html[data-liquid-state] is the contract (off, pending, on, failed). The event lets motion code react.
 const setState = (state) => {
   root.dataset.liquidState = state;
   document.dispatchEvent(new CustomEvent('stories:liquid-state', { detail: state }));
@@ -271,8 +270,11 @@ export default async function init({ env } = {}) {
     const mounted = [];
     const budget = SNAPSHOT_BUDGET;
     const [first, ...rest] = panels;
-    // The hero panel is mounted first and timed: a snapshot that takes longer than the budget means the page is too
-    // heavy for the effect on this device, so the CSS glass stays (state off).
+    // The first panel is mounted and timed: a snapshot that takes longer than the budget means the page is too
+    // heavy for the effect on this device, so the CSS glass stays (state off). It mounts lazily, when the visitor
+    // comes within a viewport of it (the contact card is far down the page), or after the grace period.
+    await nearViewport(first, LAZY_GRACE);
+    if (!deviceAllows(params)) { setState('off'); return; }
     await calm();
     const started = performance.now();
     const entry = mount(first);

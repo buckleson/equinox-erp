@@ -141,6 +141,62 @@
     }
   }
 
+  /* Dark band (html[data-hero-band="dark"], nav.js): transparent header, gold logo, light links; light glass after the hero. */
+  .brand__band { display: none; width: auto; max-width: none; height: 2.5rem; }
+  @media (max-width: 22.49rem) { .brand__band { height: 2rem; } }
+  .site-header, .site-header__bar { transition: background-color var(--dur-long) var(--ease-out); }
+  html[data-hero-band="dark"] .site-header {
+    --color-focus: var(--hero-gold-l);
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  html[data-hero-band="dark"] .brand__mark,
+  html[data-hero-band="dark"] .brand__name,
+  html[data-hero-band="dark"] .brand__suffix { display: none; }
+  html[data-hero-band="dark"] .brand__band { display: block; }
+  html[data-hero-band="dark"] .site-header .btn--primary {
+    background-image: linear-gradient(135deg, var(--hero-gold-l), var(--hero-gold) 45%, var(--hero-gold-d));
+    background-color: var(--hero-gold);
+    color: var(--hero-navy-d);
+  }
+  @media (hover: hover) {
+    html[data-hero-band="dark"] .site-header .btn--primary:hover:not(:disabled) { background-color: var(--hero-gold); filter: brightness(1.08); }
+  }
+  @media (max-width: 63.99rem) {
+    html[data-hero-band="dark"] .site-header.is-scrolled {
+      background-color: var(--hero-navy-d-a88);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 1px 0 var(--hero-gold-a14);
+    }
+  }
+  @media (min-width: 64rem) {
+    html[data-hero-band="dark"] .site-header.is-scrolled .site-header__bar {
+      border-color: var(--hero-gold-a14);
+      background-color: var(--hero-navy-d-a88);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+  }
+  @media (min-width: 64rem) {
+    .brand__band { height: 3rem; }
+    html[data-hero-band="dark"] .site-header .site-header__bar {
+      border-color: transparent;
+      background-color: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    html[data-hero-band="dark"] .nav { --indicator-bg: var(--hero-gold-a14); }
+    html[data-hero-band="dark"] .nav__link { color: var(--hero-ivory-a82); }
+    html[data-hero-band="dark"] .nav__link[aria-current="true"] { color: var(--hero-gold-l); }
+  }
+  @media (hover: hover) and (min-width: 64rem) {
+    html[data-hero-band="dark"] .nav__link:hover { color: var(--hero-gold-l); }
+  }
+
   /* ---- Dock: floating glass pill, under 64rem. The shared pill marks the current section. ---- */
   .dock {
     --indicator-bg: var(--color-steel-soft);

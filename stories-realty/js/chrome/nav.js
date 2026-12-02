@@ -17,6 +17,7 @@ export default function init(root, { env, motion, ui }) {
   }
   spy(nav, dock);
   scrolled(root);
+  heroBand();
   if (sheet && more) setupSheet(sheet, more, env, motion);
   hideOnScroll(root, motion);
   progress(root, motion);
@@ -67,6 +68,19 @@ function scrolled(header) {
   const sentinel = qs('.hero__sentinel');
   if (!sentinel || !('IntersectionObserver' in window)) return;
   new IntersectionObserver(([e]) => header.classList.toggle('is-scrolled', !e.isIntersecting)).observe(sentinel);
+}
+
+// html[data-hero-band="dark"] while the navy hero is under the header: the transparent header, gold logo and light links.
+// The sentinel sits one header height above the hero's lower edge, so the header turns light as it reaches the next section.
+// Dark when the sentinel is in view or still below it; light once it has scrolled off the top.
+function heroBand() {
+  const html = document.documentElement;
+  const end = qs('.hero__band-end');
+  if (!end || !('IntersectionObserver' in window)) { html.removeAttribute('data-hero-band'); return; }
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting || e.boundingClientRect.top > 0) html.setAttribute('data-hero-band', 'dark');
+    else html.removeAttribute('data-hero-band');
+  }).observe(end);
 }
 
 // Phones: the top bar leaves on scroll down (after the first screen) and returns on any scroll up. It stays while the

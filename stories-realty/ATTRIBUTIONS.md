@@ -60,8 +60,9 @@ by the Liquid Glass layer to snapshot the page behind a panel.
 
 - Anek Latin, Copyright the Anek Latin Project Authors.
 - Figtree, Copyright the Figtree Project Authors.
+- Cormorant Garamond (hero headline, mandate figure, stage numerals, stats ticker), Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant). Latin subset, weights 400 to 600 and italics 400 and 500, taken from `@fontsource/cormorant-garamond` 5.3.0; licence in `assets/fonts/OFL-CormorantGaramond.txt`.
 
-Both are self-hosted subsets in `assets/fonts/`. The OFL permits use, embedding and redistribution
+All three are self-hosted subsets in `assets/fonts/`. The OFL permits use, embedding and redistribution
 with the copyright notice and licence.
 
 ## 60fps.design
