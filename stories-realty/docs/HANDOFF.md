@@ -610,3 +610,21 @@ users (`#services` v1) are rewritten; WS-C swaps it for `i-lightbulb`, then Inte
 - sloplint on the current build: FAIL 62 (`.nav__indicator`, `.dock__indicator`, in `css/chrome.css`, WS-B) and REFLEX 38iii /
   68 (v1 `#cases`, WS-C) remain; FAIL 20, 24a and every token-literal FAIL are cleared.
 - The tests were not touched by F0 and still target v1 markup; the test author works from `docs/V2-TEST-NOTES.md`.
+
+### 12.10 Hero port (client's own hero design; supersedes the WS-B glass-stage hero)
+
+- `#home` is a navy band (`data-ground="navy"`): gold grid, `assets/img/source-2.webp` star (CSS spin, 140 s), skyline
+  svg (CSS dash draw under `html.motion-ok`, drawn when static), tagline, h1 with gold italic "legacy.", gold and outline
+  CTAs, mandate glass card with counting "1,000+ Cr" (authored as the final text), four-stage strip (CSS counter
+  numerals). `.hero__bg` holds the decoration and is `aria-hidden`.
+- The gold stats ticker is `div.ticker` right after the section (not a `<section>`); `hero.js` starts `ui.marquee` on it.
+  Static wrapping grid until the loop runs (reduced motion, no JS).
+- Tokens `--hero-*` and `--font-serif-hero` (Cormorant Garamond, latin subset, OFL; 500 and 500 italic preloaded) are for
+  `#home`, the ticker and the header over the hero only. Values come from the client's draft `:root` (navy `#12233F`).
+- Header: `html[data-hero-band="dark"]` (head script at load, then `nav.js` from the `.hero__band-end` sentinel) makes the
+  header transparent with the gold logo (`.brand__band`, `source-3.webp`), light links and a gold CTA; once scrolled
+  (`.is-scrolled`) it is navy glass; past the hero it returns to the light glass. Dock and More sheet are unchanged.
+- Gone: the glass stage, `hero__figure` (`storeys-finished.svg` still serves `#model`), the stat card, the magnetic
+  button, `data-liquid="hero-panel"`. Liquid glass is the contact card only (`MAX_PANELS = 1`, mounted lazily near the
+  viewport). The `hero-photo` slot in `photo-slots.json` has no marker any more (a photo would need a new home in the hero).
+- Type rules still apply: text is at least 13 px, running text at least 16 px on phones, so the draft's 11 px caps are 13 px.
