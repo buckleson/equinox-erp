@@ -112,6 +112,14 @@
     mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, var(--color-mask) 40%, transparent 100%);
   }
 
+  /* Off-screen sections skip layout and paint (ADR-011 amendment, V4 audit F5). Only the sections below the last scrub or
+     step trigger, so no ScrollTrigger start above them can move when one of them renders: the first view of each takes
+     its real height, and `auto` remembers it afterwards. Paint containment clips overflow at the section edge. */
+  #team, #faq, #contact, .site-footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1000px;
+  }
+
   /* Section head: h2 with an optional lead. Default is a single column up to 48rem wide. */
   .section-head {
     display: grid;

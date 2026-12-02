@@ -96,13 +96,13 @@ function mount(root, ctx, api) {
   // ---- one setup per tier: the trigger line differs (62 % of the viewport; 78 % on phones, below the stage)
   // The timeline (119 parts) is built in slices of about 10 ms, so no single task holds the main thread; triggers and the first sync
   // follow once it is complete. The cleanup returned to matchMedia cancels a build in flight.
-  const setup = (line) => () => {
+  const setup = (line, flow) => () => {
     let dead = false;
     let off = null;
-    build(line, () => dead).then((td) => { if (dead) { if (td) td(); } else off = td; });
+    build(line, flow, () => dead).then((td) => { if (dead) { if (td) td(); } else off = td; });
     return () => { dead = true; if (off) off(); off = null; };
   };
-  const build = async (line, isDead) => {
+  const build = async (line, flow, isDead) => {
     const parts = qsa('[data-step]', svg);
     const byStep = Array.from({ length: max + 1 }, () => []);
     parts.forEach((el) => { const n = Number(el.dataset.step); if (n >= 0 && n <= max) byStep[n].push(el); });
@@ -151,12 +151,22 @@ function mount(root, ctx, api) {
     tl.totalTime(0);
 
     // ---- state mirrors: section attribute, captions, dots, readout, lit part, flow
+    let flowStep = -1;
     const mirror = (i, announce) => {
       if (section && section.dataset[attr] !== String(i)) section.dataset[attr] = String(i);
       caps.forEach((c, n) => { c.dataset.state = n === i ? 'active' : 'idle'; });
       dots.forEach((d, n) => { d.dataset.state = n === i ? 'active' : n < i ? 'done' : 'todo'; });
       lit.forEach((el) => el.toggleAttribute('data-lit', figNum(el.dataset.litAt).includes(i)));
-      flows.forEach((el) => el.toggleAttribute('data-flow', Number(el.dataset.flowFrom) <= i));
+      // Conduit flow is desktop-only and finite (2 passes per step change, restarted here); phones keep static dashes.
+      if (flow && i !== flowStep) {
+        flowStep = i;
+        flows.forEach((el) => {
+          const on = Number(el.dataset.flowFrom) <= i;
+          if (el.hasAttribute('data-flow')) { el.removeAttribute('data-flow'); void el.getBoundingClientRect(); }
+          if (on) el.setAttribute('data-flow', '');
+        });
+      }
+      root.setAttribute('data-live', '');
       if (readout) readout.textContent = textOf(i);
       pending = textOf(i);
       if (live && announce) { clearTimeout(liveTimer); liveTimer = setTimeout(() => { live.textContent = pending; }, 700); }
@@ -171,12 +181,16 @@ function mount(root, ctx, api) {
     };
     api.goTo = (i) => goTo(i, false);
 
+    let idle = 0;
+    const settle = () => { clearTimeout(idle); idle = setTimeout(() => sync(false), 160); };
     // ---- one ScrollTrigger per caption (never scrubbed); the first caption also resets the figure on the way up
     const triggers = caps.map((cap, i) => ScrollTrigger.create({
       trigger: cap,
       start: `top ${Math.round(line * 100)}%`,
       end: `bottom ${Math.round(line * 100)}%`,
       onToggle: (self) => { if (self.isActive) goTo(i); },
+      onLeave: () => settle(),                       // a fast jump over captions (or past the last one) re-reads the page once it stops
+      onLeaveBack: () => settle(),
     }));
     // where the page is right now (load with a hash, jump navigation): choose the last caption above the line
     const sync = (immediate) => {
@@ -185,9 +199,6 @@ function mount(root, ctx, api) {
       caps.forEach((c, n) => { if (c.getBoundingClientRect().top <= y) k = n; });
       if (k !== current) goTo(k, immediate);
     };
-    let idle = 0;
-    const onScroll = () => { clearTimeout(idle); idle = setTimeout(() => sync(false), 160); };
-    window.addEventListener('scroll', onScroll, { passive: true });
     const onRefresh = () => sync(true);
     ScrollTrigger.addEventListener('refresh', onRefresh);
     // first placement: step the timeline up to the right caption in slices (a single seek over all 119 parts is one 80 ms task)
@@ -237,7 +248,6 @@ function mount(root, ctx, api) {
 
     teardown = () => {
       clearTimeout(liveTimer); clearTimeout(idle);
-      window.removeEventListener('scroll', onScroll);
       ScrollTrigger.removeEventListener('refresh', onRefresh);
       clicks.forEach((off1) => off1());
       if (io) io.disconnect();
@@ -252,6 +262,7 @@ function mount(root, ctx, api) {
       lit.forEach((el, n) => el.toggleAttribute('data-lit', litStart[n]));
       flows.forEach((el) => el.removeAttribute('data-flow'));
       root.removeAttribute('data-flow-paused');
+      root.removeAttribute('data-live');
       if (ring) ring.style.removeProperty('--p');
       if (readout) readout.textContent = textOf(max);
       if (live) live.textContent = '';
@@ -259,8 +270,8 @@ function mount(root, ctx, api) {
     return teardown;
   };
 
-  motion.media('wide', setup(0.62));
-  motion.media('mob', setup(0.78));
+  motion.media('wide', setup(0.62, true));
+  motion.media('mob', setup(0.78, false));
   // no refresh here: the triggers are measured when created, and a refresh mid-scroll would cancel a smooth scroll in progress
   const destroyMount = () => { if (teardown) teardown(); teardown = null; };
   const prev = api.destroy;

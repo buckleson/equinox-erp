@@ -151,6 +151,10 @@
   .about__marks { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
   .about__marks .wordmark { color: var(--color-ink); }
 
+  /* I-09: the placeholder frame is capped on phones; a real photo (data-has-photo) keeps the full slot. */
+  @media (max-width: 47.99rem) {
+    .about__portrait:not([data-has-photo]) .about__frame { max-height: 14rem; }
+  }
   @media (min-width: 48rem) {
     .about__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-xl); }
     .about { --off: 14px; }

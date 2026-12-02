@@ -362,6 +362,25 @@
     .sheet__links { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
+  /* F6: under 64rem the sheet and its scrim are solid (no blur: opening a blurred full-width layer cost 200 to 270 ms). */
+  @media (max-width: 63.99rem) {
+    .sheet {
+      background: var(--color-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .sheet::backdrop { background: var(--color-scrim); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+
+  /* I-10: landscape phones. Icons-only 52px dock (48px+ targets), so header (48) plus the 52px dock stay under a quarter of a 390px screen once
+     the header has left on scroll down (nav.js). */
+  @media (orientation: landscape) and (max-height: 30rem) and (max-width: 63.99rem) {
+    :root { --dock-h: 3.25rem; }
+    .dock__item { min-height: 3rem; margin-block: 0; }
+    .dock__label { position: absolute; opacity: 0; pointer-events: none; white-space: nowrap; }   /* icons only; still the accessible name */
+    .dock { bottom: calc(var(--space-3xs) + env(safe-area-inset-bottom)); }
+  }
+
   @media (min-width: 64rem) {
     .dock, .sheet { display: none; }
   }

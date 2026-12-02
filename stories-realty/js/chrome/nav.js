@@ -24,8 +24,8 @@ export default function init(root, { env, motion, ui }) {
   progress(root, motion);
 }
 
-// Sections without a link of their own belong to a neighbour in the desktop pill (the dock matches exactly).
-const NAV_ALIAS = { mandate: 'about' };
+// Sections without a link of their own mark nothing (the aria-current is cleared rather than pointing at a neighbour).
+const NAV_ALIAS = {};   // #mandate has no link: no pill is marked while it is in view (I-12)
 
 // Marks the item of the section crossing the middle of the viewport.
 function spy(nav, dock) {
@@ -103,7 +103,8 @@ function hideOnScroll(header, motion) {
       end: 'max',
       onUpdate(self) {
         if (pinned()) { set(false); return; }
-        if (self.direction === 1 && self.scroll() > window.innerHeight) set(true);
+        const after = window.matchMedia('(orientation: landscape) and (max-height: 30rem)').matches ? 80 : window.innerHeight;
+        if (self.direction === 1 && self.scroll() > after) set(true);
         else if (self.direction === -1) set(false);
       },
     });

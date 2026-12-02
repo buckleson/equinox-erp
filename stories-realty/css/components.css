@@ -369,6 +369,12 @@
     width: max-content;
     animation: marquee-scroll var(--marquee-dur) linear infinite;
   }
+  /* Touch: no mask on a long running row (it is repainted every frame); the loop itself stays on the compositor. */
+  @media (hover: none) {
+    .marquee[data-running] { -webkit-mask-image: none; mask-image: none; }
+  }
+  .marquee[data-running] .marquee__row { will-change: transform; }
+  .marquee[data-paused] .marquee__row, .marquee:not([data-running]) .marquee__row { will-change: auto; }
   .marquee[data-running] .marquee__copy { flex-wrap: nowrap; padding-right: var(--marquee-gap, var(--space-2xl)); }
   .marquee[data-running] .marquee__row[data-dir="reverse"] { animation-direction: reverse; }
   .marquee[data-paused] .marquee__row { animation-play-state: paused; }

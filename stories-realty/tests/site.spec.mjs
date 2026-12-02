@@ -10,6 +10,7 @@
 //   node tests/site.spec.mjs --page=cases       # only the cases that cover a page: index (default), cases, gallery (comma list ok)
 //   node tests/site.spec.mjs --list             # print the case IDs and exit
 //   node tests/site.spec.mjs --verbose          # print notes for passing cases too
+//   node tests/site.spec.mjs --no-perf          # skip the timing-based cases (V4-PERF-01 to -05: 4x CPU scroll, idle cost and tap latency)
 //
 // Contract (v3): docs/V3-PLAN.md §§ 1 to 6 (three pages: index.html, cases.html, gallery.html), on top of the v2 contract:
 // docs/V2-PLAN.md §§ 2, 3, 4, 6.5, 7, 8, 9, 10; docs/V2-TEST-NOTES.md; docs/ADR.md; docs/CONTENT.md. v1 contract: docs/PLAN.md.
@@ -62,6 +63,7 @@ const ARGS = Object.fromEntries(process.argv.slice(2).map((a) => {
 const ONLY = typeof ARGS.only === 'string' ? ARGS.only.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : null;
 const SECTION_FILTER = typeof ARGS.section === 'string' ? ARGS.section.split(',').map((s) => s.trim().replace(/^#/, '')).filter(Boolean) : null;
 const VERBOSE = !!ARGS.verbose;
+const NO_PERF = !!ARGS['no-perf'];
 const PAGE_FILTER = typeof ARGS.page === 'string' ? ARGS.page.split(',').map((s) => s.trim().replace(/\.html$/, '')).filter(Boolean) : null;
 
 // ───────────────────────────────── expected content (V2-PLAN §§ 2, 7, 8 / CONTENT.md) ─────────────────────────────────
@@ -608,9 +610,9 @@ const env = { buildResult: null, hasIndex: false, html: '', pageHtml: {}, css: '
 
 // Opens a fresh context + page and waits for the page to settle.
 async function openPage(o = {}) {
-  o = { width: 1440, height: 900, reducedMotion: 'no-preference', js: true, path: '/', hash: '', query: '', waitReady: true, touch: false, mobile: false, safeArea: null, cpu: 0, network: null, mediaFeatures: null, route: null, ...o };
+  o = { width: 1440, height: 900, reducedMotion: 'no-preference', js: true, path: '/', hash: '', query: '', waitReady: true, touch: false, mobile: false, safeArea: null, cpu: 0, network: null, mediaFeatures: null, route: null, deviceScaleFactor: 1, ...o };
   if (o.mobile) o.touch = true;  // "390" in V2-TEST-NOTES: 390x844, isMobile, hasTouch
-  const context = await env.browser.newContext({ viewport: { width: o.width, height: o.height }, reducedMotion: o.reducedMotion, javaScriptEnabled: o.js, hasTouch: o.touch, isMobile: o.mobile, deviceScaleFactor: 1, colorScheme: 'light' });
+  const context = await env.browser.newContext({ viewport: { width: o.width, height: o.height }, reducedMotion: o.reducedMotion, javaScriptEnabled: o.js, hasTouch: o.touch, isMobile: o.mobile, deviceScaleFactor: o.deviceScaleFactor, colorScheme: 'light' });
   if (o.js) await context.addInitScript(INIT_SCRIPT);
   const page = await context.newPage();
   const P = { page, context, o, pageErrors: [], consoleErrors: [], console: [], badResponses: [], failedRequests: [], responses: [], aborted: new Set(), ready: null };
@@ -2900,7 +2902,7 @@ test('PERF-03', 'fonts: only the LCP fonts are preloaded (as=font, type=font/wof
   s.ok(/--font-body:"Roboto","RobotoFallback"/.test(css), '--font-body does not name Roboto Fallback second');
   s.done();
 });
-test('PERF-04', 'images on every page: width/height on every <img>; below-the-fold images and every maquette lazy, the hero figure not; first-load image bytes ≤ 200 KB on each page', { pages: ALL_PAGES }, async (t) => {
+test('PERF-04', 'images on every page: width/height on every <img>; below-the-fold images and every maquette lazy, the hero figure not; first-load image bytes ≤ 200 KB on cases and gallery and ≤ 120 KB on home (V4 audit F7)', { pages: ALL_PAGES }, async (t) => {
   const s = soft();
   for (const pg of pagesSel()) {
     const P = await t.open({ width: 390, height: 844, path: pg.path });
@@ -2915,7 +2917,8 @@ test('PERF-04', 'images on every page: width/height on every <img>; below-the-fo
     // Transfer size (gzip): the sub-pages show ~8 maquettes (SVG, ~30 KB raw, ~6 KB gzip each) in the first view.
     const bytes = imgs.reduce((n, u) => n + (gzipOf(u)?.gz || 0), 0); const rawBytes = imgs.reduce((n, u) => n + (gzipOf(u)?.raw || 0), 0);
     t.note(`${pg.file} first-load images ${(bytes / 1024).toFixed(1)} KB gzip (${(rawBytes / 1024).toFixed(1)} KB raw): ${imgs.map((u) => u.replace(env.base, '')).join(', ')}`);
-    s.ok(bytes <= 200 * 1024, `${pg.file}: first-load images ${(bytes / 1024).toFixed(1)} KB gzip > 200 KB`);
+    const budget = pg.id === 'index' ? 120 : 200;
+    s.ok(bytes <= budget * 1024, `${pg.file}: first-load images ${(bytes / 1024).toFixed(1)} KB gzip > ${budget} KB`);
     // The one documented exception (SEO-PLAN § 6.6): the first tile's maquette on cases/gallery is the LCP image, eager with fetchpriority=high.
     r.filter((i) => /case__maquette/.test(i.d) && i.lazy !== 'lazy' && !(pg.id !== 'index' && i.first)).forEach((i) => s.ok(false, `${pg.file}: ${i.d} maquette not loading="lazy"`));
     if (pg.id !== 'index') r.filter((i) => /case__maquette/.test(i.d) && i.first).forEach((i) => { s.ok(i.lazy !== 'lazy', `${pg.file}: the first tile's maquette must not be lazy`); s.eq(i.fp, 'high', `${pg.file}: the first tile's maquette fetchpriority`); });
@@ -3117,18 +3120,19 @@ test('MAND-02', 'mandate at 1440 (motion): data-active-step walks 0→6 and back
   s.eq(await count(P, '.pin-spacer'), 0, '.pin-spacer');
   s.done();
 });
-test('MAND-03', 'mandate at 390 (motion): walks 0→6; the sticky stage stays within 8 px of header-h + space-xs; a caption is never under the stage when it becomes active', { parts: ['mandate'] }, async (t) => {
+test('MAND-03', 'mandate at 390 (motion): walks 0→6; the sticky stage stays within 8 px of header-h + space-xs (or flush at header-h, V4 compact stage); a caption is never under the stage when it becomes active', { parts: ['mandate'] }, async (t) => {
   const P = await t.open({ width: 390, height: 844, mobile: true });
   await waitHero(P);
   const s = soft();
   checkWalk(s, await figureWalk(P, 'section#mandate', 'data-active-step'), '#mandate 390', 6);
   const want = await ev(P, () => window.__t.resolvePx('calc(var(--header-h) + var(--space-xs))'));
+  const wantFlush = await ev(P, () => window.__t.resolvePx('var(--header-h)'));
   const geo = await ev(P, () => { const r = document.querySelector('#mandate .story__steps').getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, vh: innerHeight }; });
   let prev = null, stuckSamples = 0;
   for (let y = geo.top - geo.vh; y <= geo.top + geo.h; y += geo.vh * 0.12) {
     await ev(P, (y) => window.scrollTo({ top: y, behavior: 'instant' }), y); await sleep(120);
     const r = await ev(P, () => { const st = document.querySelector('#mandate .story__stage').getBoundingClientRect(); const steps = document.querySelector('#mandate .story__steps').getBoundingClientRect(); const step = document.querySelector('section#mandate').dataset.activeStep; const cap = document.querySelectorAll('#mandate .story__step')[+step]; return { stTop: st.top, stBottom: st.bottom, stepsTop: steps.top, stepsBottom: steps.bottom, step, capTop: cap ? cap.getBoundingClientRect().top : null }; });
-    if (r.stepsTop < r.stBottom && r.stepsBottom > r.stBottom + 60) { stuckSamples++; if (Math.abs(r.stTop - want) > 8) s.ok(false, `stage top ${Math.round(r.stTop)} while captions scroll (want ${Math.round(want)} ± 8)`); }
+    if (r.stepsTop < r.stBottom && r.stepsBottom > r.stBottom + 60) { stuckSamples++; if (Math.min(Math.abs(r.stTop - want), Math.abs(r.stTop - wantFlush)) > 8) s.ok(false, `stage top ${Math.round(r.stTop)} while captions scroll (want ${Math.round(want)} or ${Math.round(wantFlush)}, ± 8)`); }   // V4: the compact stage may sit flush under the header (its ground covers the strip) or one space-xs lower
     if (prev !== null && r.step !== prev && /^\d$/.test(r.step) && r.capTop !== null) s.ok(r.capTop >= r.stBottom - 1, `caption ${r.step} became active at top ${Math.round(r.capTop)}, under the stage (bottom ${Math.round(r.stBottom)})`);
     prev = r.step;
   }
@@ -3896,7 +3900,7 @@ test('MSCROLL-04', 'mobile length (390): the page is ≤ 32 screens and no secti
   secs.filter(([, h]) => h > 4.5).forEach(([id, h]) => s.ok(false, `#${id} is ${h.toFixed(1)} screens (≤ 4.5)`));
   s.done();
 });
-test('MSCROLL-05', 'frame budget (isolate, 4x CPU, 390): scrolling #mandate, #cases and #testimonials has no long task over 120 ms and < 1.5 s of long tasks per section', { isolate: true, timeout: 240_000 }, async (t) => {
+test('MSCROLL-05', 'frame budget (isolate, 4x CPU, 390): scrolling #mandate, #cases and #testimonials has no long task over 100 ms (V4-PERF-01\'s limit) and < 1.5 s of long tasks per section', { isolate: true, timeout: 240_000 }, async (t) => {
   const P = await t.open({ width: 390, height: 844, mobile: true, cpu: 4 });
   await waitHero(P, 8000); await sleep(1500);
   await ev(P, () => { window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask', buffered: false }); } catch (e) { window.__ltErr = String(e); } });
@@ -3910,7 +3914,7 @@ test('MSCROLL-05', 'frame budget (isolate, 4x CPU, 390): scrolling #mandate, #ca
     const lt = await ev(P, () => window.__lt);
     const max = Math.max(0, ...lt.map((e) => e.d)), sum = lt.reduce((n, e) => n + e.d, 0);
     notes.push(`${sec}: ${lt.length} long tasks, max ${Math.round(max)} ms, total ${Math.round(sum)} ms`);
-    s.ok(max <= 120, `${sec}: long task of ${Math.round(max)} ms while scrolling at 4x CPU (≤ 120)`);
+    s.ok(max <= 100, `${sec}: long task of ${Math.round(max)} ms while scrolling at 4x CPU (≤ 100)`);
     s.ok(sum < 1500, `${sec}: ${Math.round(sum)} ms of long tasks while scrolling at 4x CPU (< 1500)`);
   }
   t.note(notes.join('; '));
@@ -3933,6 +3937,9 @@ for (const w of [390, 1440]) {
       sticky: [...document.querySelectorAll('.stack > *')].filter((e) => getComputedStyle(e).position === 'sticky').map((e) => window.__t.desc(e)),
     }));
     if (r.hasMandate) s.eq(r.step, 'all', 'mandate data-active-step');
+    // V4: no iso-flow dash animation and, under 48rem, no sticky stage with reduced motion
+    const v4 = await ev(P, () => { const st = document.querySelector('#mandate .story__stage'); return { flow: document.getAnimations().filter((a) => a.animationName === 'iso-flow').length, sticky: !!st && innerWidth < 768 && getComputedStyle(st).position === 'sticky', flowCss: [...document.querySelectorAll('#mandate [data-flow]')].filter((e) => getComputedStyle(e).animationName === 'iso-flow').length }; });
+    s.eq(v4.flow, 0, 'iso-flow animations under reduced motion'); s.eq(v4.flowCss, 0, 'elements with an iso-flow animation under reduced motion'); s.ok(!v4.sticky, 'the mandate stage is sticky under 48rem with reduced motion (it must be a plain block)');
     s.eq(r.marq, 0, 'running marquee tracks'); r.clip.slice(0, 4).forEach((x) => s.ok(false, `${x} clipped under reduced motion`)); r.sticky.slice(0, 4).forEach((x) => s.ok(false, `${x} still sticky (stack must be a plain list)`));
     if (await count(P, '#case-viewer') && await count(P, '#case-natura .case__open')) {
       await scrollToSel(P, '#case-natura', 200);
@@ -4983,6 +4990,7 @@ for (const p of PAGES) {
 // ═════════════════════════════════ runner ═════════════════════════════════
 
 const PART_ALIAS = { ticker: 'marquee' };
+const PART_STATUS_ALIAS = { hero: 'home' };   // `parts: ['hero']` tags a case for --section=hero; the hero is part of #home
 const partBase = (p) => p.split('@')[0];
 function selected(c) {
   if (PAGE_FILTER && !(c.pages || ['index']).some((p) => PAGE_FILTER.includes(p))) return false;
@@ -5425,6 +5433,542 @@ test('TESTI-SEO-01', 'testimonials stay on the home page behind data-nosnippet (
   s.ok(!/testimonial/i.test(ldBlocks(env.html).join('')), 'JSON-LD mentions testimonials'); s.done();
 });
 
+// ═════════════════════════════════ V4: mobile hero, mandate figure, phone speed (docs/V4-AUDIT.md § 5) ═════════════════════════════════
+//
+// The numbers are the audit's. Some cases cover work that another stream lands (WS-A: mandate figure, #model; WS-B: hero, header,
+// dock, FAB, marquee, images): they fail until that work is in. Mobile emulation is { mobile: true, touch: true } at DPR 1;
+// "desktop-site" is the 980x2178 layout of Chrome Android with "Desktop site" on (touch, no mobile viewport, DPR 360/980).
+// Timing cases (V4-PERF-01 to -05) take the better of two runs where noise matters and are skipped by --no-perf.
+
+const V4_VIEWPORTS = [
+  { id: '320x568', w: 320, h: 568 }, { id: '360x800', w: 360, h: 800 }, { id: '390x844', w: 390, h: 844 }, { id: '412x915', w: 412, h: 915 },
+  { id: '768x1024', w: 768, h: 1024 }, { id: '1024x768', w: 1024, h: 768 }, { id: '844x390', w: 844, h: 390 },
+  { id: '1280x800', w: 1280, h: 800 }, { id: '1440x900', w: 1440, h: 900 }, { id: '1920x1080', w: 1920, h: 1080 },
+];
+const V4_PHONES = V4_VIEWPORTS.slice(0, 4);
+const V4_PHONES_TABLET = V4_VIEWPORTS.slice(0, 5);
+const V4_DESKTOP_SITE = { id: 'desktop-site 980x2178', w: 980, h: 2178, site: true };
+const SLOW_4G = { latency: 562.5, downloadThroughput: (1474.56 * 1024) / 8, uploadThroughput: (675 * 1024) / 8 };   // Lighthouse "Slow 4G"
+// Opens the page at a viewport of the list. Under 1280 px it is a device (mobile, touch); the desktop-site entry is the 980x2178 emulation.
+function v4Open(t, vp, o = {}) {
+  if (vp.site) return t.open({ width: 980, height: 2178, deviceScaleFactor: 360 / 980, mobile: false, touch: true, ...o });
+  return t.open({ width: vp.w, height: vp.h, mobile: vp.w < 1280, ...o });
+}
+const v4Px = (P, expr) => ev(P, (e) => window.__t.resolvePx(e), expr);
+const v4Rect = (P, sel) => ev(P, (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; }, sel);
+
+// Main-thread time (ms) the renderer spent in tasks, from CDP Performance.getMetrics.
+async function taskMs(P) {
+  const c = await cdpOf(P);
+  const { metrics } = await c.send('Performance.getMetrics');
+  return metrics.find((m) => m.name === 'TaskDuration').value * 1000;
+}
+// Main-thread ms per second while the page sits idle for `ms`.
+async function idleCost(P, ms = 4000) {
+  const c = await cdpOf(P); await c.send('Performance.enable'); await sleep(400);
+  const a = await taskMs(P); const t0 = Date.now(); await sleep(ms); const b = await taskMs(P);
+  return (b - a) / ((Date.now() - t0) / 1000);
+}
+// Wheel gestures of 600 px at 1,200 px/s through the whole page (headless touch gestures do not scroll): frames, long tasks, busy share.
+async function wheelThrough(P, { px = 600, speed = 1200, max = 90 } = {}) {
+  const c = await cdpOf(P); await c.send('Performance.enable');
+  await ev(P, () => {
+    window.__v4 = { frames: [], lt: [] };
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__v4.lt.push(e.duration); }).observe({ type: 'longtask' }); } catch { /* no longtask */ }
+    let last = performance.now(); const f = (t) => { window.__v4.frames.push(t - last); last = t; window.__v4.raf = requestAnimationFrame(f); }; requestAnimationFrame(f);
+  });
+  const a = await taskMs(P); const t0 = Date.now(); let y = 0;
+  for (let i = 0; i < max; i++) {
+    await c.send('Input.synthesizeScrollGesture', { x: P.o.width / 2, y: P.o.height * 0.7, yDistance: -px, speed, gestureSourceType: 'mouse' });
+    const ny = await ev(P, () => scrollY); if (ny <= y + 2) break; y = ny;
+  }
+  const wall = Date.now() - t0; const b = await taskMs(P);
+  const r = await ev(P, () => { cancelAnimationFrame(window.__v4.raf); const f = window.__v4.frames.slice(2); return { frames: f.length, over50: f.filter((x) => x > 50).length, maxFrame: Math.round(Math.max(0, ...f)), ltMax: Math.round(Math.max(0, ...window.__v4.lt)), lt: window.__v4.lt.length }; });
+  return { ...r, wall, busy: (b - a) / wall, scrolled: Math.round(y) };
+}
+// Event Timing: the worst duration of the discrete events (tap, key) since the last reset.
+async function eventTimer(P) {
+  await ev(P, () => { if (window.__evt) return; window.__evt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__evt.push({ n: e.name, d: e.duration }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch { /* unsupported */ } });
+}
+const eventReset = (P) => ev(P, () => { window.__evt = []; });
+const eventMax = (P) => ev(P, () => Math.max(0, ...(window.__evt || []).filter((e) => ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'keydown', 'keyup'].includes(e.n)).map((e) => e.d)));
+// Pixel range of a screen clip (max channel spread): 0 for a flat colour, large when anything is drawn in it. Decoded in a blank page.
+async function clipSpread(P, clip) {
+  const png = await P.page.screenshot({ clip, type: 'png' });
+  const q = P.blank || (P.blank = await P.context.newPage());
+  {
+    return await q.evaluate(async (b64) => {
+      const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let spread = 0; const lo = [255, 255, 255], hi = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[i + k]); hi[k] = Math.max(hi[k], d[i + k]); }
+      for (let k = 0; k < 3; k++) spread = Math.max(spread, hi[k] - lo[k]);
+      return spread;
+    }, png.toString('base64'));
+  }
+}
+
+// ───── V4-HERO: the hero copy starts near the top at every size (WS-B) ─────
+
+test('V4-HERO-01', 'hero on phones (320x568, 360x800, 390x844, 412x915): the h1 top is ≤ 45 % of the window height and the tagline top ≤ header height + 48 px, while html.enter runs and after it; also under reduced motion and with JavaScript off', { parts: ['hero'], timeout: 120_000 }, async (t) => {
+  const s = soft();
+  for (const vp of V4_PHONES) {
+    const P = await v4Open(t, vp);
+    const m = () => ev(P, () => { const h = document.querySelector('.hero__title').getBoundingClientRect(); const g = document.querySelector('.hero__tagline').getBoundingClientRect(); return { title: h.top, tag: g.top, ih: innerHeight, hh: window.__t.resolvePx('var(--header-h)'), enter: document.documentElement.classList.contains('enter') }; });
+    const early = await m();   // the entrance may still run: its 12 px rise is the only slack
+    s.ok(early.title - (early.enter ? 12 : 0) <= 0.45 * early.ih, `${vp.id}: h1 top ${Math.round(early.title)} of ${early.ih} while html.enter is ${early.enter ? 'set' : 'gone'} (> 45 %)`);
+    await waitHero(P); const r = await m();
+    s.ok(r.title <= 0.45 * r.ih, `${vp.id}: h1 top ${Math.round(r.title)} = ${Math.round((100 * r.title) / r.ih)} % of ${r.ih} (> 45 %)`);
+    s.ok(r.tag <= r.hh + 48, `${vp.id}: tagline top ${Math.round(r.tag)} > header ${Math.round(r.hh)} + 48`);
+    await t.closeAll();
+  }
+  const R = await t.open({ width: 360, height: 800, mobile: true, reducedMotion: 'reduce' });
+  const rm = await ev(R, () => ({ title: document.querySelector('.hero__title').getBoundingClientRect().top, ih: innerHeight }));
+  s.ok(rm.title <= 0.45 * rm.ih, `reduced motion 360: h1 top ${Math.round(rm.title)} > 45 % of ${rm.ih}`);
+  await t.closeAll();
+  const N = await t.open({ width: 360, height: 800, mobile: true, js: false });
+  const nj = await ev(N, () => ({ title: document.querySelector('.hero__title').getBoundingClientRect().top, tag: document.querySelector('.hero__tagline').getBoundingClientRect().top, ih: innerHeight }));
+  s.ok(nj.title <= 0.45 * nj.ih, `JS off 360: h1 top ${Math.round(nj.title)} > 45 % of ${nj.ih}`);
+  s.done();
+});
+test('V4-HERO-02', 'hero on tall and wide windows (768x1024, 1280x800, 1920x1080, 2560x1440, desktop-site 980x2178, landscape 844x390): the empty band from the header to the tagline is ≤ 25 % of the hero height; when the content is shorter than 56rem the hero is ≤ 56rem + header tall', { parts: ['hero'], timeout: 120_000 }, async (t) => {
+  const s = soft();
+  const list = [V4_VIEWPORTS[4], V4_VIEWPORTS[7], V4_VIEWPORTS[9], { id: '2560x1440', w: 2560, h: 1440 }, V4_DESKTOP_SITE, V4_VIEWPORTS[6]];
+  for (const vp of list) {
+    const P = await v4Open(t, vp); await waitHero(P);
+    const r = await ev(P, () => { const hero = document.querySelector('#home').getBoundingClientRect(); const tag = document.querySelector('.hero__tagline').getBoundingClientRect(); const stages = document.querySelector('.hero__stages').getBoundingClientRect(); return { top: hero.top + scrollY, h: hero.height, tag: tag.top + scrollY, stagesBottom: stages.bottom + scrollY, hh: window.__t.resolvePx('var(--header-h)') }; });
+    const band = r.tag - r.top - r.hh, content = r.stagesBottom - r.tag, rem56 = 56 * 16;
+    t.note(`${vp.id}: hero ${Math.round(r.h)} px, band ${Math.round(band)} px (${Math.round((100 * band) / r.h)} %), content ${Math.round(content)} px`);
+    s.ok(band <= 0.25 * r.h, `${vp.id}: empty band ${Math.round(band)} px = ${Math.round((100 * band) / r.h)} % of the ${Math.round(r.h)} px hero (> 25 %)`);
+    if (content + r.hh + 48 <= rem56) s.ok(r.h <= rem56 + r.hh + 1, `${vp.id}: hero ${Math.round(r.h)} px for ${Math.round(content)} px of content (> 56rem + header ${Math.round(rem56 + r.hh)})`);
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-HERO-03', 'the star watermark sits beside the copy: at 360 and 1440 the .hero__star box intersects the vertical span of .hero__copy (it is not alone in an empty band)', { parts: ['hero'] }, async (t) => {
+  const s = soft();
+  for (const vp of [V4_VIEWPORTS[1], V4_VIEWPORTS[8]]) {
+    const P = await v4Open(t, vp); await waitHero(P);
+    const r = await ev(P, () => { const st = document.querySelector('.hero__star').getBoundingClientRect(); const c = document.querySelector('.hero__copy').getBoundingClientRect(); return { st: [st.top, st.bottom], c: [c.top, c.bottom] }; });
+    s.ok(r.st[0] < r.c[1] && r.st[1] > r.c[0], `${vp.id}: the star spans ${Math.round(r.st[0])} to ${Math.round(r.st[1])}, the copy ${Math.round(r.c[0])} to ${Math.round(r.c[1])}`);
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-HERO-04', 'no regression of HERO-LCP-01 on a phone: at 360 on Slow 4G the LCP element is still the .hero__title or the .hero__lead, never the star or a figure', { parts: ['hero'], timeout: 90_000 }, async (t) => {
+  const P = await t.open({ width: 360, height: 800, mobile: true, network: SLOW_4G, waitReady: false });
+  await P.page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 40_000 }).catch(() => {}); await P.h(); await sleep(1500);
+  const lcp = await ev(P, () => new Promise((ok) => { const out = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) out.push({ el: e.element ? window.__t.desc(e.element) : '?', copy: !!(e.element && e.element.closest('.hero__title, .hero__lead')), t: Math.round(e.startTime) }); }).observe({ type: 'largest-contentful-paint', buffered: true }); setTimeout(() => ok(out), 300); }));
+  const last = lcp[lcp.length - 1]; t.note(`LCP ${last ? `${last.el} at ${last.t} ms` : 'none'}`);
+  assert(last && last.copy, `the LCP element is ${last ? last.el : 'none'} (want .hero__title or .hero__lead)`);
+});
+
+// ───── V4-MAND: the mandate figure is a full-width card with compact steps (WS-A) ─────
+
+test('V4-MAND-01', 'mandate figure fills its column on phones and a portrait tablet (320x568, 360x800, 390x844, 412x915, 768x1024): .bezel__inner ≥ 90 % of the .story content width and the figure (.iso-svg, or the lazy img before the swap) ≥ 85 % of the card', { parts: ['mandate'], timeout: 120_000 }, async (t) => {
+  const s = soft();
+  const probe = (P) => ev(P, () => {
+    const story = document.querySelector('#mandate .story'); const cs = getComputedStyle(story); const content = story.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const card = document.querySelector('#mandate .bezel__inner'); const fig = document.querySelector('#mandate svg.iso-svg') || document.querySelector('#mandate img[data-lazy-figure]');
+    const ccs = getComputedStyle(card); const cardInner = card.clientWidth - parseFloat(ccs.paddingLeft) - parseFloat(ccs.paddingRight);
+    return { content, card: card.getBoundingClientRect().width, cardInner, fig: fig ? fig.getBoundingClientRect().width : 0, kind: fig ? fig.tagName.toLowerCase() : 'none' };
+  });
+  for (const vp of V4_PHONES_TABLET) {
+    const P = await v4Open(t, vp); await waitHero(P);
+    const before = await probe(P);   // the section is far away: the lazy img
+    await scrollToSel(P, '#mandate', 120); await sleep(1500);
+    const after = await probe(P);
+    for (const [when, r] of [['before the lazy swap', before], ['after the swap', after]]) {
+      s.ok(r.card >= 0.9 * r.content, `${vp.id} ${when}: card ${Math.round(r.card)} px of a ${Math.round(r.content)} px column (${Math.round((100 * r.card) / r.content)} %, want ≥ 90 %)`);
+      s.ok(r.fig >= 0.85 * r.cardInner || r.fig >= 0.85 * r.card, `${vp.id} ${when}: ${r.kind} ${Math.round(r.fig)} px in a ${Math.round(r.card)} px card (${Math.round((100 * r.fig) / r.card)} %, want ≥ 85 %)`);
+    }
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-MAND-02', 'mandate steps stack under the stage on phones and a portrait tablet: every .story__step left is within 2 px of the stage left and no step sits to the right of the stage (768x1024 takes the phone layout)', { parts: ['mandate'], timeout: 120_000 }, async (t) => {
+  const s = soft();
+  for (const vp of V4_PHONES_TABLET) {
+    const P = await v4Open(t, vp); await waitHero(P);
+    const r = await ev(P, () => { const st = document.querySelector('#mandate .story__stage').getBoundingClientRect(); return { st: { left: st.left, right: st.right }, steps: [...document.querySelectorAll('#mandate .story__step')].map((e) => { const x = e.getBoundingClientRect(); return { left: x.left, top: x.top + scrollY }; }), stTop: st.top + scrollY }; });
+    s.eq(r.steps.length, 7, `${vp.id}: step count`);
+    r.steps.forEach((x, i) => { s.ok(Math.abs(x.left - r.st.left) <= 2, `${vp.id}: step ${i} left ${Math.round(x.left)} vs stage left ${Math.round(r.st.left)}`); s.ok(x.left < r.st.right - 20, `${vp.id}: step ${i} sits right of the stage (left ${Math.round(x.left)} ≥ stage right ${Math.round(r.st.right)})`); });
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-MAND-03', 'mandate step pitch: for consecutive steps, (top of the next .story__num) − (bottom of this step\'s p) ≤ 240 px on phones and 768x1024 (the last step\'s bottom padding is not counted)', { parts: ['mandate'], timeout: 120_000 }, async (t) => {
+  const s = soft();
+  for (const vp of V4_PHONES_TABLET) {
+    const P = await v4Open(t, vp); await waitHero(P);
+    const gaps = await ev(P, () => { const steps = [...document.querySelectorAll('#mandate .story__step')]; return steps.slice(0, -1).map((e, i) => steps[i + 1].querySelector('.story__num').getBoundingClientRect().top - e.querySelector('p').getBoundingClientRect().bottom); });
+    t.note(`${vp.id}: gaps ${gaps.map(Math.round).join(', ')}`);
+    gaps.forEach((g, i) => s.ok(g <= 240, `${vp.id}: ${Math.round(g)} px between step ${i} and ${i + 1} (> 240)`));
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-MAND-04', 'mandate stage proportions at all 10 viewports and desktop-site: stage height ≤ 1.25 × its width; while sticky also ≤ window height − header − dock; at 844x390 the stage is not sticky', { parts: ['mandate'], timeout: 240_000 }, async (t) => {
+  const s = soft();
+  for (const vp of [...V4_VIEWPORTS, V4_DESKTOP_SITE]) {
+    const P = await v4Open(t, vp); await waitHero(P);
+    const r = await ev(P, () => { const st = document.querySelector('#mandate .story__stage'); const b = st.getBoundingClientRect(); const d = window.__t.dockRect(); return { w: b.width, h: b.height, sticky: getComputedStyle(st).position === 'sticky', ih: innerHeight, hh: window.__t.resolvePx('var(--header-h)'), dock: d ? d.height : 0 }; });
+    t.note(`${vp.id}: stage ${Math.round(r.w)}x${Math.round(r.h)} (${(r.h / r.w).toFixed(2)}), sticky ${r.sticky}`);
+    s.ok(r.h <= 1.25 * r.w + 1, `${vp.id}: stage ${Math.round(r.w)}x${Math.round(r.h)} is ${(r.h / r.w).toFixed(2)}x as tall as wide (> 1.25)`);
+    if (r.sticky) s.ok(r.h <= r.ih - r.hh - r.dock + 1, `${vp.id}: sticky stage ${Math.round(r.h)} px > window ${r.ih} − header ${Math.round(r.hh)} − dock ${Math.round(r.dock)}`);
+    if (vp.id === '844x390') s.ok(!r.sticky, '844x390: the stage must not be sticky (plain block above the steps)');
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-MAND-05', 'mandate plate on phones (320 to 412): the .progress-ring is not rendered (display none under 48rem); the readout, the dots and the "Fig 2" label do not intersect each other', { parts: ['mandate'], timeout: 120_000 }, async (t) => {
+  const s = soft();
+  for (const vp of V4_PHONES) {
+    const P = await v4Open(t, vp); await waitHero(P);
+    await scrollToSel(P, '#mandate .story__stage', 140); await sleep(900);
+    const r = await ev(P, () => {
+      const ring = document.querySelector('#mandate .progress-ring');
+      const box = (sel) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { left: b.left, right: b.right, top: b.top, bottom: b.bottom } : null; };
+      return { ringDisplay: ring ? getComputedStyle(ring).display : 'absent', ringRendered: !!(ring && ring.getClientRects().length), fig: box('#mandate .figure-plate__fig'), readout: box('#mandate .figure-plate__readout'), dots: box('#mandate .story__dots') };
+    });
+    s.ok(!r.ringRendered, `${vp.id}: .progress-ring is rendered (display ${r.ringDisplay})`);
+    const named = Object.entries({ 'Fig 2': r.fig, readout: r.readout, dots: r.dots }).filter(([, b]) => b);
+    for (let i = 0; i < named.length; i++) for (let j = i + 1; j < named.length; j++) s.ok(!rectsOverlap(named[i][1], named[j][1], 0.5), `${vp.id}: ${named[i][0]} and ${named[j][0]} intersect`);
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-MAND-06', 'mandate captions never show through above the sticky stage at 360: scrolling the steps in 25 % steps and by a 2-viewport fling, the strip between the header and the stage top is a flat colour (no step pixel)', { parts: ['mandate'], timeout: 180_000 }, async (t) => {
+  const P = await t.open({ width: 360, height: 800, mobile: true }); await waitHero(P);
+  const s = soft();
+  const geo = await ev(P, () => { const r = document.querySelector('#mandate .story__steps').getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, vh: innerHeight }; });
+  const sample = async (label) => {
+    const r = await ev(P, () => { const st = document.querySelector('#mandate .story__stage').getBoundingClientRect(); return { hb: window.__t.headerBottom(), top: st.top, bottom: st.bottom, ih: innerHeight, iw: innerWidth }; });
+    if (r.top - r.hb < 3 || r.top > r.ih || r.bottom < 0) return 0;   // no strip: nothing can show through
+    const spread = await clipSpread(P, { x: 0, y: Math.ceil(r.hb) + 1, width: r.iw, height: Math.max(1, Math.floor(r.top - r.hb) - 2) });
+    s.ok(spread <= 8, `${label}: the ${Math.round(r.top - r.hb)} px strip above the stage is not flat (pixel spread ${spread}): a caption shows through`);
+    return 1;
+  };
+  let n = 0;
+  for (let y = geo.top - geo.vh; y <= geo.top + geo.h; y += geo.vh * 0.25) { await scrollToY(P, y); await sleep(100); n += await sample(`scroll ${Math.round(y)}`); }
+  await scrollToY(P, geo.top - geo.vh);
+  for (let y = geo.top - geo.vh; y <= geo.top + geo.h; y += geo.vh * 2) { await scrollToY(P, y); await sleep(100); n += await sample(`fling to ${Math.round(y)}`); }
+  t.note(`${n} strips sampled`);
+  s.done();
+});
+test('V4-MAND-07', 'mandate step 0 is not greyed out before the first step change: its .story__num has opacity 1 at 360 right after load, and when the page loads on #mandate', { parts: ['mandate'], timeout: 90_000 }, async (t) => {
+  const s = soft();
+  const P = await t.open({ width: 360, height: 800, mobile: true });
+  s.eq(await ev(P, () => window.__t.effOpacity(document.querySelector('#mandate .story__step .story__num'))), 1, 'step 0 number opacity after load');
+  await t.closeAll();
+  const H = await t.open({ width: 360, height: 800, mobile: true, hash: '#mandate' }); await sleep(1200);
+  s.eq(await ev(H, () => window.__t.effOpacity(document.querySelector('#mandate .story__step .story__num'))), 1, 'step 0 number opacity when loading on #mandate');
+  s.done();
+});
+
+// ───── V4-PERF: scroll, idle cost, tap latency, bytes and trigger budget ─────
+
+test('V4-PERF-01', 'home at 360 (4x CPU, Slow 4G), a full-page wheel scroll at 1,200 px/s: no long task > 100 ms, ≤ 5 frames > 50 ms, main thread busy ≤ 45 % of the scroll time (better of 2 runs)', { isolate: true, timeout: 420_000 }, async (t) => {
+  if (NO_PERF) skip('--no-perf');
+  const runs = [];
+  for (let i = 0; i < 2; i++) {
+    const P = await t.open({ width: 360, height: 800, mobile: true, cpu: 4, network: SLOW_4G, waitReady: false });
+    await P.page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 60_000 }).catch(() => {});
+    await P.h(); await sleep(3000);
+    runs.push(await wheelThrough(P));
+    await t.closeAll();
+  }
+  const score = (r) => Math.max(r.ltMax / 100, r.over50 / 5, r.busy / 0.45);
+  const best = runs.reduce((a, b) => (score(b) < score(a) ? b : a));
+  t.note(runs.map((r, i) => `run ${i + 1}: ${r.over50} frames > 50 ms (max ${r.maxFrame}), ${r.lt} long tasks (max ${r.ltMax} ms), busy ${(100 * r.busy).toFixed(0)} % of ${(r.wall / 1000).toFixed(1)} s, ${r.scrolled} px`).join('; '));
+  const s = soft();
+  s.ok(best.scrolled > 5000, `the scroll only reached ${best.scrolled} px`);
+  s.ok(best.ltMax <= 100, `a long task of ${best.ltMax} ms while scrolling (> 100)`);
+  s.ok(best.over50 <= 5, `${best.over50} frames > 50 ms while scrolling (> 5)`);
+  s.ok(best.busy <= 0.45, `main thread busy ${(100 * best.busy).toFixed(0)} % of the scroll time (> 45 %)`);
+  s.done();
+});
+test('V4-PERF-02', 'home at 360 (4x CPU): idle for 4 s with the gold ticker in view costs ≤ 120 ms of main thread per second; with the marquee paused by its toggle ≤ 60', { parts: ['marquee'], isolate: true, timeout: 120_000 }, async (t) => {
+  if (NO_PERF) skip('--no-perf');
+  const P = await t.open({ width: 360, height: 800, mobile: true, cpu: 4 }); await waitHero(P, 8000);
+  await scrollToSel(P, '.ticker', 200); await sleep(1500);
+  const running = await ev(P, () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.ticker')).length);
+  const run = await idleCost(P); t.note(`running ${run.toFixed(0)} ms/s (${running} running animations in the ticker)`);
+  const s = soft(); s.ok(run <= 120, `idle with the ticker in view: ${run.toFixed(0)} ms/s (> 120)`);
+  await P.page.click('.ticker__toggle'); await sleep(600);
+  s.eq(await attr(P, '.ticker__toggle', 'aria-pressed'), 'true', 'the toggle did not pause the ticker');
+  const paused = await idleCost(P); t.note(`paused ${paused.toFixed(0)} ms/s`);
+  s.ok(paused <= 60, `idle with the ticker paused: ${paused.toFixed(0)} ms/s (> 60)`);
+  s.done();
+});
+test('V4-PERF-03', 'mandate figure idle cost: at 360 (4x CPU) idle for 4 s with the steps in view ≤ 120 ms/s and no running iso-flow animation under 48rem; on desktop every iso-flow animation has a finite iteration count', { parts: ['mandate'], isolate: true, timeout: 150_000 }, async (t) => {
+  if (NO_PERF) skip('--no-perf');
+  const s = soft();
+  const P = await t.open({ width: 360, height: 800, mobile: true, cpu: 4 }); await waitHero(P, 8000);
+  await scrollToSel(P, '#mandate', 100); await sleep(1500);
+  for (const i of [2, 4]) { await toCaption(P, '#mandate', i); await sleep(500); }
+  const flow = await ev(P, () => document.getAnimations().filter((a) => a.animationName === 'iso-flow' && a.playState === 'running').length);
+  s.eq(flow, 0, 'running iso-flow animations at 360');
+  const cost = await idleCost(P); t.note(`360 idle ${cost.toFixed(0)} ms/s`);
+  s.ok(cost <= 120, `idle with the mandate steps in view: ${cost.toFixed(0)} ms/s (> 120)`);
+  await t.closeAll();
+  const D = await t.open({ width: 1440, height: 900 }); await waitHero(D);
+  await scrollToSel(D, '#mandate', 100); await sleep(1500);
+  for (const i of [1, 3, 5]) { await toCaption(D, '#mandate', i); await sleep(400); }
+  const its = await ev(D, () => document.getAnimations().filter((a) => a.animationName === 'iso-flow').map((a) => a.effect.getComputedTiming().iterations));
+  s.ok(its.every((n) => Number.isFinite(n)), `desktop iso-flow iteration counts: ${its.join(',')} (must be finite)`);
+  s.done();
+});
+test('V4-PERF-04', 'cases.html at 360 (4x CPU): tapping each filter (Signature, Results, Current, All) takes ≤ 200 ms by Event Timing (target 150) and the count text updates; a rapid double tap settles on the last filter; also under reduced motion', { pages: ['cases'], parts: ['cases-page'], isolate: true, timeout: 180_000 }, async (t) => {
+  if (NO_PERF) skip('--no-perf');
+  const s = soft(); const notes = [];
+  for (const reduced of [false, true]) {
+    const P = await t.open({ width: 360, height: 800, mobile: true, cpu: 4, path: '/cases.html', reducedMotion: reduced ? 'reduce' : 'no-preference' }); await waitHero(P, 8000);
+    await eventTimer(P); await sleep(800);
+    const want = { signature: 6, results: 6, current: 7, all: 19 };
+    for (const f of ['signature', 'results', 'current', 'all']) {
+      let best = Infinity;
+      for (let attempt = 0; attempt < 3 && best > 200; attempt++) {   // a throttled run is noisy: the best of up to three taps of the same filter
+        if (attempt) { await P.page.tap(`#cases .filter[data-filter="${f === 'all' ? 'signature' : 'all'}"]`); await sleep(900); }
+        await eventReset(P); await P.page.tap(`#cases .filter[data-filter="${f}"]`); await sleep(1200);
+        best = Math.min(best, await eventMax(P));
+      }
+      notes.push(`${reduced ? 'RM ' : ''}${f} ${best} ms`);
+      s.ok(best <= 200, `${reduced ? 'reduced motion: ' : ''}filter ${f}: ${best} ms (> 200)`);
+      s.eq(await txt(P, '.cases__count'), `Showing ${want[f]} projects`, `${f}: count text`);
+    }
+    if (!reduced) {   // rapid double tap
+      await P.page.tap('#cases .filter[data-filter="signature"]'); await sleep(60); await P.page.tap('#cases .filter[data-filter="results"]'); await galSettled(P); await sleep(400);
+      s.eq(await txt(P, '.cases__count'), 'Showing 6 projects', 'after a rapid double tap');
+      const cats = await caseVisible(P); s.ok(cats.length === 6 && cats.every((c) => c === 'results'), `rapid double tap left ${cats.join(',')} visible`);
+      s.eq(await attr(P, '#cases .filter[data-filter="results"]', 'aria-pressed'), 'true', 'the last filter is not pressed');
+    }
+    await t.closeAll();
+  }
+  t.note(notes.join('; '));
+  s.done();
+});
+test('V4-PERF-05', 'home at 360 (4x CPU): the dock "More" tap opens the sheet in ≤ 150 ms by Event Timing; .sheet and its backdrop carry no backdrop-filter under 64rem; Escape closes it and focus returns to More', { parts: ['dock', 'sheet'], isolate: true, timeout: 120_000 }, async (t) => {
+  if (NO_PERF) skip('--no-perf');
+  const P = await t.open({ width: 360, height: 800, mobile: true, cpu: 4 }); await waitHero(P, 8000);
+  await eventTimer(P); await sleep(800); const s = soft(); const times = [];
+  for (let i = 0; i < 3; i++) {
+    await eventReset(P); await P.page.tap('[data-testid="dock-more"]'); await sleep(900);
+    times.push(await eventMax(P));
+    if (i === 0) {
+      const bf = await ev(P, () => { const sh = document.querySelector('#more-sheet'); const bd = getComputedStyle(sh, '::backdrop'); return { sheet: getComputedStyle(sh).backdropFilter, backdrop: bd.backdropFilter, open: sh.open }; });
+      s.ok(bf.open, 'the sheet did not open'); s.ok(!bf.sheet || bf.sheet === 'none', `.sheet backdrop-filter: ${bf.sheet}`); s.ok(!bf.backdrop || bf.backdrop === 'none', `.sheet::backdrop backdrop-filter: ${bf.backdrop}`);
+    }
+    await P.page.keyboard.press('Escape'); await sleep(700);
+    if (i === 0) { s.ok(!(await ev(P, () => document.querySelector('#more-sheet').open)), 'Escape did not close the sheet'); s.eq(await ev(P, () => document.activeElement && document.activeElement.getAttribute('data-testid')), 'dock-more', 'focus did not return to More'); }
+  }
+  const best = Math.min(...times); t.note(`sheet open: ${times.join(', ')} ms`);
+  s.ok(best <= 150, `the sheet open event took ${best} ms (> 150; best of 3)`);
+  s.done();
+});
+test('V4-PERF-06', 'home image bytes at 360 before scroll (DPR 1, 2 and 3): ≤ 120 KB gzip; compass-star-720.webp ≤ 40 KB; every assets/img/brand/*.webp used on the page ≤ 40 KB', { timeout: 120_000 }, async (t) => {
+  const s = soft();
+  const html = env.pageHtml.index; const used = [...new Set([...html.matchAll(/assets\/img\/brand\/[\w.-]+\.webp/g)].map((m) => m[0]))];
+  used.forEach((f) => { if (exists(f)) s.ok(fs.statSync(path.join(ROOT, f)).size <= 40 * 1024, `${f} is ${(fs.statSync(path.join(ROOT, f)).size / 1024).toFixed(1)} KB (> 40)`); });
+  if (exists('assets/img/brand/compass-star-720.webp')) s.ok(fs.statSync(path.join(ROOT, 'assets/img/brand/compass-star-720.webp')).size <= 40 * 1024, `compass-star-720.webp is ${(fs.statSync(path.join(ROOT, 'assets/img/brand/compass-star-720.webp')).size / 1024).toFixed(1)} KB (> 40)`);
+  for (const dpr of [1, 2, 3]) {
+    const P = await t.open({ width: 360, height: 800, mobile: true, deviceScaleFactor: dpr }); await waitHero(P); await sleep(1200);
+    const imgs = [...new Set(P.responses.filter((x) => x.type === 'image').map((x) => x.url))];
+    const bytes = imgs.reduce((n, u) => n + (gzipOf(u)?.gz || 0), 0);
+    t.note(`DPR ${dpr}: ${(bytes / 1024).toFixed(1)} KB (${imgs.length} images)`);
+    s.ok(bytes <= 120 * 1024, `DPR ${dpr}: first-load images ${(bytes / 1024).toFixed(1)} KB gzip > 120 KB: ${imgs.map((u) => u.replace(env.base, '')).join(', ')}`);
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-PERF-07', 'ScrollTrigger budget on home: ≤ 50 triggers after data-ready (and again 3 s later) at 360 and at 1440; 0 scrubbed triggers and no liquid.js request on a phone; the count holds after resizing 1440 to 360 and back (matchMedia revert)', { timeout: 150_000 }, async (t) => {
+  const s = soft();
+  const count = (P) => ev(P, () => { const a = window.ScrollTrigger ? window.ScrollTrigger.getAll() : []; return { n: a.length, scrub: a.filter((x) => x.vars && x.vars.scrub).length }; });
+  for (const vp of [V4_VIEWPORTS[1], V4_VIEWPORTS[8]]) {
+    const P = await v4Open(t, vp);
+    const a = await count(P); await sleep(3000); const b = await count(P);
+    t.note(`${vp.id}: ${a.n} at ready, ${b.n} after 3 s, ${b.scrub} scrubbed`);
+    s.ok(a.n <= 50, `${vp.id}: ${a.n} ScrollTriggers at data-ready (> 50)`); s.ok(b.n <= 50, `${vp.id}: ${b.n} ScrollTriggers 3 s later (> 50)`);
+    if (vp.w < 768) {
+      s.eq(b.scrub, 0, `${vp.id}: scrubbed triggers`);
+      s.ok(!P.responses.some((r) => /\/liquid\.js/.test(r.url)), `${vp.id}: js/core/liquid.js was requested on a phone`);
+      s.ok(!P.responses.some((r) => /SplitText/.test(r.url)), `${vp.id}: SplitText was requested on a phone`);
+    }
+    await t.closeAll();
+  }
+  const R = await t.open({ width: 1440, height: 900 }); await sleep(1500);
+  await R.page.setViewportSize({ width: 360, height: 800 }); await sleep(1500);
+  const small = await count(R); s.ok(small.n <= 50, `after resizing to 360: ${small.n} triggers (> 50)`); s.eq(small.scrub, 0, 'after resizing to 360: scrubbed triggers');
+  await R.page.setViewportSize({ width: 1440, height: 900 }); await sleep(1500);
+  const big = await count(R); s.ok(big.n <= 50, `after resizing back to 1440: ${big.n} triggers (> 50)`);
+  s.done();
+});
+
+// ───── V4-FAB: the WhatsApp button steps away while scrolling down on phones (WS-B) ─────
+
+test('V4-FAB-01', 'FAB at 360: after scrolling down 2 viewports it is hidden (opacity 0 or moved off-screen); after 1.5 s idle or a scroll up it is visible and hit-testable; inside #contact it stays hidden; under reduced motion it never carries a transform (opacity only)', { parts: ['fab'], timeout: 120_000 }, async (t) => {
+  const state = (P) => ev(P, () => { const f = document.querySelector('a.wa-fab'); const r = f.getBoundingClientRect(); const cs = getComputedStyle(f); const cx = r.left + r.width / 2, cy = r.top + r.height / 2; const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, cx)), Math.min(innerHeight - 1, Math.max(0, cy)));
+    const off = r.right <= 0 || r.left >= innerWidth || r.top >= innerHeight || r.bottom <= 0; return { op: window.__t.effOpacity(f), vis: cs.visibility, pe: cs.pointerEvents, off, hit: !!(top && f.contains(top)), tf: cs.transform, w: r.width, h: r.height }; });
+  const hidden = (x) => x.op < 0.05 || x.vis === 'hidden' || x.off || x.pe === 'none';
+  const s = soft();
+  const P = await t.open({ width: 360, height: 800, mobile: true }); await waitHero(P);
+  const walk = async (to, stepPx = 400) => { await ev(P, async ({ to, stepPx }) => { let y = scrollY; const dir = to > y ? 1 : -1; while (dir * (to - y) > 0) { y += dir * Math.min(stepPx, Math.abs(to - y)); window.scrollTo({ top: y, behavior: 'instant' }); await new Promise((ok) => setTimeout(ok, 60)); } }, { to, stepPx }); };
+  const start = await state(P); s.ok(!hidden(start) && start.hit, 'the FAB is not visible and tappable at the top');
+  await walk(1600); await sleep(350);
+  const down = await state(P); s.ok(hidden(down), `after scrolling down 2 viewports the FAB is still shown (opacity ${down.op.toFixed(2)}, hit ${down.hit})`);
+  await sleep(1500); const idle = await state(P); s.ok(!hidden(idle) && idle.hit && idle.w >= 48 && idle.h >= 48, `1.5 s after the scroll stopped the FAB is not back (opacity ${idle.op.toFixed(2)}, hit ${idle.hit}, ${Math.round(idle.w)}x${Math.round(idle.h)})`);
+  await walk(2600); await sleep(350); s.ok(hidden(await state(P)), 'the FAB did not step away on the second scroll down');
+  await walk(2300, 80); await sleep(350); const up = await state(P); s.ok(!hidden(up) && up.hit, `a scroll up did not bring the FAB back (opacity ${up.op.toFixed(2)})`);
+  await scrollToSel(P, '#contact', 120); await sleep(900); const inContact = await state(P); s.ok(hidden(inContact), 'the FAB is shown inside #contact');
+  await walk(await ev(P, () => scrollY - 150), 50); await sleep(1700); s.ok(hidden(await state(P)), 'the FAB came back while still inside #contact (scroll up / idle)');
+  await t.closeAll();
+  const R = await t.open({ width: 360, height: 800, mobile: true, reducedMotion: 'reduce' }); await waitHero(R);
+  for (const y of [0, 1600, 2600]) { await ev(R, (y) => window.scrollTo({ top: y, behavior: 'instant' }), y); await sleep(400); const x = await state(R); s.ok(x.tf === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(x.tf), `reduced motion: the FAB has transform ${x.tf} at ${y}`); s.ok(x.op === 1 || x.op < 0.05, `reduced motion: the FAB opacity ${x.op} (opacity only: 1 or hidden)`); }
+  s.done();
+});
+
+// ───── V4-CASE: maquettes stay inside their tile; legacy tiles have no empty band ─────
+
+test('V4-CASE-01', 'tiles at 360 (home block and cases.html): every .case__maquette box is inside its .case__visual box (±1 px, parallax cleared); a tile without a maquette (strip) has no vertical empty band > 120 px; the same after filtering', { pages: ['index', 'cases'], parts: ['cases', 'cases-page'], timeout: 150_000 }, async (t) => {
+  const s = soft();
+  const check = async (P, label) => {
+    const slugs = await ev(P, () => [...document.querySelectorAll('#cases article.case')].filter((a) => a.getClientRects().length).map((a) => a.dataset.slug));
+    for (const slug of slugs) {
+      await scrollToSel(P, `#case-${slug}`, 160); await sleep(450);
+      const r = await ev(P, (slug) => {
+        const a = document.querySelector(`#case-${slug}`); const v = a.querySelector('.case__visual'); const m = a.querySelector('.case__maquette'); const pl = a.querySelector('.case__plate'); const tb = a.getBoundingClientRect(); const pb = pl.getBoundingClientRect();
+        let inside = null;
+        if (m) { const keep = m.style.transform; m.style.transform = 'none'; const vb = v.getBoundingClientRect(), mb = m.getBoundingClientRect(); inside = { l: mb.left - vb.left, r: vb.right - mb.right, t: mb.top - vb.top, b: vb.bottom - mb.bottom }; m.style.transform = keep; }
+        return { inside, strip: a.classList.contains('case--strip') || !m, top: pb.top - tb.top, bottom: tb.bottom - pb.bottom };
+      }, slug);
+      if (r.inside) for (const [k, v] of Object.entries(r.inside)) s.ok(v >= -1, `${label} ${slug}: the maquette is ${Math.round(-v)} px outside its tile (${k})`);
+      if (r.strip) { s.ok(r.top <= 120, `${label} ${slug}: ${Math.round(r.top)} px empty above the plate`); s.ok(r.bottom <= 120, `${label} ${slug}: ${Math.round(r.bottom)} px empty below the plate`); }
+    }
+  };
+  for (const pg of pagesSel()) {
+    if (!['index', 'cases'].includes(pg.id)) continue;
+    const P = await t.open({ width: 360, height: 800, mobile: true, path: pg.path }); await waitHero(P);
+    await check(P, `${pg.file} rest`);
+    if (pg.id === 'cases') { for (const f of ['results', 'current']) { await P.page.tap(`#cases .filter[data-filter="${f}"]`); await galSettled(P); await sleep(400); await check(P, `${pg.file} filter ${f}`); } }
+    await t.closeAll();
+  }
+  s.done();
+});
+
+// ───── V4-ALLY: no brand name breaks mid-word on a phone ─────
+
+// Counts, per word of the text inside `sel`, the line boxes its characters occupy (> 1 means the word was split), and the boxes that leave their cell.
+const wordSplitProbe = (P, sels, cellSel) => ev(P, ([sels, cellSel]) => {
+  const out = [];
+  for (const el of document.querySelectorAll(sels)) {
+    if (!el.getClientRects().length) continue;
+    const cell = el.closest(cellSel) || el; const cr = cell.getBoundingClientRect();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent;
+      for (const m of text.matchAll(/\S+/g)) {
+        const range = document.createRange(); range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0.5);
+        const lines = new Set(rects.map((r) => Math.round(r.top / 4)));
+        if (lines.size > 1) out.push(`"${m[0]}" splits over ${lines.size} lines in ${el.className.split(' ')[0]}`);
+        for (const r of rects) if (r.left < cr.left - 1 || r.right > cr.right + 1) { out.push(`"${m[0]}" is ${Math.round(Math.max(cr.left - r.left, r.right - cr.right))} px outside its cell (${el.className.split(' ')[0]})`); break; }
+      }
+    }
+    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`${el.className.split(' ')[0]} "${el.textContent.trim().slice(0, 20)}" overflows its own box (${el.scrollWidth} > ${el.clientWidth})`);
+  }
+  return out;
+}, [sels, cellSel]);
+test('V4-ALLY-01', 'alliances at 320, 360 and 390: no word of a wordmark, offer figure or offer label breaks across lines (per-word Range line boxes) and no text box leaves its cell; the same with the web fonts blocked', { parts: ['alliances'], timeout: 150_000 }, async (t) => {
+  const s = soft();
+  for (const blockFonts of [false, true]) {
+    for (const vp of [V4_VIEWPORTS[0], V4_VIEWPORTS[1], V4_VIEWPORTS[2]]) {
+      const P = await v4Open(t, vp, blockFonts ? { route: async (page, Q) => { await page.route(/\.woff2?(\?|$)/, (r) => { Q.aborted.add(r.request().url()); return r.abort(); }); } } : {});
+      await scrollToSel(P, '#alliances', 80); await sleep(1500); await scrollToSel(P, '.alliances__offers-shell', 200); await sleep(1200);
+      const wm = await wordSplitProbe(P, '#alliances .wordmark, #alliances .ally__more, #alliances .ally__note', '.ally');
+      const of = await wordSplitProbe(P, '#alliances .offer__figure, #alliances .offer__label', '.offer');
+      [...wm, ...of].slice(0, 8).forEach((x) => s.ok(false, `${vp.id}${blockFonts ? ' (fonts blocked)' : ''}: ${x}`));
+      const n = await count(P, '#alliances .ally .wordmark'); s.eq(n, 12, `${vp.id}: wordmark count`);
+      await t.closeAll();
+    }
+  }
+  s.done();
+});
+
+// ───── V4-RESP: no overflow, no tiny text, no broken images, nothing left transparent (all pages, all sizes) ─────
+
+// The audit's walk (V4-AUDIT $V4/scripts/walk.mjs): in-view checks run in the page.
+const V4_WALK = () => {
+  const vh = innerHeight, vw = innerWidth, out = { overflowX: document.documentElement.scrollWidth - vw, tiny: [], broken: [], faint: [] };
+  const eff = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); o *= Number(cs.opacity); if (cs.visibility === 'hidden' || cs.display === 'none') return 0; } return o; };
+  const label = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : ''}`;
+  const texts = [...document.querySelectorAll('h1,h2,h3,h4,p,li,a,button,span,b,small,dt,dd,td,th,label,figcaption,blockquote,summary')].filter((e) => {
+    if (e.closest('[aria-hidden="true"],.visually-hidden,.sr-only,dialog:not([open]),[hidden],template,noscript,.liquid-layer,svg')) return false;
+    if (!window.__t.ownText(e)) return false;
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 60 && r.top < vh - 60 && r.right > 0 && r.left < vw;
+  });
+  for (const e of texts) {
+    const cs = getComputedStyle(e); const fs = parseFloat(cs.fontSize);
+    if (fs < 13) out.tiny.push(`${label(e)} ${fs}px "${e.textContent.trim().slice(0, 25)}"`);
+    const o = eff(e); if (o < 0.5) out.faint.push(`${label(e)} opacity ${o.toFixed(2)} "${e.textContent.trim().slice(0, 25)}"`);
+  }
+  document.querySelectorAll('img').forEach((i) => { const r = i.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh && r.width > 0 && getComputedStyle(i).visibility !== 'hidden' && !i.closest('[hidden], dialog:not([open])') && (!i.complete || !i.naturalWidth)) out.broken.push(label(i) + ' ' + (i.currentSrc || i.src).split('/').pop()); });
+  out.tiny = [...new Set(out.tiny)]; out.faint = [...new Set(out.faint)];
+  return out;
+};
+test('V4-RESP-01', 'all 10 viewports and desktop-site, every page, walking the page in steps: scrollWidth equals innerWidth; no visible text under 13 px; no image with naturalWidth 0 in view', { pages: ALL_PAGES, timeout: 900_000 }, async (t) => {
+  const s = soft();
+  for (const pg of pagesSel()) {
+    for (const vp of [...V4_VIEWPORTS, V4_DESKTOP_SITE]) {
+      if (vp.site && pg.id !== 'index') continue;
+      const P = await v4Open(t, vp, { path: pg.path }); await waitHero(P); await sleep(300);
+      const tiny = new Set(), broken = new Set(); let over = 0;
+      const stepPx = Math.round(vp.h * 0.85);
+      for (let y = 0; ; y += stepPx) {
+        const max = await ev(P, () => document.documentElement.scrollHeight - innerHeight);
+        await ev(P, (y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.min(y, max)); await sleep(vp.w < 1280 ? 220 : 120);
+        const r = await ev(P, V4_WALK);
+        over = Math.max(over, r.overflowX); r.tiny.forEach((x) => tiny.add(x)); r.broken.forEach((x) => broken.add(x));
+        if (y >= max) break;
+      }
+      s.eq(over <= 0, true, `${pg.file} ${vp.id}: horizontal overflow ${over} px`);
+      [...tiny].slice(0, 5).forEach((x) => s.ok(false, `${pg.file} ${vp.id}: text under 13 px: ${x}`));
+      [...broken].slice(0, 5).forEach((x) => s.ok(false, `${pg.file} ${vp.id}: image with no pixels in view: ${x}`));
+      await t.closeAll();
+    }
+  }
+  s.done();
+});
+test('V4-RESP-02', 'landscape phones (844x390, 667x375): header + dock take ≤ 25 % of the window height once scrolled; at the top the hero lead is not partly hidden under the dock', { parts: ['header', 'dock', 'hero'], timeout: 120_000 }, async (t) => {
+  const s = soft();
+  for (const [w, h] of [[844, 390], [667, 375]]) {
+    const P = await t.open({ width: w, height: h, mobile: true }); await waitHero(P);
+    const dockTop = await ev(P, () => { const d = window.__t.dockRect(); return d ? d.top : null; });
+    const lead = await v4Rect(P, '.hero__lead');
+    if (dockTop !== null && lead) s.ok(lead.bottom <= dockTop + 0.5 || lead.top >= dockTop - 0.5 && lead.top >= h || lead.top >= h, `${w}x${h} at the top: the hero lead (${Math.round(lead.top)} to ${Math.round(lead.bottom)}) is partly under the dock (top ${Math.round(dockTop)})`);
+    for (const y of [900, 1800]) {
+      await ev(P, async (y) => { let c = scrollY; while (c < y) { c = Math.min(y, c + 200); window.scrollTo({ top: c, behavior: 'instant' }); await new Promise((ok) => setTimeout(ok, 50)); } }, y); await sleep(900);
+      const r = await ev(P, () => { const hd = document.querySelector('#site-header'); const hr = hd.getBoundingClientRect(); const d = window.__t.dockRect(); return { header: Math.max(0, Math.min(innerHeight, hr.bottom) - Math.max(0, hr.top)), dock: d ? d.height : 0, ih: innerHeight }; });
+      s.ok(r.header + r.dock <= 0.25 * r.ih + 0.5, `${w}x${h} at ${y}: header ${Math.round(r.header)} + dock ${Math.round(r.dock)} = ${Math.round(((r.header + r.dock) / r.ih) * 100)} % of ${r.ih} (> 25 %)`);
+    }
+    await t.closeAll();
+  }
+  s.done();
+});
+test('V4-RESP-03', 'after a full scroll-through, at the final scroll position, no visible text in the window has an effective opacity < 0.5 (all 10 viewports and desktop-site; #faq last item and the footer included)', { pages: ['index'], timeout: 900_000 }, async (t) => {
+  const s = soft();
+  for (const vp of [...V4_VIEWPORTS, V4_DESKTOP_SITE]) {
+    const P = await v4Open(t, vp);
+    await waitHero(P); await scrollThrough(P, { step: 0.7, pause: vp.w < 1280 ? 160 : 90 }); await sleep(1200);
+    const r = await ev(P, V4_WALK);
+    r.faint.slice(0, 6).forEach((x) => s.ok(false, `${vp.id}: ${x} at the final scroll position`));
+    const last = await ev(P, () => { const items = document.querySelectorAll('#faq details.faq__item'); const f = items[items.length - 1]; return f ? window.__t.effOpacity(f.querySelector('summary')) : 1; });
+    s.ok(last >= 0.5, `${vp.id}: the last FAQ question has opacity ${last}`);
+    await t.closeAll();
+  }
+  s.done();
+});
+
 async function main() {
   if (ARGS.list) { for (const c of CASES_REG) console.log(`${c.id.padEnd(22)} ${c.title}`); return 0; }
   const results = [];
@@ -5483,7 +6027,7 @@ async function main() {
       if (c.browser && !env.hasIndex) skip('index.html not built');
       for (const q of c.parts) {
         const [p, need] = q.split('@');
-        const st = env.partStatus[p];
+        const st = env.partStatus[PART_STATUS_ALIAS[p] || p];
         if (!st || st.state === 'missing') skip(`${p} not in the page yet`);
         if (st.state === 'stub') skip(`${p} is still a starter (${st.why})`);
         if (need === 'v2' && st.legacy) skip(`${p} still has v1 markup (${st.legacy})`);

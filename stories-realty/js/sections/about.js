@@ -19,12 +19,11 @@ export default function init(root, { motion }) {
     if (frame) {
       motion.unmask(frame);
       if (offset && dist) {
-        gsap.from(offset, {
-          x: -dist, y: -dist, duration: slow ? 0.9 : 0.7, ease: 'expo.out', delay: 0.15, clearProps: 'transform',
-          scrollTrigger: { trigger: frame, start: 'top 88%', once: true },
-        });
+        const slide = gsap.from(offset, { x: -dist, y: -dist, duration: slow ? 0.9 : 0.7, ease: 'expo.out', delay: 0.15, clearProps: 'transform', paused: true });
+        motion.enter([frame], () => slide.play());
       }
-      if (mark) motion.parallax(mark, { amount: 6, trigger: frame });
+      // The star drift is a scrub: tablet and desktop only (V4 audit F4).
+      if (mark && slow) motion.parallax(mark, { amount: 6, trigger: frame });
     }
     motion.rise(copy, { stagger: 0.08 });
     motion.rise(marks, { y: 8, stagger: 0.04 });

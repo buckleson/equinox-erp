@@ -24,11 +24,17 @@
 
   html:has(dialog[open]) .wa-fab,
   html[data-scroll-lock] .wa-fab,
-  .wa-fab[data-hidden] {
+  .wa-fab[data-hidden],
+  .wa-fab[data-away] {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transform: scale(0.8);
+  }
+
+  /* I-07: under 64rem the button steps away while the user reads downwards (fab.js sets data-away). */
+  @media (prefers-reduced-motion: reduce) {
+    .wa-fab[data-away] { transform: none; }
   }
 
   @media (hover: hover) {

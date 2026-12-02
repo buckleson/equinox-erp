@@ -46,6 +46,7 @@ function initMotion() {
   let mm;
   const api = {};
   let refreshTimer = 0;
+  let refreshIdle = 0;
 
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
   if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded' });
@@ -114,32 +115,58 @@ function initMotion() {
   let pending = false;
   function hold() { held = true; }
   function release() { held = false; if (pending && ScrollTrigger) { pending = false; ScrollTrigger.refresh(); } }
-  function refresh() {
+  function refresh({ idle = false } = {}) {
     if (!ScrollTrigger) return;
     if (held) { pending = true; return; }
     clearTimeout(refreshTimer);
+    if (idle && window.requestIdleCallback) {
+      cancelIdleCallback(refreshIdle);
+      refreshIdle = requestIdleCallback(() => ScrollTrigger.refresh(), { timeout: 300 });
+      return;
+    }
     refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
   }
 
   const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
   const inactive = () => !enabled || !ScrollTrigger;
 
-  function rise(targets, { y, stagger, start = 'top 88%', batchMax = 8 } = {}) {
+  const lineOf = (start) => {
+    const m = /(\d+(?:\.\d+)?)\s*%/.exec(String(start));
+    return m ? Number(m[1]) / 100 : /bottom/.test(String(start)) ? 1 : /center/.test(String(start)) ? 0.5 : 0.88;
+  };
+  function enter(els, fire, { start = 'top 88%', batchMax = 8 } = {}) {
+    if (inactive() || !els.length) return [];
+    const pending = new Set(els);
+    const frac = lineOf(start);
+    const check = () => {
+      const limit = window.innerHeight * frac;
+      const ready = [];
+      for (const el of pending) if (el.getClientRects().length && el.getBoundingClientRect().top <= limit) ready.push(el);
+      if (!ready.length) return;
+      ready.forEach((el) => pending.delete(el));
+      for (let i = 0; i < ready.length; i += batchMax) fire(ready.slice(i, i + batchMax));
+      if (!pending.size && st) st.kill();
+    };
+    let st = null;
+    st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: check, onRefresh: check });
+    check();
+    return [st];
+  }
+
+  function rise(targets, { y, stagger, start = 'top 88%', batchMax = 8, also } = {}) {
     const els = inactive() ? [] : toArray(targets);
     if (!els.length) return [];
     const phone = env.mob();
     const dist = y ?? (phone ? 16 : 24);
     const gap = stagger ?? (phone ? 0.05 : 0.06);
     gsap.set(els, { autoAlpha: 0, y: dist });
-    return ScrollTrigger.batch(els, {
-      start,
-      once: true,
-      batchMax,
-      onEnter: (batch) => gsap.to(batch, {
+    return enter(els, (batch) => {
+      gsap.to(batch, {
         autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: gap, overwrite: true,
         clearProps: 'opacity,visibility,transform',
-      }),
-    });
+      });
+      if (also) also(batch);   // extra work for the same group, on the same trigger
+    }, { start, batchMax });
   }
 
   function unmask(targets, { from, start = 'top 88%' } = {}) {
@@ -155,18 +182,13 @@ function initMotion() {
       gsap.set(el, { clipPath: clip(el, inset) });
       gsap.set(media.get(el), { scale: 1.12 });
     });
-    return ScrollTrigger.batch(els, {
-      start,
-      once: true,
-      batchMax: 6,
-      onEnter: (batch) => {
-        gsap.to(batch, {
-          clipPath: (i, el) => clip(el, '0% 0% 0% 0%'), duration: phone ? 0.7 : 0.9, ease: 'expo.out',
-          stagger: 0.08, overwrite: true, clearProps: 'clipPath',
-        });
-        gsap.to(batch.flatMap((el) => media.get(el)), { scale: 1, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' });
-      },
-    });
+    return enter(els, (batch) => {
+      gsap.to(batch, {
+        clipPath: (i, el) => clip(el, '0% 0% 0% 0%'), duration: phone ? 0.7 : 0.9, ease: 'expo.out',
+        stagger: 0.08, overwrite: true, clearProps: 'clipPath',
+      });
+      gsap.to(batch.flatMap((el) => media.get(el)), { scale: 1, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' });
+    }, { start, batchMax: 6 });
   }
 
   function parallax(el, { amount = 6, trigger } = {}) {
@@ -188,25 +210,49 @@ function initMotion() {
     });
   }
 
-  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, rise, unmask, parallax, draw });
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, enter, rise, unmask, parallax, draw });
 
+  const leadOf = (heading) => {
+    const head = heading.closest('.section-head');
+    return (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
+  };
   const revealHeadings = () => {
     const below = qsa('[data-reveal="heading"]').filter((h) => h.getBoundingClientRect().top > window.innerHeight * 0.9);
     if (!below.length) return;
-    load('SplitText').then((Split) => {
-      if (!Split) return;
-      below.forEach((heading) => inView(heading, () => media(() => {
-        const trigger = { trigger: heading, start: 'top 85%', once: true };
-        Split.create(heading, {
-          type: 'lines',
-          mask: 'lines',
-          autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+    media('mob', () => {
+      const els = below.flatMap((heading) => [heading, leadOf(heading)]).filter(Boolean);
+      rise([...new Set(els)], { y: 12, stagger: 0.08, start: 'top 85%' });
+    });
+    media('wide', (ctx) => {
+      let alive = true;
+      const stops = [];
+      load('SplitText').then((Split) => {
+        if (!Split || !alive) return;
+        const players = new Map();
+        const done = new Set();
+        const leads = new Map();
+        ctx.add(() => {
+          below.forEach((heading) => {
+            const lead = leadOf(heading);
+            if (lead) leads.set(heading, gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', paused: true }));
+          });
+          enter(below, (batch) => batch.forEach((heading) => { done.add(heading); players.get(heading)?.(); leads.get(heading)?.play(); }), { start: 'top 85%' });
         });
-        const head = heading.closest('.section-head');
-        const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
-        if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
-      }), { rootMargin: '0px 0px 60% 0px' }));
+        below.forEach((heading) => stops.push(inView(heading, () => ctx.add(() => {
+          if (!alive) return;
+          Split.create(heading, {
+            type: 'lines',
+            mask: 'lines',
+            autoSplit: true,
+            onSplit: (self) => {
+              const tween = gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, paused: true });
+              if (done.has(heading)) tween.progress(1); else players.set(heading, () => tween.play());
+              return tween;
+            },
+          });
+        }), { rootMargin: '0px 0px 60% 0px' })));
+      });
+      return () => { alive = false; stops.forEach((stop) => stop()); };
     });
   };
   if (gsap && ScrollTrigger && !reduced) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(revealHeadings, { timeout: 1500 });
@@ -524,13 +570,13 @@ function mount(root, ctx, api) {
   let teardown = null;
 
   // ---- one setup per tier: the trigger line differs (62 % of the viewport; 78 % on phones, below the stage)
-  const setup = (line) => () => {
+  const setup = (line, flow) => () => {
     let dead = false;
     let off = null;
-    build(line, () => dead).then((td) => { if (dead) { if (td) td(); } else off = td; });
+    build(line, flow, () => dead).then((td) => { if (dead) { if (td) td(); } else off = td; });
     return () => { dead = true; if (off) off(); off = null; };
   };
-  const build = async (line, isDead) => {
+  const build = async (line, flow, isDead) => {
     const parts = qsa('[data-step]', svg);
     const byStep = Array.from({ length: max + 1 }, () => []);
     parts.forEach((el) => { const n = Number(el.dataset.step); if (n >= 0 && n <= max) byStep[n].push(el); });
@@ -576,12 +622,21 @@ function mount(root, ctx, api) {
     tl.totalTime(0);
 
     // ---- state mirrors: section attribute, captions, dots, readout, lit part, flow
+    let flowStep = -1;
     const mirror = (i, announce) => {
       if (section && section.dataset[attr] !== String(i)) section.dataset[attr] = String(i);
       caps.forEach((c, n) => { c.dataset.state = n === i ? 'active' : 'idle'; });
       dots.forEach((d, n) => { d.dataset.state = n === i ? 'active' : n < i ? 'done' : 'todo'; });
       lit.forEach((el) => el.toggleAttribute('data-lit', figNum(el.dataset.litAt).includes(i)));
-      flows.forEach((el) => el.toggleAttribute('data-flow', Number(el.dataset.flowFrom) <= i));
+      if (flow && i !== flowStep) {
+        flowStep = i;
+        flows.forEach((el) => {
+          const on = Number(el.dataset.flowFrom) <= i;
+          if (el.hasAttribute('data-flow')) { el.removeAttribute('data-flow'); void el.getBoundingClientRect(); }
+          if (on) el.setAttribute('data-flow', '');
+        });
+      }
+      root.setAttribute('data-live', '');
       if (readout) readout.textContent = textOf(i);
       pending = textOf(i);
       if (live && announce) { clearTimeout(liveTimer); liveTimer = setTimeout(() => { live.textContent = pending; }, 700); }
@@ -596,12 +651,16 @@ function mount(root, ctx, api) {
     };
     api.goTo = (i) => goTo(i, false);
 
+    let idle = 0;
+    const settle = () => { clearTimeout(idle); idle = setTimeout(() => sync(false), 160); };
     // ---- one ScrollTrigger per caption (never scrubbed); the first caption also resets the figure on the way up
     const triggers = caps.map((cap, i) => ScrollTrigger.create({
       trigger: cap,
       start: `top ${Math.round(line * 100)}%`,
       end: `bottom ${Math.round(line * 100)}%`,
       onToggle: (self) => { if (self.isActive) goTo(i); },
+      onLeave: () => settle(),                       // a fast jump over captions (or past the last one) re-reads the page once it stops
+      onLeaveBack: () => settle(),
     }));
     const sync = (immediate) => {
       const y = window.innerHeight * line;
@@ -609,9 +668,6 @@ function mount(root, ctx, api) {
       caps.forEach((c, n) => { if (c.getBoundingClientRect().top <= y) k = n; });
       if (k !== current) goTo(k, immediate);
     };
-    let idle = 0;
-    const onScroll = () => { clearTimeout(idle); idle = setTimeout(() => sync(false), 160); };
-    window.addEventListener('scroll', onScroll, { passive: true });
     const onRefresh = () => sync(true);
     ScrollTrigger.addEventListener('refresh', onRefresh);
     {
@@ -657,7 +713,6 @@ function mount(root, ctx, api) {
 
     teardown = () => {
       clearTimeout(liveTimer); clearTimeout(idle);
-      window.removeEventListener('scroll', onScroll);
       ScrollTrigger.removeEventListener('refresh', onRefresh);
       clicks.forEach((off1) => off1());
       if (io) io.disconnect();
@@ -671,6 +726,7 @@ function mount(root, ctx, api) {
       lit.forEach((el, n) => el.toggleAttribute('data-lit', litStart[n]));
       flows.forEach((el) => el.removeAttribute('data-flow'));
       root.removeAttribute('data-flow-paused');
+      root.removeAttribute('data-live');
       if (ring) ring.style.removeProperty('--p');
       if (readout) readout.textContent = textOf(max);
       if (live) live.textContent = '';
@@ -678,8 +734,8 @@ function mount(root, ctx, api) {
     return teardown;
   };
 
-  motion.media('wide', setup(0.62));
-  motion.media('mob', setup(0.78));
+  motion.media('wide', setup(0.62, true));
+  motion.media('mob', setup(0.78, false));
   const destroyMount = () => { if (teardown) teardown(); teardown = null; };
   const prev = api.destroy;
   api.destroy = () => { prev(); destroyMount(); };
@@ -707,7 +763,7 @@ function init(root, { env, motion, ui }) {
   progress(root, motion);
 }
 
-const NAV_ALIAS = { mandate: 'about' };
+const NAV_ALIAS = {};   // #mandate has no link: no pill is marked while it is in view (I-12)
 
 function spy(nav, dock) {
   const sections = qsa('main > section[id]');
@@ -778,7 +834,8 @@ function hideOnScroll(header, motion) {
       end: 'max',
       onUpdate(self) {
         if (pinned()) { set(false); return; }
-        if (self.direction === 1 && self.scroll() > window.innerHeight) set(true);
+        const after = window.matchMedia('(orientation: landscape) and (max-height: 30rem)').matches ? 80 : window.innerHeight;
+        if (self.direction === 1 && self.scroll() > after) set(true);
         else if (self.direction === -1) set(false);
       },
     });
@@ -959,9 +1016,9 @@ function paintStar(img) {
 
 function scrollOut(root, env, motion) {
   if (!motion.enabled || !motion.ScrollTrigger) return;
-  motion.media(() => {
+  motion.media('(min-width: 48rem)', () => {
     const { gsap } = motion;
-    const k = env.mob() ? 0.6 : 1;
+    const k = 1;
     const star = qs('.hero__star', root);
     const sky = qs('.hero__sky', root);
     const tl = gsap.timeline({
@@ -1007,12 +1064,10 @@ function init(root, { motion }) {
     if (frame) {
       motion.unmask(frame);
       if (offset && dist) {
-        gsap.from(offset, {
-          x: -dist, y: -dist, duration: slow ? 0.9 : 0.7, ease: 'expo.out', delay: 0.15, clearProps: 'transform',
-          scrollTrigger: { trigger: frame, start: 'top 88%', once: true },
-        });
+        const slide = gsap.from(offset, { x: -dist, y: -dist, duration: slow ? 0.9 : 0.7, ease: 'expo.out', delay: 0.15, clearProps: 'transform', paused: true });
+        motion.enter([frame], () => slide.play());
       }
-      if (mark) motion.parallax(mark, { amount: 6, trigger: frame });
+      if (mark && slow) motion.parallax(mark, { amount: 6, trigger: frame });
     }
     motion.rise(copy, { stagger: 0.08 });
     motion.rise(marks, { y: 8, stagger: 0.04 });
@@ -1224,42 +1279,37 @@ function init(root, { env, motion }) {
     if (flip) { flip.progress(1); flip = null; }
   }
 
+  const flipOk = () => anim() && Boolean(Flip) && env.finePointer && !env.mob();
+
   function apply(filter, animate) {
     finishFlip();
-    const play = animate && anim() && Flip;
-    const state = play ? Flip.getState(tiles) : null;
-    const before = grid.offsetHeight;
+    const play = animate && flipOk();
+    const matches = (tile) => filter === 'all' || tile.dataset.category === filter;
+    const entering = tiles.filter((tile) => matches(tile) && !isShown(tile));
+    const staying = play ? tiles.filter((tile) => matches(tile) && isShown(tile)) : [];
+    const state = play && staying.length ? Flip.getState(staying) : null;
     let shown = 0;
     for (const tile of tiles) {
-      const match = filter === 'all' || tile.dataset.category === filter;
+      const match = matches(tile);
       if (match) { shown += 1; tile.hidden = false; }
       tile.classList.toggle('is-off', !match);
-      if (!match && !play) tile.hidden = true;
+      if (!match) tile.hidden = true;
     }
     grid.dataset.filter = filter;
     updateLead(filter);
     if (count) count.textContent = `Showing ${shown} ${shown === 1 ? 'project' : 'projects'}`;
     if (empty) empty.hidden = shown !== 0;
 
+    if (entering.length && animate && anim()) {
+      gsap.fromTo(entering, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out', clearProps: 'opacity' });
+    }
     const finish = () => {
-      for (const tile of tiles) if (tile.classList.contains('is-off')) tile.hidden = true;
-      grid.style.minHeight = '';
       flip = null;
-      motion.refresh();
+      motion.refresh({ idle: true });
     };
-    if (!play) { finish(); return; }
+    if (!play || !state) { finish(); return; }
 
-    grid.style.minHeight = `${before}px`; // the grid keeps its height while every tile is absolute
-    flip = Flip.from(state, {
-      duration: 0.6,
-      ease: 'power3.inOut',
-      absolute: true,
-      scale: true,
-      onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.inOut', clearProps: 'opacity,transform' }),
-      onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.92, duration: 0.6, ease: 'power3.inOut', clearProps: 'opacity,transform' }),
-      onComplete: finish,
-    });
-    motion.refresh();
+    flip = Flip.from(state, { duration: 0.45, ease: 'power3.inOut', onComplete: finish });
   }
 
   for (const button of buttons) {
@@ -1315,7 +1365,7 @@ function init(root, { env, motion }) {
   });
   motion.media('mob', () => {
     const triggers = [...motion.unmask(tiles), ...motion.rise(ctas, { y: 16 })];
-    const off = parallaxAll(3.6);
+    const off = parallaxAll(1.8);
     motion.refresh();
     return () => { off(); triggers.forEach((st) => st.kill()); };
   });
@@ -1723,11 +1773,12 @@ function init(root, { motion }) {
   const line = qs('.alliances__line', root);
 
   motion.media(() => {
-    const { gsap } = motion;
-    motion.rise(qsa('.brand', root), { y: 16, stagger: 0.04 });
-    motion.rise(qs('.alliances__offers-shell', root), { y: 16 });
+    motion.rise([...qsa('.brand', root), qs('.alliances__offers-shell', root)].filter(Boolean), { y: 16, stagger: 0.04 });
     motion.unmask(qsa('.alliances__homebee', root));
+  });
 
+  motion.media('wide', () => {
+    const { gsap } = motion;
     if (line && motion.ScrollTrigger) {
       gsap.fromTo(
         line,
@@ -1752,11 +1803,11 @@ function init(root, { motion, ui }) {
 
   motion.media(() => {
     const { gsap } = motion;
-    const tweens = rows.map((row, i) => gsap.from(row, {
-      x: i % 2 === 0 ? 60 : -60, autoAlpha: 0, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity,visibility',
-      scrollTrigger: { trigger: row, start: 'top 90%', once: true },
-    }));
-    return () => tweens.forEach((t) => t.revert());
+    const tweens = new Map(rows.map((row, i) => [row, gsap.from(row, {
+      x: i % 2 === 0 ? 60 : -60, autoAlpha: 0, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity,visibility', paused: true,
+    })]));
+    const st = motion.enter(rows, (batch) => batch.forEach((row) => tweens.get(row).play()), { start: 'top 90%' });
+    return () => { tweens.forEach((t) => t.revert()); st.forEach((t) => t.kill()); };
   });
 
   if (!motion.enabled) {
@@ -1780,7 +1831,7 @@ return { default: init };
 
 // ---- js/sections/why.js ----
 const __why = (() => {
-function init(root, { motion, ui }) {
+function init(root, { env, motion, ui }) {
   if (!root) return;
   ui.rail(qs('[data-rail]', root));
 
@@ -1788,10 +1839,10 @@ function init(root, { motion, ui }) {
   const benefits = qsa('.why__benefit', root);
   const cta = qs('.why__cta', root);
 
-  if (statement && motion.ScrollTrigger && motion.enabled) {
+  if (statement && motion.ScrollTrigger && motion.enabled && env.desk()) {
     motion.load('SplitText').then((SplitText) => {
       if (!SplitText) return;
-      motion.inView(statement, () => motion.media(() => {
+      motion.inView(statement, () => motion.media('desk', () => {
         const { gsap } = motion;
         const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
         SplitText.create(statement, {
@@ -1811,27 +1862,24 @@ function init(root, { motion, ui }) {
   }
 
   motion.media('wide', () => {
+    const { gsap } = motion;
     motion.rise([...benefits, cta].filter(Boolean), { y: 24, stagger: 0.05 });
     const rings = qsa('.icon-ring', root);
-    const pop = motion.gsap.from(rings, {
-      scale: 0.86, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.05, clearProps: 'transform',
-      scrollTrigger: { trigger: qs('.why__grid', root), start: 'top 80%', once: true },
-    });
-    return () => pop.revert();
+    const pop = gsap.from(rings, { scale: 0.86, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.05, clearProps: 'transform', paused: true });
+    const grid = qs('.why__grid', root);
+    const st = grid ? motion.enter([grid], () => pop.play(), { start: 'top 80%' }) : [];
+    return () => { pop.revert(); st.forEach((t) => t.kill()); };
   });
 
   motion.media('mob', () => {
     const { gsap } = motion;
-    const tween = gsap.from(benefits, {
-      x: 32, autoAlpha: 0, duration: 0.6, ease: 'power3.out', stagger: 0.05, clearProps: 'transform,opacity,visibility',
-      scrollTrigger: { trigger: qs('.why__rail', root), start: 'top 88%', once: true },
-    });
-    const ring = gsap.from(qsa('.icon-ring', root), {
-      scale: 0.86, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.05, clearProps: 'transform',
-      scrollTrigger: { trigger: qs('.why__rail', root), start: 'top 88%', once: true },
-    });
+    const rail = qs('.why__rail', root);
+    const rings = qsa('.icon-ring', root);
+    const slide = gsap.from(benefits, { x: 32, autoAlpha: 0, duration: 0.6, ease: 'power3.out', stagger: 0.05, clearProps: 'transform,opacity,visibility', paused: true });
+    const pop = gsap.from(rings, { scale: 0.86, duration: 0.6, ease: 'back.out(1.7)', stagger: 0.05, clearProps: 'transform', paused: true });
+    const st = rail ? motion.enter([rail], () => { slide.play(); pop.play(); }) : [];
     const cta2 = cta ? motion.rise(cta, { y: 16 }) : [];
-    return () => { tween.revert(); ring.revert(); cta2.forEach((t) => t.kill()); };
+    return () => { slide.revert(); pop.revert(); st.forEach((t) => t.kill()); cta2.forEach((t) => t.kill()); };
   });
 }
 return { default: init };
@@ -1849,31 +1897,21 @@ function init(root, { motion }) {
     const { gsap, ScrollTrigger, DrawSVGPlugin } = motion;
     if (!ScrollTrigger) return;
     const y = env.mob() ? 12 : 16;
-    motion.rise(cards, { y, stagger: 0.05 });
-
     gsap.set(rules, { '--rule': 0 });
-    ScrollTrigger.batch(rules, {
-      start: 'top 90%',
-      once: true,
-      onEnter: (batch) => gsap.to(batch, { '--rule': 1, duration: 0.8, ease: 'power3.out', clearProps: '--rule' }),
-    });
+    motion.enter(rules, (batch) => gsap.to(batch, { '--rule': 1, duration: 0.8, ease: 'power3.out', clearProps: '--rule' }), { start: 'top 90%' });
 
-    if (DrawSVGPlugin) {
-      const arcs = new Map(cards.map((c) => [c, c.querySelector('.member__arc circle')]));
-      gsap.set([...arcs.values()], { drawSVG: '0% 0%' });
-      ScrollTrigger.batch(cards, {
-        start: 'top 90%',
-        once: true,
-        batchMax: 8,
-        onEnter: (batch) => {
-          const targets = batch.map((c) => arcs.get(c));
-          gsap.to(targets, {
-            drawSVG: '0% 100%', duration: 1.0, ease: 'power2.inOut', stagger: 0.05,
-            onComplete() { gsap.set(targets, { clearProps: 'strokeDasharray,strokeDashoffset' }); },
-          });
-        },
-      });
-    }
+    const arcs = DrawSVGPlugin ? new Map(cards.map((c) => [c, c.querySelector('.member__arc circle')])) : null;
+    if (arcs) gsap.set([...arcs.values()], { drawSVG: '0% 0%' });
+    motion.rise(cards, {
+      y, stagger: 0.05, start: 'top 90%',
+      also: arcs && ((batch) => {
+        const targets = batch.map((c) => arcs.get(c));
+        gsap.to(targets, {
+          drawSVG: '0% 100%', duration: 1.0, ease: 'power2.inOut', stagger: 0.05,
+          onComplete() { gsap.set(targets, { clearProps: 'strokeDasharray,strokeDashoffset' }); },
+        });
+      }),
+    });
   });
 }
 return { default: init };
@@ -2174,11 +2212,29 @@ return { default: init };
 
 // ---- js/sections/fab.js ----
 const __fab = (() => {
-function init(root) {
+function init(root, { motion } = {}) {
   if (!root) return;
   const contact = document.getElementById('contact');
-  if (!contact || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(([e]) => root.toggleAttribute('data-hidden', e.isIntersecting)).observe(contact);
+  if (contact && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => root.toggleAttribute('data-hidden', e.isIntersecting)).observe(contact);
+  }
+  if (!motion || !motion.enabled || !motion.ScrollTrigger) return;
+  motion.media('(max-width: 63.99rem)', () => {
+    let idle = 0;
+    const away = (on) => root.toggleAttribute('data-away', on);
+    const st = motion.ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate(self) {
+        clearTimeout(idle);
+        if (self.direction === 1 && self.scroll() > 80) {
+          away(true);
+          idle = setTimeout(() => away(false), 1200);
+        } else if (self.direction === -1) away(false);
+      },
+    });
+    return () => { st.kill(); clearTimeout(idle); away(false); };
+  });
 }
 return { default: init };
 })();
@@ -2206,6 +2262,14 @@ const registry = {
 
 const motion = initMotion();
 const ctx = { env, motion, ui: initUi(motion) };
+
+for (const el of qsa('#team, #faq, #contact, .site-footer')) {
+  el.addEventListener('contentvisibilityautostatechange', (e) => {
+    if (e.skipped || el.dataset.cvSized) return;
+    el.dataset.cvSized = '';
+    motion.refresh({ idle: true });
+  });
+}
 
 async function start(name, root) {
   try {
@@ -2277,6 +2341,11 @@ function boot() {
 }
 
 async function liquid() {
+  if (!env.desk() && env.params.get('liquid') !== 'on') {
+    document.documentElement.dataset.liquidState = 'off';
+    document.dispatchEvent(new CustomEvent('stories:liquid-state', { detail: 'off' }));
+    return;
+  }
   try {
     const mod = await import('./core/liquid.js');
     await mod.default(ctx);

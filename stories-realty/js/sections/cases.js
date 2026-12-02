@@ -54,42 +54,42 @@ export default function init(root, { env, motion }) {
     if (flip) { flip.progress(1); flip = null; }
   }
 
+  // Filter change (V4 audit F1). Phones and touch screens never run Flip: the tiles that no longer match are hidden at once
+  // and the ones that appear fade in for 150 ms (the Flip over 19 tiles plus a synchronous ScrollTrigger.refresh() cost
+  // 350 to 490 ms at 4x CPU). A fine pointer on a wide screen still gets Flip, but only for the tiles that stay (the
+  // leaving ones are hidden at once, the entering ones fade in), so the measured set is the tiles that really move.
+  // The ScrollTrigger refresh waits for idle time either way.
+  const flipOk = () => anim() && Boolean(Flip) && env.finePointer && !env.mob();
+
   function apply(filter, animate) {
     finishFlip();
-    const play = animate && anim() && Flip;
-    const state = play ? Flip.getState(tiles) : null;
-    const before = grid.offsetHeight;
+    const play = animate && flipOk();
+    const matches = (tile) => filter === 'all' || tile.dataset.category === filter;
+    const entering = tiles.filter((tile) => matches(tile) && !isShown(tile));
+    const staying = play ? tiles.filter((tile) => matches(tile) && isShown(tile)) : [];
+    const state = play && staying.length ? Flip.getState(staying) : null;
     let shown = 0;
     for (const tile of tiles) {
-      const match = filter === 'all' || tile.dataset.category === filter;
+      const match = matches(tile);
       if (match) { shown += 1; tile.hidden = false; }
       tile.classList.toggle('is-off', !match);
-      if (!match && !play) tile.hidden = true;
+      if (!match) tile.hidden = true;
     }
     grid.dataset.filter = filter;
     updateLead(filter);
     if (count) count.textContent = `Showing ${shown} ${shown === 1 ? 'project' : 'projects'}`;
     if (empty) empty.hidden = shown !== 0;
 
+    if (entering.length && animate && anim()) {
+      gsap.fromTo(entering, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out', clearProps: 'opacity' });
+    }
     const finish = () => {
-      for (const tile of tiles) if (tile.classList.contains('is-off')) tile.hidden = true;
-      grid.style.minHeight = '';
       flip = null;
-      motion.refresh();
+      motion.refresh({ idle: true });
     };
-    if (!play) { finish(); return; }
+    if (!play || !state) { finish(); return; }
 
-    grid.style.minHeight = `${before}px`; // the grid keeps its height while every tile is absolute
-    flip = Flip.from(state, {
-      duration: 0.6,
-      ease: 'power3.inOut',
-      absolute: true,
-      scale: true,
-      onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.inOut', clearProps: 'opacity,transform' }),
-      onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.92, duration: 0.6, ease: 'power3.inOut', clearProps: 'opacity,transform' }),
-      onComplete: finish,
-    });
-    motion.refresh();
+    flip = Flip.from(state, { duration: 0.45, ease: 'power3.inOut', onComplete: finish });
   }
 
   for (const button of buttons) {
@@ -115,7 +115,7 @@ export default function init(root, { env, motion }) {
   }
 
   // =======================================================================================================
-  // Scroll motion: P3 reveals per row, and one scroll trigger for every maquette's parallax (P4, amount 6 / 3.6)
+  // Scroll motion: P3 reveals per row, and one scroll trigger for every maquette's parallax (P4, amount 6 / 1.8)
   // =======================================================================================================
   function parallaxAll(amount) {
     const { ScrollTrigger, enabled } = motion;
@@ -148,7 +148,7 @@ export default function init(root, { env, motion }) {
   });
   motion.media('mob', () => {
     const triggers = [...motion.unmask(tiles), ...motion.rise(ctas, { y: 16 })];
-    const off = parallaxAll(3.6);
+    const off = parallaxAll(1.8);
     motion.refresh();
     return () => { off(); triggers.forEach((st) => st.kill()); };
   });
