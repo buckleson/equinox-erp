@@ -603,18 +603,24 @@ layerize to 1.07 s. The original objection still holds for most of the page.
 `#faq`, `#contact` and `.site-footer` only. These are the sections below the last scrubbed timeline, step trigger and
 sticky stage, so no ScrollTrigger *start* that sits above them can move when one of them renders. The two risks named
 above are handled as follows.
-- **Page length.** The first render of each section replaces its 1,000 px estimate with its real height (`auto` remembers
-  it afterwards). The one thing that depends on the total length is the page-long progress scrub (`end: 'max'`), so
-  `main.js` runs one idle `ScrollTrigger.refresh()` on the first `contentvisibilityautostatechange` of each section
-  (NAV-16 covers it). The reveal batches (`motion.rise`, `motion.unmask`) read live element rectangles, skip elements that
-  have no boxes yet (a skipped subtree) and fire as soon as they have, so a skipped section never reveals early.
+- **Page length.** A skipped section is laid out at its 1,000 px estimate, so a jump to it (dock, sheet, hash) would land
+  on the estimate and the page length would change while scrolling (NAV-02 to -04, ROB-03 and NAV-16, the page-long
+  progress scrub, all failed with the plain rule). After boot `main.js` lays the four sections out once with
+  `content-visibility: visible`, refreshes ScrollTrigger once while they are rendered (every trigger and reveal reads its
+  real position), and writes each real height back as its `contain-intrinsic-size` (`auto <px>`); it repeats when the
+  width changes and waits while a scroll is running. The page length is then final from the start.
+  The reveal batches (`motion.enter`, behind `rise` and `unmask`) keep an element that has no boxes yet (a skipped
+  subtree) pending until that refresh gives it a position, so a skipped section never reveals early.
 - **html2canvas.** The liquid-glass snapshot (desktop only, after load) captures `#contact`. A skipped section snapshots
   blank, but the contact card is not skipped while it is near the viewport, and liquid glass mounts on the card when
   the visitor comes near it (A11Y-12 checks that it still reaches `on` at 1440).
 - **Cost.** Paint containment clips overflow at the section edge: nothing in these four sections may overflow its box
   (glows and shadows stay inside the section padding).
 
-**Measured.** __CV_MEASURE__
+**Measured** (360x800 at 4x CPU, a full-page wheel scroll at 1,200 px/s, three runs each, `docs/V4-AUDIT.md` § 3.2 method; the
+four sections are 3,665 of 20,333 px, 18 % of the page): main-thread task time 10.0 s against 10.4 s without the rule
+(-4 %), frames over 50 ms 5 to 6 against 6 to 12, long tasks unchanged. The audit's full-page A/B (-60 % paint) is the
+upper bound; the narrowed rule keeps about a fifth of it and costs nothing in layout stability.
 
 **Alternatives.** The whole page (the audit's A/B: -60 % paint, but it moves the `#model` and `#why` triggers and the
 mandate stage); the sections' own `will-change`/layers (more memory, no paint saving). Rejected. Adding another section

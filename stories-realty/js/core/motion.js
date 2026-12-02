@@ -111,28 +111,33 @@ export function initMotion() {
 
   // One ScrollTrigger per group (not per element): it watches the group's pending elements and, as each reaches the
   // start line (a fraction of the viewport height, 'top 88%' = 0.88; elements already above it count as entered),
-  // hands the ones that arrived together to fire(batch). Positions are live rects, so a section that is still skipped by
-  // content-visibility (no boxes yet) simply stays pending. Returns [trigger] so callers can kill it. Call inside motion.media().
-  const lineOf = (start) => {
-    const m = /(\d+(?:\.\d+)?)\s*%/.exec(String(start));
-    return m ? Number(m[1]) / 100 : /bottom/.test(String(start)) ? 1 : /center/.test(String(start)) ? 0.5 : 0.88;
-  };
+  // hands the ones that arrived together to fire(batch). Positions are measured on every refresh; an element with no boxes
+  // yet (a section still skipped by content-visibility, a hidden tile) stays pending. Returns [trigger] so callers can kill
+  // it. Call inside motion.media().
+  const lineOf = (start) => (/(\d+)\s*%/.exec(start)?.[1] ?? (/bottom/.test(start) ? 100 : 88)) / 100;
   function enter(els, fire, { start = 'top 88%', batchMax = 8 } = {}) {
     if (inactive() || !els.length) return [];
     const pending = new Set(els);
     const frac = lineOf(start);
+    // Document tops are measured once per refresh, not on every scroll tick (a rect read after GSAP's style writes forces a
+    // layout). An element with no boxes (inside a skipped section, or a hidden tile) waits for the next refresh.
+    const top = new Map();
     const check = () => {
-      const limit = window.innerHeight * frac;
+      const limit = window.scrollY + window.innerHeight * frac;
       const ready = [];
-      for (const el of pending) if (el.getClientRects().length && el.getBoundingClientRect().top <= limit) ready.push(el);
+      for (const el of pending) {
+        if (!top.has(el)) top.set(el, el.getClientRects().length ? el.getBoundingClientRect().top + window.scrollY : NaN);
+        if (top.get(el) <= limit) ready.push(el);
+      }
       if (!ready.length) return;
       ready.forEach((el) => pending.delete(el));
       for (let i = 0; i < ready.length; i += batchMax) fire(ready.slice(i, i + batchMax));
       if (!pending.size && st) st.kill();
     };
+    const remeasure = () => { top.clear(); check(); };
     let st = null;
-    st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: check, onRefresh: check });
-    check();
+    st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: check, onRefresh: remeasure });
+    remeasure();
     return [st];
   }
 
@@ -190,18 +195,7 @@ export function initMotion() {
     });
   }
 
-  // P9 line draw: DrawSVGPlugin, once as the first path enters. paths: selector, element or array.
-  function draw(paths, { trigger, duration = 1.2, stagger = 0.1, start = 'top 85%', ease = 'power2.inOut' } = {}) {
-    const els = inactive() || !DrawSVGPlugin ? [] : toArray(paths);
-    if (!els.length) return null;
-    return gsap.fromTo(els, { drawSVG: '0% 0%' }, {
-      drawSVG: '0% 100%', duration, ease, stagger,
-      scrollTrigger: { trigger: trigger || els[0], start, once: true },
-      onComplete: () => gsap.set(els, { clearProps: 'strokeDasharray,strokeDashoffset' }),
-    });
-  }
-
-  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, enter, rise, unmask, parallax, draw });
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, enter, rise, unmask, parallax });
 
   // Automatic: every [data-reveal="heading"] below the fold rises line by line once, plus the lead that follows it.
   // Headings already on screen at start are left as authored (they may be the LCP text), and SplitText is fetched only
@@ -226,15 +220,14 @@ export function initMotion() {
       const stops = [];
       load('SplitText').then((Split) => {
         if (!Split || !alive) return;
-        const players = new Map();
-        const done = new Set();
+        const plays = new Map();   // heading -> its line tween, or true once it has entered before it was split
         const leads = new Map();
         ctx.add(() => {
           below.forEach((heading) => {
             const lead = leadOf(heading);
             if (lead) leads.set(heading, gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', paused: true }));
           });
-          enter(below, (batch) => batch.forEach((heading) => { done.add(heading); players.get(heading)?.(); leads.get(heading)?.play(); }), { start: 'top 85%' });
+          enter(below, (batch) => batch.forEach((heading) => { const tween = plays.get(heading); if (tween) tween.play(); else plays.set(heading, true); leads.get(heading)?.play(); }), { start: 'top 85%' });
         });
         below.forEach((heading) => stops.push(inView(heading, () => ctx.add(() => {
           if (!alive) return;
@@ -244,7 +237,8 @@ export function initMotion() {
             autoSplit: true,
             onSplit: (self) => {
               const tween = gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, paused: true });
-              if (done.has(heading)) tween.progress(1); else players.set(heading, () => tween.play());
+              if (plays.get(heading) === true) tween.progress(1);
+              plays.set(heading, tween);
               return tween;
             },
           });
