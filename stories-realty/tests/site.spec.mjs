@@ -4008,7 +4008,7 @@ test('HALL-03', 'copy guard on every page (v3): no AI-marketing words, no straig
     for (const h2 of document.querySelectorAll('main section:not(#home) :is(h1, h2)')) {
       const sec = h2.closest('section');
       for (const el of sec.querySelectorAll('*')) {
-        if (!(el.compareDocumentPosition(h2) & Node.DOCUMENT_POSITION_FOLLOWING) || el.contains(h2) || !window.__t.ownText(el) || !window.__t.rendered(el) || window.__t.isVH(el) || el.closest('.wordmark, .marquee, nav, .figure-plate, figcaption')) continue;   // figcaption: the about portrait's role tag is specified as tracked caps (V3-PLAN § 3.1)
+        if (!(el.compareDocumentPosition(h2) & Node.DOCUMENT_POSITION_FOLLOWING) || el.contains(h2) || !window.__t.ownText(el) || !window.__t.rendered(el) || window.__t.isVH(el) || el.closest('.wordmark, .marquee, nav, .figure-plate, figcaption, .kicker')) continue;   // figcaption: the about portrait's role tag is specified as tracked caps (V3-PLAN § 3.1); .kicker: the client's reference sections use tracked-caps kickers above h2 (V3, client request)
         const c = getComputedStyle(el); if (c.textTransform === 'uppercase' || (parseFloat(c.letterSpacing) || 0) > 0.05 * parseFloat(c.fontSize)) out.push(`#${sec.id}: ${window.__t.desc(el)} "${window.__t.ownText(el).slice(0, 30)}"`);
       }
       if (/^(Testimonials|Our services|Our team|FAQ|About us|Gallery|Portfolio)$/i.test(window.__t.norm(h2.textContent))) out.push(`#${sec.id}: label heading "${window.__t.norm(h2.textContent)}"`);
