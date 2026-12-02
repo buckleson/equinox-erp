@@ -1,18 +1,26 @@
-# STORIES Realty: test case catalogue (v2)
+# STORIES Realty: test case catalogue (v3)
 
 Runner: `node tests/site.spec.mjs` (no dependencies; it uses the global Playwright install and starts
 its own static server). It runs `node build.mjs`, serves `stories-realty/` at `/` and at the
 production subpath `/equinox-erp/stories/`, and prints one `PASS` / `FAIL` / `SKIP` line per case
 plus a summary. The exit code is 1 if any case fails.
 
-Contract: `docs/V2-PLAN.md` (§§ 2, 3, 4, 6.5, 7, 8, 9, 10), `docs/V2-TEST-NOTES.md`, ADR-017 to
-ADR-026 in `docs/ADR.md`, `docs/CONTENT.md`. v1 rows that are unchanged keep their v1 references
-(`docs/PLAN.md`). 284 cases (197 in v1).
+Contract: `docs/V3-PLAN.md` (§§ 1 to 6: three pages, new sections, test updates), on top of
+`docs/V2-PLAN.md` (§§ 2, 3, 4, 6.5, 7, 8, 9, 10), `docs/V2-TEST-NOTES.md`, ADR-017 to ADR-026 in
+`docs/ADR.md`, `docs/CONTENT.md`. v1 rows that are unchanged keep their v1 references
+(`docs/PLAN.md`). `node tests/site.spec.mjs --list` prints every ID.
+
+**Three pages (v3).** `index.html` (home, `data-page="home"`), `cases.html` and `gallery.html` come
+from one shell and share `css/site.css` and `js/site.js`. The runner builds once, serves the whole
+folder, and loads `/`, `/cases.html` and `/gallery.html` (and the same under `/equinox-erp/stories/`).
+Cases that cover a page other than the home page carry `pages: [...]` (default `['index']`);
+cross-page cases loop over the pages `--page` selects. Static cases read `env.pageHtml[<id>]`.
 
 | Flag | Effect |
 |---|---|
 | `--only=NAV,FORM-0` | run only IDs starting with one of the prefixes |
-| `--section=faq,contact` | run only cases that depend on these parts (section ids, or `header`, `dock`, `sheet`, `footer`, `form`, `marquee` (alias `ticker`), `viewer`) |
+| `--section=faq,contact` | run only cases that depend on these parts (section ids, or `header`, `dock`, `sheet`, `footer`, `form`, `marquee` (alias `ticker`), `viewer`, and the v3 parts `cases-page` (`#cases` on cases.html), `gallery` (`#gallery` on gallery.html) and `fab` (`a.wa-fab`)) |
+| `--page=cases` | run only the cases that cover that page (`index`, `cases`, `gallery`; comma list ok). Cases without a `pages` tag are home-page cases; BUILD, MP, FAB, PAGE-0x, RESP-OVF-v3, ROB-v3 and RM-v3 cover all three and loop over the selected pages |
 | `--no-build` | serve what is on disk, skip `node build.mjs` |
 | `--list` | print every case ID and title |
 | `--verbose` | print notes (budgets measured, CLS, screens, long tasks) for passing cases too |
@@ -28,15 +36,17 @@ sheet links, the form `#f-name`, the `marquee` part (`[data-testid="proof-marque
 parts it depends on and reports SKIP while any of them is missing or a stub. Global cases (errors,
 overflow, contrast, budgets, motion integrity) always run against whatever exists.
 
-**v1 markup detection (`@v2`).** During the transition a section may still be the v1 version. A case
-whose contract changed lists the part as `name@v2` (for example `faq@v2`); it reports SKIP with
-"still has v1 markup (…)" while the part shows a v1-only signature: hero tower or the hero stand-in
-inline SVG (`home`), the stat ticker (`proof`), founder content inside `#about`, the v1 model tower
-or `.model__track`, case cards without `.case__open` or with hidden photo slots, the sparkles icon
-in services, `.alliances__partners`, `.member__initials`, a FAQ without `.faq__group`, a contact
-section without quick actions, the `source-1.webp` footer logo, the nav label "Case studies", the
-dock label "Cases", a sheet without `#mandate`. **V2-00 fails while any part still shows one**, so
-the SKIPs cannot hide a leftover at Integration. The part list printed at start marks these `(v1)`.
+**Old-markup detection (`@v2`).** During the transition a section may still be the previous version. A
+case whose contract changed lists the part as `name@v2` (for example `faq@v2`); it reports SKIP with
+"still has … markup (…)" while the part shows an old signature. v3 signatures: the hero tower or
+stand-in inline SVG (`home`), the stat ticker (`proof`), no `blockquote` in `#about` (pre-v3 about),
+no `ol.model__stages` in `#model`, no `[data-testid="cases-more"]` in the home `#cases`, no
+`.services__bento`, no `.member__ring` in `#team`, a FAQ that still has `.faq__group`, `.faq__chips` or a
+nav, `.alliances__partners`, a contact section without quick actions, the `source-1.webp` footer logo,
+the nav label "Case studies", the dock label "Cases", a sheet without `#mandate`. **V2-00 fails while
+any part still shows one**, so the SKIPs cannot hide a leftover at Integration. The part list printed
+at start marks these `(v1)`. The sub-page parts `cases-page` and `gallery` are `stub` until the page
+holds at least 10 `article.case`.
 
 **Text matching.** Whitespace is collapsed and typographic quotes and apostrophes are normalised to
 `'` and `"`, so a developer may use curly apostrophes. Addresses are compared alphanumerically.
@@ -59,6 +69,10 @@ collapsed `.case__more`, stack cards, scrubbed parallax targets, the hiding top 
 and line drawing; parts with `data-exit` are skipped. `withPhotoFixture(slug)` draws a 1600x1200
 WebP in the browser (no binary fixture is committed), writes `assets/img/projects/<slug>.webp`,
 rebuilds, and removes the file and rebuilds again in `finally`; it never overwrites a real photo.
+`withFileFixture(rel, [w, h])` does the same for any slot file (the founder portrait). `gridHoles`
+(any grid and tile selector), `overflowCheck`, `fabInfo`, `pageLinkLanded` (follow a page link, check
+`html[data-page]`, go back) and `openPage({ path })` are the v3 helpers: every shared helper takes a
+page path.
 Rails are read through their scroller (`.rail__track` when present, else `.rail`) and `.rail__item` children. `landedOn` accepts the reserved header height while the mobile top bar is hidden. Touch cases drive CDP `Input.dispatchTouchEvent` with intermediate moves. Marquee play state is read
 from the marquee's animated element (Foundation animates `.marquee__row`, the track's parent).
 "390" means 390x844 `isMobile` + `hasTouch`; "1440" means 1440x900.
@@ -69,17 +83,17 @@ from the marquee's animated element (Foundation animates `.marquee__row`, the tr
 
 | ID | Checks | Ref | Why the edge matters |
 |---|---|---|---|
-| BUILD-01 | `node build.mjs` exits 0 and writes `index.html` + `css/site.css` | HANDOFF §3 | The Pages workflow runs the same command. |
-| BUILD-02 | `node build.mjs --check` exits 0 straight after a build | ADR-001 | Catches a non-deterministic build. |
-| BUILD-03 | `<!doctype html>` then the GENERATED banner | HANDOFF §3 | Stops hand edits of a generated file. |
-| BUILD-04 | `main#main` holds the **17** section ids in V2 order (`home proof about mandate founder catalysts services model cases capital nri alliances testimonials why team faq contact`); header before, footer/dock/sheet after | V2-PLAN §2.1, ADR-026 | The order drives scroll-spy, tab order and the ground rhythm. |
+| BUILD-01 | `node build.mjs` exits 0 and writes `index.html`, `cases.html`, `gallery.html`, `css/site.css`, `js/site.js`, `js/vendor.js` | HANDOFF §3, V3-PLAN §4.2 | The Pages workflow runs the same command. |
+| BUILD-02 | `node build.mjs --check` exits 0 straight after a build (the 3 pages and the bundles are fresh) | ADR-001 | Catches a non-deterministic build. |
+| BUILD-03 | Every page starts with `<!doctype html>` then the GENERATED banner | HANDOFF §3 | Stops hand edits of a generated file. |
+| BUILD-04 | `main#main` holds the **15** v3 section ids in plan order on index.html (`home proof about mandate services model cases capital nri alliances testimonials why team faq contact`), `#cases` on cases.html and `#gallery` on gallery.html; header before; footer, dock, sheet and `a.wa-fab` after | V3-PLAN §1 | The order drives scroll-spy, tab order and the ground rhythm. |
 | BUILD-05 | No `oklch( oklab( color-mix( color( lab( lch(` in CSS sources, site.css or inline styles | ADR-003, ADR-007 | One such call makes html2canvas throw. |
 | BUILD-06 | No `transition: all` | HANDOFF §3 | Animating layout properties causes jank. |
-| BUILD-07 | Visible text and text attributes: no dashes, `→`, `[Placeholder]`, banned phrases, `!`, "sent"/"thank you", `5000+`, space after ₹, counter start values, LinkedIn/Instagram, uppercase eyebrow text, title-case draft labels, `Lorem/TODO/undefined/NaN`; middle dot only in the legal line. The testimonials sample note passes these rules as written | ADR-015, V2-TEST-NOTES §1 | The draft site's exact regressions. |
-| BUILD-08 | No root-relative URLs; no bare `href="#"`; every `href="#x"` has `id="x"` | ADR-013 | Subpath deploys and dead anchors. |
-| BUILD-09 | Every local `href/src/srcset`, CSS `url()`, JS import resolves on disk (now incl. `js/vendor.js` and `assets/figures/*.svg`); index.html loads `js/vendor.js`; no unresolved `<!-- @photo` / `@include` marker | ADR-020/021, F0.1 | Lazy images and figures only 404 when scrolled to; a leftover marker means the slot logic did not run. |
-| BUILD-10 | No duplicate ids; one `<h1>`; every `<use href="#i-…">` has a symbol | HANDOFF §3 | Missing symbols render empty icons silently. |
-| BUILD-11 | Every `<img>` has `alt`, `width`, `height` (also hidden ones, e.g. the viewer photo) | ADR-011 | Layout shift and file-name announcements. |
+| BUILD-07 | On every page: visible text and text attributes: no dashes, `→`, `[Placeholder]`, banned phrases, `!`, "sent"/"thank you", `5000+`, space after ₹, counter start values, LinkedIn/Instagram, uppercase eyebrow text, title-case draft labels, `Lorem/TODO/undefined/NaN`; middle dot only in the legal line. The testimonials sample note passes these rules as written | ADR-015, V2-TEST-NOTES §1 | The draft site's exact regressions. |
+| BUILD-08 | On every page: no root-relative URLs; no bare `href="#"`; every `href="#x"` has `id="x"` on that page (the build rewrites the rest to `index.html#x`); every `href="<page>.html#id"` names a built page and an id on it | ADR-013, V3-PLAN §4.2 | Subpath deploys, dead anchors and dead cross-page links. |
+| BUILD-09 | Every local `href/src/srcset`, CSS `url()`, JS import resolves on disk; every page loads `js/vendor.js`; no unresolved `<!-- @photo` / `@include` / `@main` marker and no `{{template}}` marker left in any page | ADR-020/021, F0.1 | Lazy images and figures only 404 when scrolled to; a leftover marker means the slot logic or a page value was skipped. |
+| BUILD-10 | On every page: no duplicate ids; one `<h1>`; every `<use href="#i-…">` has a symbol | HANDOFF §3 | Missing symbols render empty icons silently. |
+| BUILD-11 | Every `<img>` on every page has `alt`, `width`, `height` (also hidden ones, e.g. the viewer photo) | ADR-011 | Layout shift and file-name announcements. |
 | BUILD-12 | The first non-empty line of `css/site.css` starts with `/* Hallmark · v2.0.0` | V2-PLAN §3.10, F0.1 | sloplint FAIL 20 in v1: the file banner came first. |
 | BUILD-13 | While `data-placeholder` exists: `node build.mjs --release` exits 1 and prints `PLACEHOLDER:`; the plain build exits 0 and prints the same warning (outputs restored afterwards). SKIP until a placeholder exists | ADR-023 | Sample testimonials must never ship by accident. |
 | BUILD-14 | `node tools/figures/build.mjs --check` exits 0 | V2-PLAN §6.1 | Committed figures must match their sources. |
@@ -88,18 +102,18 @@ from the marquee's animated element (Foundation animates `.marquee__row`, the tr
 
 | ID | Checks | Ref | Why the edge matters |
 |---|---|---|---|
-| PAGE-01-390 / -1440 | No pageerror or console.error at load | PLAN §5 | Module failures log `console.error('[stories] …')`. |
+| PAGE-01-390 / -1440, PAGE-01-cases-… , PAGE-01-gallery-… | No pageerror or console.error at load, per page | PLAN §5 | Module failures log `console.error('[stories] …')`. |
 | PAGE-02-390 / -1440 | Same after a full scroll and back | PLAN §5 | Lazy work only runs after scrolling. |
-| PAGE-03 | Every response < 400, no failed request, no third party; every local request is in the **v2 allow-list** (index, `css/site.css`, `js/site.js`, `js/vendor.js`, `js/core/liquid.js`, `assets/{fonts,icons,img,figures}/`, html2canvas, liquid-glass); `js/vendor.js` requested; the three old vendor `<script>` tags are gone; no request to `assets/img/projects/` | ADR-020/021 | One bundle instead of three; no runtime photo probing. |
-| PAGE-04 | The site works from `/equinox-erp/stories/` (incl. `js/vendor.js`) | ADR-013 | Production is a subpath. |
-| PAGE-05 | `html.js`, `data-ready`, `html.enter` gone ≤ 2.5 s, `data-hero="entered"`, one `stories:hero-entered`, `html.motion-ok` | PLAN §8.1 | A second dispatch starts liquid glass twice. |
-| PAGE-06 | One h1 `#home-title`, exact text | PLAN §4.1 | |
-| PAGE-07 | No heading level skips; each section labelled by `#<id>-title` (17 sections) | ADR-012 | |
-| PAGE-08 | Section shells: `section <id>`, `data-ground` per V2-PLAN §2.1 (new values `grid`, `champagne`, `steel`, `navy-mesh`), `data-module` on **every** section (adds about, mandate, founder, catalysts, alliances, testimonials, team), `.container`, `data-reveal="heading"` on h2s except proof/why/hero | V2-PLAN §2.1, F0.6 | A missing `data-module` silently disables a section's JS. |
+| PAGE-03, PAGE-03-cases, PAGE-03-gallery | Per page: every response < 400, no failed request, no third party; every local request is in the **v3 allow-list** (the three pages, `css/site.css`, `js/site.js`, `js/vendor.js`, `js/core/liquid.js`, `assets/{fonts,icons,img,figures}/`, html2canvas, liquid-glass; so `assets/icons/whatsapp.svg` and the about star `assets/img/source-2.webp` are in); `js/vendor.js` and `assets/icons/whatsapp.svg` requested; the three old vendor `<script>` tags are gone; nothing under `assets/img/projects/` | PLAN §5, V3-PLAN §6.2 | The allow-list is the proof that no runtime photo probing and no third party crept in. |
+| PAGE-04, -cases, -gallery | Each page works from `/equinox-erp/stories/` (incl. `js/vendor.js`) | ADR-013 | Production is a subpath. |
+| PAGE-05 | Home: `html.js`, `data-ready`, `html.enter` gone ≤ 2.5 s, `data-hero="entered"`, one `stories:hero-entered`, `html.motion-ok`. PAGE-05-cases / -gallery: `html.enter` gone ≤ 2.5 s, `data-ready`, `html[data-page]`, and no `data-hero-band` at any time | PLAN §8.1, V3-PLAN §6.2 | A second dispatch starts liquid glass twice; a sub-page must never start with the transparent hero-band header. |
+| PAGE-06, -cases, -gallery | One h1, exact text (`#home-title` hero text; `#cases-title` and `#gallery-title` on the sub-pages) | PLAN §4.1 | |
+| PAGE-07, -cases, -gallery | No heading level skips; each section labelled by `#<id>-title` (15 sections on the home page; the h1 is the section title on the sub-pages) | ADR-012 | |
+| PAGE-08, -cases, -gallery | Section shells: `section <id>`, `data-ground` per V3-PLAN §1 (about `champagne`, services `grid`, model `navy`, team `navy`, cases `paper`, gallery `paper-2`), `data-module` on **every** section (`gallery` uses `cases`), `.container`, `data-reveal="heading"` on h1/h2s except proof/why/hero | V3-PLAN §1, F0.6 | Ground rhythm: no two neighbours share a ground. |
 | PAGE-09 | Rendered images have alt, width, height and load | PLAN §5 | |
 | PAGE-10 | Every link, button, summary, tab has a non-generic accessible name | ADR-012 | |
 | PAGE-11 | Form controls have visible labels (checked after the form is scrolled in and its entrance has run) | ADR-010 | Fields enter on scroll (ADR-017); the check waits 1 s. |
-| PAGE-12 | `lang`, charset, viewport incl. `viewport-fit=cover`, zoom allowed | ADR-012 | |
+| PAGE-12, -cases, -gallery | `lang`, charset, viewport incl. `viewport-fit=cover`, zoom allowed | ADR-012 | |
 | PAGE-13 | Title, description, **`theme-color #f6f5f1`**, page-type, og/twitter, icons | ADR-018 | |
 | PAGE-14 | Skip link first, visible, follows `#main` | ADR-012 | |
 | PAGE-15 | Landmarks; every `a[href^="#"]` resolves at runtime | ADR-012 | |
@@ -111,7 +125,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 
 | ID pattern | Checks | Ref | Why the edge matters |
 |---|---|---|---|
-| RESP-OVF-<vp> | No horizontal scroll at the top and after a full scroll; lists unclipped offenders | V2-PLAN §9 | Rails, marquees and the gallery are the new risks. |
+| RESP-OVF-<vp> | No horizontal scroll at the top and after a full scroll (home page); lists unclipped offenders. The other two pages: RESP-OVF-v3 (v3 matrix) | V2-PLAN §9 | Rails, marquees and the gallery are the new risks. |
 | RESP-FONT-<vp> | Running text ≥ 16 px under 1024; nothing < 13 px; corridor labels ≥ 13 px rendered | PLAN §2.2 | |
 | RESP-NAV-<vp> | Dock under 1024; from 1024 seven pill links on one line, CTA visible | V2-PLAN §2.2 | |
 | RESP-CARD-<vp> | No text or child outside its card/tile/button box. v2: marquee items are skipped (they scroll by design) and images/SVGs inside a clipping frame are allowed to bleed (maquettes, figures) | Hallmark | Long strings at 320. |
@@ -126,10 +140,10 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 |---|---|---|---|
 | NAV-01 | Dock hrefs; labels **Services/Model/Projects/NRI/More** (`dock-cases` still `#cases`); More is a dialog button (JS off) | V2-PLAN §2.2 | "Cases" became "Projects". |
 | NAV-02 | Each dock link lands its section below the top bar | PLAN §2.3 | |
-| NAV-03 | Desktop: 7 links, labels About/Services/Our model/**Projects**/NRI desk/Alliances/Team; each lands; CTA → `#contact` | V2-PLAN §2.2 | |
-| NAV-04 | Sheet: **10 links** `#about #mandate #founder #capital #alliances #testimonials #why #team #faq #contact`; each closes the sheet then lands; quick actions | V2-PLAN §2.2 | |
-| NAV-05 | Dock scroll-spy: one `aria-current` per dock section; sections without a dock item (mandate, founder, testimonials, about, capital, faq) never show two | V2-TEST-NOTES §1 | More sections between dock targets. |
-| NAV-06 | Desktop scroll-spy: the right link and only one; mandate/founder/testimonials never two | V2-TEST-NOTES §1 | |
+| NAV-03 | Desktop: 7 links, labels About / Services / Our model / **Projects** → `#cases` / **Gallery → `gallery.html`** / NRI desk / Team (post-F pill; Alliances left it); in-page links land below the pill, Gallery opens gallery.html (`html[data-page]`, then back); CTA → `#contact` | V2-PLAN §2.2, V3-PLAN §8 F | |
+| NAV-04 | Sheet: **10 links** in the **post-F order** `#about #mandate cases.html #capital #alliances #testimonials gallery.html #team #faq #contact` (V3-PLAN §9.5); in-page links close the sheet then land, `cases.html` and `gallery.html` open that page; quick actions | V3-PLAN §9.5 | The sheet lost Founder and Why STORIES and gained Case studies and Gallery. |
+| NAV-05 | Dock scroll-spy: one `aria-current` per dock section; sections without a dock item (mandate, testimonials, about, capital, faq) never show two | V2-TEST-NOTES §1 | More sections between dock targets. |
+| NAV-06 | Desktop scroll-spy: the right link (in-page links only) and only one; about, mandate and testimonials never two | V2-TEST-NOTES §1 | |
 | NAV-07 | `.is-scrolled` set after the hero, removed at the top | PLAN §4.0 | |
 | NAV-08 | More opens a real modal sheet | ADR-008 | |
 | NAV-09 / 10 / 11 | Sheet closes by button / Escape / backdrop; focus returns; re-opens | PLAN §4.0 | |
@@ -148,30 +162,25 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | SEC-PROOF-01 | Visually hidden h2 "Projects, developers and partners we have worked with"; **22 wordmarks** exposed to assistive tech (items not inside `aria-hidden`) in §8.6 order; copies aria-hidden | V2-PLAN §7.2, §8.6 | Screen readers must not read the loop twice. |
 | SEC-PROOF-02 | Running in view; `proof-toggle` flips `aria-pressed` and its name "Pause the list" / "Play the list" and pauses the animated element; Enter works; paused off-screen | §7.2, WCAG 2.2.2 | |
 | SEC-PROOF-03 | Reduced motion (390): no running animation, copies hidden, 22 wordmarks inside the viewport (wrapped grid), no overflow | §7.2 | A paused loop still clips items off-screen. |
-| SEC-FOUNDER-01 | `#founder`: h2 "Built by someone who has lived it.", blockquote + cite, bio, 8 plain-text associations; **no** `role="img"` monogram; no `[data-slot="founder-portrait"]` unless the photo file exists; no founder quote left in `#about` | §7.5, AUDIT T7 | Was SEC-ABOUT-01; empty portrait plates read as template. |
-| SEC-CAT-01 | Real `<ol>` of 3 with CSS-counter numerals (on the li or a descendant numeral such as `.catalysts__num::before`), no "01" in the HTML | §7.6 | |
-| SEC-SERV-01 | 10 tile links, pillar order, `data-interest`, h3 names, "5,000+"; practices uses `#i-lightbulb`; no sparkles icon in use | §7.7, ADR-025 | |
-| SEC-SERV-02 | Bento ≥ 48rem: no overlaps at 768/1024/1280/1440, sales spans two rows from 64rem; at 390 the 10 tiles sit in a horizontal `.rail` | §7.7 | |
-| SEC-MODEL-01 | h2, lead; 8 captions `#model .story__step[data-step]` 0..7 (step 0 "An empty site", steps 1..7 the v1 names, descriptions and `data-label`s); `[data-testid="model-tower"]` is `.figure-art[data-figure="storeys"]` with `g.fig-part` steps 0..7 and a labelled `svg.iso-svg`; no v1 tower; comparison 4 rows, caption, heads | §7.8, §8.3 | |
-| SEC-MODEL-02 | 1440, motion: `data-active-stage` walks 1→7 in order (half-screen sweep) and back down; stage sticky; no `.pin-spacer` | §7.8 | Stages set only on enter/leave skip under fast scrolls. |
-| SEC-MODEL-03-1440 / -390 | Reduced motion: `all`, figure finished (figProblems), every caption opacity 1, stage not sticky | §6.5 | |
-| SEC-MODEL-04 | **390 with motion: walks 1→7 and back** (v1 kept `all` on phones); stage sticky | §7.8 | v2 animates phones too. |
-| SEC-CASES-01 | 19 `article.case` (`id="case-<slug>"`, `data-slug`, `data-type`, `data-category`, h3 names as v1, `button.case__open` in the h3 with `aria-haspopup="dialog"` and `aria-controls="case-viewer"`); 4 filters, group "Filter projects", "All" pressed, "Showing 19 projects" (polite); `dialog#case-viewer[data-testid][aria-labelledby="viewer-title"]` | §7.9 | |
-| SEC-CASES-02 | Each filter shows 7/3/5/19 after Flip settles (no GSAP tween on any tile), one pressed, count text, `.cases__grid[data-filter]`, legacy only under All, no semi-transparent tile | §7.9 | Flip `absolute` leaves tiles mid-fade if killed. |
-| SEC-CASES-03 | Re-clicking the active filter never empties the grid; Enter/Space; 7 synchronous clicks settle on the last; no overflow at 390 | §7.9 | |
+| SEC-SERV-01 | h2, lead; 10 `a.pillar` links to `#contact` (8 pillars, the channel band `.pillar--band`, the practices tile `.pillar--practices`) in V3-PLAN §2.2 order, `data-interest` valid form options, exact h3 names, accessible name = h3; no sparkles icon in use. Body text, icons, chips and the 5,000+ figure: SERV3-01 | §2.2, ADR-025 | |
+| SEC-SERV-02 | Bento ≥ 48rem: no overlaps at 768/1024/1280/1440, the sales tile spans two rows from 64rem; at 390 the **8 pillars** sit in a horizontal `.rail` (the band and the practices tile follow it as full-width tiles) | §3.2 | |
+| SEC-CASES-01 | **cases.html**: h1, lead; 19 `article.case` (`id="case-<slug>"`, `data-slug`, `data-type`, `data-category` per V3-PLAN §2.6, h3 names, `button.case__open` in the h3 with `aria-haspopup="dialog"` and `aria-controls="case-viewer"`); 4 filters, group "Filter projects", "All" pressed, "Showing 19 projects" (polite); `dialog#case-viewer[data-testid][aria-labelledby="viewer-title"]` | §2.5, §2.6 | Moved from the home page. |
+| SEC-CASES-02 | cases.html: each filter shows **7/6/6/19** after Flip settles (no GSAP tween on any tile), only that category, one pressed, count text, `.cases__grid[data-filter]`, no semi-transparent tile | §3.5 | Flip `absolute` leaves tiles mid-fade if killed. The legacy tiles now sit under Signature (Olympia, Artha, HomeBee) and Sales results (Elements). |
+| SEC-CASES-03 | cases.html: re-clicking the active filter never empties the grid; Enter/Space (6 and 6 tiles); 7 synchronous clicks settle on the last ("Showing 6 projects"); no overflow at 390 | §3.5 | |
 | SEC-CAP-01 / 02 / 03 | Capital content; bars end at `scaleX(--share)` under reduced motion / after animating | §7.10 | Unchanged contract. |
 | SEC-NRI-01 | NRI content (unchanged) | §7.11 | |
 | SEC-NRI-02 | Tabs ARIA pattern; **each tab ≥ 48 px tall, ≥ 112 px wide** | §7.11 | v1 tabs were too narrow to tap. |
 | SEC-ALL-01 | `#alliances .alliances__wall > li` = 12 brand cells in §8.6 order (Taj note "IHCL umbrella", Tonino Lamborghini "Branded living") + "+ 300 more / At your disposal" strip; no img/svg logos; no "·"; 4 offers (300+, 10, Fractionals, Branded real estate); statement; HomeBee | §7.12 | |
 | SEC-WHY-01 | Statement h2, lead, 7 benefit h3s, plus an `a[href="#contact"]` CTA cell | §7.14 | |
 | SEC-WHY-02 / 03 | Statement words end ink (motion at 390 / reduced motion) | §7.14 | |
-| SEC-TEAM-01 | 5 + 4 members, exact names and roles; years "20+ yrs" etc. with `data-count` final values in the HTML; **no `.member__initials`**; no portrait slots | §7.15, AUDIT T7 | |
-| SEC-FAQ-01 | h2, lead "within 24 hours", call/WhatsApp; 3 `.faq__group` (`#faq-mandates`, `#faq-sales`, `#faq-capital`; h3s of §8.5) with 5/4/4 `details.faq__item`; 13 exact Q&As (7 verbatim, 6 new); first open only; `span.faq__num` "Q1…Q13" `aria-hidden` (questions compared without it) | §7.16, §8.5 | |
+| SEC-TEAM-01 | Navy sheet (`#team.section--sheet[data-ground=navy]`), kicker "The enablers"; `.team__tier[data-level]` with `h3.team__tier-title` and `ul.team__grid > li.member`: 5 + 4 members with exact names, roles, **`.member__ring` holding the final years figure** (`.member__years[data-count][data-suffix="+"]`, "20+" … "5+" in the HTML) and an `svg circle` arc, caption "years experience"; **no `.member__initials`**; no portrait slots | §2.8, AUDIT T7 | The ring replaces the initials disc. |
+| SEC-FAQ-01 | Kicker "FAQs", h2, lead "within 24 hours", call/WhatsApp; **exactly 6** `details.faq__item` in V3-PLAN §2.9 order with the exact answers; first open only; `span.faq__num` "Q1…Q6" `aria-hidden` (questions compared without it); no `.faq__group`, nav or chips; none of the removed questions | §2.9 | Groups and chips are gone. |
 | SEC-FAQ-02 | Animated path (390): click, Enter, Space toggle; 500 ms later `open` mirrors the state and the answer is visible (opacity 1, height > 0); closing removes `open` ≤ 500 ms; Space never scrolls; re-open works | §7.16 | JS height animations that set `open` late, or never remove it. |
 | SEC-CONT-01 | v1 contract, plus at 390 the three quick actions (`quick-call`, `quick-whatsapp`, `quick-email`) visible, ≥ 48 px tall, hrefs equal to the direct card's; hidden at 1440 | §7.17 | |
 | SEC-FOOT-01 | Footer brand `img[src$="stories-mark.png"]` + live text "STORIES" "Realty" (no `source-1.webp`); tagline; column heads; Company adds "Our mandate" → `#mandate`, "Projects" → `#cases`; Careers → `#contact`; locations; legal lines; credits line mentions Anatomy and Watermelon UI; `.footer__sign` aria-hidden; no social links | §7.18, AUDIT T13 | |
 | SEC-SLOT-01 | Without photo files there is **no** `[data-slot]` or `img[data-photo]` element (no hidden empty frames); any slot that exists holds an image | ADR-020, REFLEX 68 | v1 had 20 hidden empty slots. |
-| SEC-COUNT-01..04 | Every `[data-count]` (now incl. the 8 about numbers, team years) final in HTML, reaches its value, final under reduced motion, stable accessible value | §3 | Same rules, more counters. |
+| SEC-COUNT-01..04 | Every `[data-count]` (now incl. the services band and the 9 team years; the about numbers are gone) final in HTML, reaches its value, final under reduced motion, stable accessible value | §3 | Same rules, more counters. |
+| SEC-COUNT-05 | JS off: the services band reads "5,000+" with `data-count="5000" data-suffix="+"` and the label Partners; the 9 team years read "20+" … "5+" with their `data-count`; no `[data-count]` left in `#about` | V3-PLAN §2.2, §2.8 | |
 
 ## FORM: contact form (unchanged; V2-PLAN §7.17 requires every v1 FORM test to pass)
 
@@ -195,8 +204,8 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 
 | ID | Checks | Ref | Why the edge matters |
 |---|---|---|---|
-| MOT-01-390 / -1440 | Reduced motion: nothing at opacity < 1 or displaced, at load and after a full scroll; **plus** both figures finished (figProblems) and `.case, .bezel, .stack > *, .story__step, .quote, .case__visual, .case__maquette` at opacity 1 with no computed transform or clip-path | ADR-017, V2-TEST-NOTES §1 | New primitives each need a reduced-motion end state. |
-| MOT-02 | Reduced motion: no motion-ok/enter/pin-spacer/infinite animation; `#model` `all` **and `#mandate[data-active-step="all"]`** | §6.5 | |
+| MOT-01-390 / -1440 | Reduced motion: nothing at opacity < 1 or displaced, at load and after a full scroll; **plus** the mandate figure finished (figProblems) and `.case, .bezel, .stack > *, .story__step, .quote, .case__visual, .case__maquette` at opacity 1 with no computed transform or clip-path | ADR-017, V2-TEST-NOTES §1 | New primitives each need a reduced-motion end state. |
+| MOT-02 | Reduced motion: no motion-ok/enter/pin-spacer/infinite animation; `#mandate[data-active-step="all"]` | §6.5 | |
 | MOT-03-390 / -1440 | Motion on: after a slow scroll (at the bottom: opacity, clip-path and inline transforms; back at the top: opacity only, since scrubs rewind) every `[data-reveal]`, `[data-enter]`, h2, lead, `.case`, `.bezel`, the active and the last caption end at opacity 1 with no transform or clip; marquee tracks/rows and flow lines excluded; back at the top too | ADR-017 | Stuck `once` triggers. |
 | MOT-04 | `/#contact` then jump to the top: every heading revealed | PLAN §3 | |
 | MOT-05 | Hero entrance: no CLS, everything visible above the fold at 1280x800 | §7.1 | |
@@ -206,12 +215,12 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 
 | ID | Checks | Ref | Why the edge matters |
 |---|---|---|---|
-| A11Y-01 | 390 Tab walk: skip link first; header CTA, hero CTA, **about link to `#mandate`, services rail buttons, filters, 19 `.case__open` tile buttons**, one NRI tab, **3 FAQ chips and 13 summaries**, form in order, dock in order; the proof and quotes toggles when they are shown; nothing invisible focusable; no positive tabindex | V2-TEST-NOTES §1 | |
+| A11Y-01 | 390 Tab walk: skip link first; header CTA, hero CTA, **services rail buttons, the 3 home `.case__open` tile buttons, `cases-more`, `gallery-link`**, one NRI tab, **6 FAQ summaries**, form in order, dock in order, **the WhatsApp button last**; no case filters on the home page; the proof and quotes toggles when they are shown; nothing invisible focusable; no positive tabindex | V3-PLAN §6.2 | |
 | A11Y-02 | Keyboard reaches the sheet and returns | PLAN §4.0 | |
 | A11Y-03-390 / -1440 | Every focus stop shows a visible ring | ADR-012 | |
 | A11Y-04 | No focused control under the top bar or dock | WCAG 2.4.11 | |
 | A11Y-05-390 / -1440 | Text contrast AA from computed colours; `aria-hidden` subtrees (ghost wordmarks, footer sign-off) are decoration and skipped; the active item of an indicator group is measured over the shared pill's fill | ADR-018 | New palette, champagne and navy grounds. Includes "Fig 1" on the navy model stage (phones). |
-| A11Y-06 | `svg.icon` aria-hidden; `svg.iso-svg[role="img"][aria-label]` for both figures; corridor `role="img"`; maquette `img` `alt=""`; no `svg.tower` | §6.5, §7.9 | |
+| A11Y-06 | `svg.icon` aria-hidden; `svg.iso-svg[role="img"][aria-label]` for the mandate figure (and no storeys figure on the page); corridor `role="img"`; maquette `img` `alt=""`; no `svg.tower` | §6.5, §7.9 | |
 | A11Y-07..10 | Liquid guard off on touch / reduced motion / `?liquid=off` / reduced transparency | ADR-007 | |
 | A11Y-11 | The one `[data-liquid]` panel (the contact card) is `.glass` with blur or an opaque fallback; reduced transparency makes it opaque | §7.19 | The hero is a flat navy band; liquid glass is contact-only. |
 | A11Y-12 | Liquid glass settles to on (contact panel `.is-liquid` with a canvas) or off at 1440 | ADR-007 | |
@@ -223,20 +232,20 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | PERF-01 | Initial JS at 390 ≤ **100 KB gzip** (`js/vendor.js` ≤ 67, own ≤ 33); liquid path ≤ 66 KB and never on phones | Flip, Observer, DrawSVG added. |
 | PERF-02 | One stylesheet, ≤ **40 KB** gzip | |
 | PERF-03 | Fonts preloaded with crossorigin (Anek, Figtree, Cormorant Garamond 500 and 500 italic), ≤ 5 files (Figtree latin-ext serves the rupee sign), ≤ 130 KB | Hero serif adds two files |
-| PERF-04 | Images: dimensions; below-the-fold lazy; **every maquette lazy**, the hero figure not; first-load images ≤ **200 KB** | |
+| PERF-04 | On every page: dimensions; below-the-fold lazy; **every maquette lazy**, the hero figure not; first-load images ≤ **200 KB** per page | |
 | PERF-05 | ≤ **18** requests at 390 before scrolling | The vendor bundle saves requests. |
 | PERF-06-390 / -1440 | CLS ≤ 0.05 | |
 | PERF-07 | Liquid glass on: renderer stays responsive (isolate) | |
-| PERF-08 | index.html ≤ 95 KB gzip; each inline figure partial ≤ 140 KB raw / 28 KB gzip; each of the 9 maquettes ≤ 40 KB raw; hero still ≤ 120 KB raw | V2-PLAN §6.1, ADR-021 |
+| PERF-08 | **index.html ≤ 95 KB gzip, cases.html and gallery.html ≤ 60 KB gzip each**; the mandate figure partial ≤ 140 KB raw / 28 KB gzip and no storeys figure on the page; each of the 9 maquettes ≤ 40 KB raw | V3-PLAN §6.2, ADR-021 |
 
 ## ROB: robustness
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| ROB-01-390 / -1440 | JS off: all 17 sections visible; nothing hidden; 19 tiles with `.case__more` expanded; both figures finished; every caption at opacity 1 and `data-active-*="all"`; both NRI panels; 13 native FAQ items, first open; form and direct card | No-JS parity. |
+| ROB-01-390 / -1440 | JS off: all **15** sections visible; nothing hidden; the **3 home tiles** with `.case__more` expanded; the mandate figure finished; every caption at opacity 1 and `data-active-step="all"`; both NRI panels; **6** native FAQ items, first open; form and direct card | No-JS parity. |
 | ROB-02 | 4x CPU + slow network: ready, entered, nothing stuck | |
 | ROB-03 | Sheet open at 390 → 1440 closes it | |
-| ROB-04 | **`js/vendor.js` blocked**: ready, failsafe, nothing hidden, figures finished, the proof marquee still CSS-animated and pausable, no `[stories]` errors | |
+| ROB-04 | **`js/vendor.js` blocked**: ready, failsafe, nothing hidden, the mandate figure finished, the proof marquee still CSS-animated and pausable, no `[stories]` errors | |
 | ROB-05 | Rotation keeps no overflow and a visible dock | |
 
 ---
@@ -247,15 +256,18 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| V2-00 | No part still shows v1-only markup (list above) | The `@v2` SKIPs must not hide a leftover at Integration. |
+| V2-00 | No part still shows old markup (list above: pre-v3 about, services, model, home cases, team, v2 FAQ, …) | The `@v2` SKIPs must not hide a leftover at Integration. |
 
-## ABOUT (`#about`, V2-PLAN §7.3, §8.1)
+## ABOUT3 (`#about`, Who we are; V3-PLAN §2.1, §3.1)
+
+The v2 ABOUT-01 to -03 (mission and vision cards, numbers, differentiator stack) are removed with the
+old section. The no-eyebrow rule lives on in HALL-03.
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| ABOUT-01 | h2 (`data-reveal`), lead; h3 cards "Our mission", "Our vision", "What is a mandate?", "Not a brokerage"; mission and vision `p[data-draft]` inside their cards; the mandate card lists the 5 components and links `#mandate`; 8 numbers whose text equals the formatted `data-count` (₹1,000+ Cr … 20+ yrs); 4 differentiators (h3 or h4 under the "Why STORIES is different" h3) | Draft copy must stay marked for the client. |
-| ABOUT-02 | No uppercase or tracked label above the h2 | Hallmark: no eyebrows. |
-| ABOUT-03 | 390, motion: the differentiator `.stack`'s last card is fully in view at some point, and at the section end has opacity 1 and scale 1 (dim on `::after`) | Stacked decks often end with the last card scaled or dimmed. |
+| ABOUT3-01 | Kicker "Who we are"; h2 "Built by someone who has lived it." (`data-reveal`); blockquote text wrapped in **curly quotes** and exact (the dash fixed to a comma), `cite` "Sudeep Swaroop"; the bio verbatim; h3 "Career associations" + 8 plain-text associations; `figure.about__portrait[data-slot-host]` with `figcaption` role "Mentor, CEO & Founder" and name, a star `img[alt=""]` (`source-2.webp`) inside `.about__mark`; no "[" text; no `[data-count]`, cards or stack left | The reference text with ADR-015 fixes. |
+| ABOUT3-02 | Page at 320, 360, 390, 768, 1024, 1280, 1440, 1920, 2560: no sideways scroll and the offset frame (`.about__offset`) stays inside the viewport; the portrait is left of the copy at 1440 and above it at 390 | The offset frame is the overflow risk. |
+| ABOUT3-03 | *Isolate.* With a `founder-portrait` fixture (800x1000 WebP) built in: `figure.about__portrait[data-has-photo]` holds one `img` (slot alt, 800x1000, lazy, loaded), the star mark is hidden and the tag stays visible; the photo is gone after the rebuild | `withFileFixture`; a real photo must never be overwritten. |
 
 ## MAND and FIG (`#mandate`, the shared figure runtime; V2-PLAN §6.4, §6.5, §7.4)
 
@@ -272,29 +284,36 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | FIG-04-390 / -1440 | JS off: both figures finished, captions at opacity 1, `data-active-*="all"`, stage not sticky, readouts "Storey 7 of 7, Advocate" / "Step 6 of 6, Report" | No-JS readable. |
 | FIG-05-390 / -1440 | Motion, after a full scroll-through: both figures on their last step (or `all`), every non-exiting part visible at its authored place, last caption opacity 1 | Final state visible after scrolling through. |
 
-## MODEL additions (V2-PLAN §7.8)
+## SERV3 and MODEL3 (V3-PLAN §2.2, §2.3, §3.2, §3.3)
+
+MODEL-05 (lane toggle) and MODEL-06 (storey gauge) are removed with the storeys figure.
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| MODEL-05 | 390 lane toggle: two `aria-pressed` buttons "Typical journey" / "STORIES-led journey", STORIES pressed by default; pressing Typical sets `data-lane` on the table, shows the 4 typical cells and hides the STORIES cells visually, both lanes stay in the accessibility tree; exactly one pressed | `display: none` would remove a lane from screen readers. |
-| MODEL-06 | 1440: the storey gauge rider (`[data-rider]`, `[data-gauge="rider"]`, `.gauge__rider` or a class containing `rider`) is at a new height at each stage 1..7 and moves monotonically | The rider is the step readout inside the drawing. |
+| SERV3-01 | JS off: the 8 pillar bodies exact, icons (`trending-up badge-check target plane graduation-cap landmark hotel building-2`), `data-interest`; the band: h3, `data-interest="mandate"`, body, `data-count="5000" data-suffix="+"` with text "5,000+", label Partners, `#i-handshake`; the practices tile: "New practices", `digital`, 6 chips in order, `#i-lightbulb` | Reference copy and counters final in the HTML. |
+| SERV3-02 | 1440 and 1024: 12 columns, no overlaps, the lead tile spans the height of Brand + NRI, the band is 8 of 12 columns wide, no empty grid cell; 768: 2 columns, no overlaps | The bento packing contract (12+12, 12, 12 per row). |
+| MODEL3-01 | `ol.model__stages > li.stage` ×7 with exact `h3.stage__name` and `p.stage__desc`; the ring is empty, `aria-hidden`, its numeral comes from a CSS counter (no "01" in the HTML); `[data-testid="compare"]` holds 2 `.compare__card` (`data-lane` typical / stories, `--win`) with h3s, 4 + 4 items exact and an icon per row; no table; no `.figure-art`, `[data-active-stage]` or `.story__stage` in `#model` | Seven stages, no figure. |
+| MODEL3-02-reduced / -nojs | Reduced motion and JS off: every `.stage__ring[data-lit]`, `.model__line` at scale 1, the typical rows at opacity 1, no inline transform in `#model` | The dim and the lighting are motion-only. |
+| MODEL3-03 | 390, motion: the rings light as a growing prefix while scrolling, never all lit before the section is reached, all 7 lit at the section end; no `.figure-art` in `#model` | One ScrollTrigger per stage must end lit. |
 
-## GAL and VIEW (`#cases` gallery and `dialog#case-viewer`, V2-PLAN §7.9, §8.7, ADR-020)
+## GAL and VIEW (`#cases` on **cases.html** and `dialog#case-viewer`, V2-PLAN §7.9, §8.7, ADR-020; V3-PLAN §3.5)
+
+All GAL and VIEW cases open `/cases.html` (`pages: ['cases']`, part `cases-page`). The home page has 3 tiles (CASESH-01); the collage is `gallery.html` (GPAGE).
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
 | GAL-01 | 19 tiles in §8.7 DOM order; each `.case__visual`; 16 `img.case__maquette` `src="assets/figures/type-<type>[-dark].svg"` (dark on the 3 signature tiles), `loading="lazy"`, 480x360, `alt=""`, loaded; 3 legacy strip tiles without a maquette; `data-type` per table | |
-| GAL-02 | No holes: for each filter at 390, 768, 1024 and 1440, every resolved grid cell (from computed `grid-template-columns/rows` and gaps) is covered by a visible tile, and the visible count is 19/7/3/5 | Span tables pack only for the counts they were designed for; exercises `data-lead` on odd filtered counts under 64rem. |
+| GAL-02 | No holes: for each filter at 390, 768, 1024 and 1440, every resolved grid cell (from computed `grid-template-columns/rows` and gaps) is covered by a visible tile, and the visible count is 19/7/6/6 | Span tables pack only for the counts they were designed for; exercises `data-lead` on odd filtered counts under 64rem. |
 | GAL-03 | No `case-` `[data-slot]` in the HTML without photos; every `.case__visual` has a mesh `background-image`; the plate shows the name; no tile < 120 px tall (390, 1440) | The fallback is the design, not an empty frame. |
 | GAL-04 | 1440 fine pointer: hover expands `.case__more` within 400 ms, so does focusing the tile button; 390: a tap opens the viewer and never expands the details | Hover-only details must not hijack touch. |
 | GAL-05 | 1440 motion: after each filter click the count updates ≤ 1 s, one `aria-pressed`, the indicator moves, no tile between 0.01 and 0.99 opacity after 1 s; 4 clicks in 300 ms settle on the last | Overlapping Flip timelines. |
 | GAL-06-390 / -1440 | Motion: after a scroll-through every tile and visual is unclipped (`clip-path` none or zero inset) and opaque; the Natura maquette's translateY changes while its tile crosses the viewport (parallax) | P3 reveals that stop early; parallax that never runs. |
 | GAL-07 | Reduced motion: tiles, visuals and maquettes visible at load with no clip, transform or parallax; a filter change is correct 100 ms later | |
-| GAL-08 | *Isolate.* Default load requests nothing under `assets/img/projects/`. With a Natura WebP fixture built in: `#case-natura[data-has-photo]`, exactly one `figure.case__media[data-slot="case-natura"] img` (V2-TEST-NOTES) or the build's `img.case__media[data-photo="case-natura"]` (alt "Villas at Natura Atavi", 1600x1200, lazy, loaded), maquette not rendered, no other slot or host; after removing the fixture and rebuilding no `[data-slot]` remains. SKIP until `src/photo-slots.json` has `case-natura`; never overwrites a real photo | Optional photo injection only when the file exists. |
+| GAL-08 | *Isolate.* On every page (V3-PLAN §6.2): Default load requests nothing under `assets/img/projects/`. With a Natura WebP fixture built in: `#case-natura[data-has-photo]`, exactly one `figure.case__media[data-slot="case-natura"] img` (V2-TEST-NOTES) or the build's `img.case__media[data-photo="case-natura"]` (alt "Villas at Natura Atavi", 1600x1200, lazy, loaded), maquette not rendered, no other slot or host; after removing the fixture and rebuilding no `[data-slot]` remains. SKIP until `src/photo-slots.json` has `case-natura`; never overwrites a real photo | Optional photo injection only when the file exists. |
 | VIEW-01 | Click on a tile's `.case__open` opens `dialog#case-viewer[open]` as `:modal`; focus on `#viewer-title` (tabindex -1) whose text is the tile's h3; counter "6 of 19" for Makuta; Enter and Space on the button open it too | |
 | VIEW-02 | ArrowRight 19 → 1, ArrowLeft 1 → 19, Home, End, ArrowLeft; Escape closes; focus returns to a `.case__open` (the opener's or the last shown project's) | Wrap-around and focus return are the usual misses. |
 | VIEW-03-1440 / -390 | `viewer-next`, `viewer-prev`, `viewer-close` visible, work, ≥ 44 px (≥ 48 px at 390) | |
-| VIEW-04 | Under "Signature cases" Amberstone reads "1 of 3"; next → Taj Skyview → Lamborghini Residences → Amberstone | The counter counts the filtered set. |
+| VIEW-04 | Under "Signature cases" Amberstone reads "1 of 6"; next → Taj Skyview → Lamborghini Residences → HomeBee Stays → Olympia Group → Artha & Axiom → wraps to Amberstone | The counter counts the filtered set. |
 | VIEW-05 | 390 touch (CDP drag with intermediate moves): −120 px → next, +120 px → previous, −40 px springs back (stage transform identity), a vertical drag on `.viewer__info` keeps the project (and scrolls the pane when it overflows) | Swipe emulation on mobile. |
 | VIEW-06 | Viewer facts equal the tile's `.case__more` items (Natura, Amberstone, Elements) | |
 | VIEW-07 | Scroll lock: wheel and PageDown do not move `scrollY` while open; closing restores it | |
@@ -333,41 +352,40 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 
 The release gate itself is BUILD-13.
 
-## FAQ v2 (V2-PLAN §7.16, §8.5)
+## FAQ (V2-PLAN §7.16, V3-PLAN §2.9, §3.8)
+
+FAQ-03 (groups, chips), FAQ-05, FAQ-06 and FAQ-07 are removed: the groups, the chips and the scroll-spy are gone.
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| FAQ-03 | 1440: a `position: sticky` intro column around `#faq-title`; `nav[aria-label="FAQ topics"]` (F0/WS-D use `nav.faq__chips`) with chips `#faq-mandates #faq-sales #faq-capital`; a chip click lands its group below the header; scrolling each group to 30 % of the viewport makes its chip the only current one (`aria-current`, `aria-pressed`, `data-active` or an active class) | |
-| FAQ-04 | 1440: opening an item, the details height at 0 < 150 ms, never shrinking, stable from 450 to 900 ms, ends open; no inline `height` on `.faq__answer` and no CSS/WAAPI animation of `height` (grid rows or `::details-content` only) | Height animation ends open; layout-property animation is banned. |
-| FAQ-05 | Each of the 6 new answers equals §8.5; every source fact listed for it exists in CONTENT.md; every figure it states appears in CONTENT.md | New answers only from CONTENT.md facts. |
-| FAQ-06 | 390: with each group scrolled to just under the chip row (10 % of the viewport), the chip row is visible and stuck at `calc(var(--header-h) + var(--space-xs))` (± 4 px) and below the top bar; no focused summary (13) is under the chip row or the bar | |
-| FAQ-07-390 / -1440 | Deep link `/#faq-sales` lands the group below the header (and the sticky chip row on mobile) and stays 1.5 s later | Deep links into groups. |
+| FAQ-04 | 1440: opening the 4th item, the details height at 0 < 150 ms, never shrinking, stable from 450 to 900 ms, ends open; no inline `height` on `.faq__answer` and no CSS/WAAPI animation of `height` (grid rows or `::details-content` only) | Height animation ends open; layout-property animation is banned. |
+| FAQ3-01 | Exactly the 6 questions in §2.9 order with the exact answers; "Are you a brokerage?" and the 6 v2 additions absent; Q1 open, the rest closed; no `.faq__group`, no `nav.faq__chips`; every figure in the answers (₹365 Cr, 300+, 10 …) appears in CONTENT.md | The client's list, nothing added. |
 
 ## SERV (services rail, 390)
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| SERV-03 | `.rail` scrolls horizontally with no page overflow; `services-count` "1 / 10" → "2 / 10" after next; prev/next ≥ 44 px; one `[data-active]` card at opacity 1, the others dimmer; JS off: a plain horizontal scroll list with all 10 cards | |
+| SERV-03 | `.rail` scrolls horizontally with no page overflow; `services-count` "1 / 8" → "2 / 8" after next; prev/next ≥ 44 px; one `[data-active]` card at opacity 1, the others dimmer; JS off: a plain horizontal scroll list with all 8 cards | |
 
 ## MSCROLL (390, motion: "visible at the end"; V2-TEST-NOTES §2.9)
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
 | MSCROLL-01 | After a full scroll: `noLeftoverMotion` empty for main and footer; idle captions not below .35; figures finished; each `.stack`'s last card scale 1 and opacity 1 at its section end | Motion primitives ending visible on mobile. |
-| MSCROLL-02 | From `/#contact`: the sheet link to `#mandate` and the dock link to `#model` land with the step of the caption at the 78 % trigger line (± 1); a direct jump to mandate caption 4 shows step 4; headings in view are revealed | Figures stuck at step 0 after a jump. |
-| MSCROLL-03 | Wheel steps of a tenth of a screen through `#mandate` and `#model` never leave `scrollY` unchanged for more than one step | No scroll-jacking (ADR-017). |
+| MSCROLL-02 | From `/#contact`: the sheet link to `#mandate` lands with the step of the caption at the 78 % trigger line (± 1); a direct jump to mandate caption 4 shows step 4; headings in view are revealed | Figures stuck at step 0 after a jump. |
+| MSCROLL-03 | Wheel steps of a tenth of a screen through `#mandate` never leave `scrollY` unchanged for more than one step | No scroll-jacking (ADR-017). |
 | MSCROLL-04 | ≤ 32 screens at 390x844; no section over 4.5 screens (note lists every section) | V2-PLAN §2.1 hard target. |
-| MSCROLL-05 | *Isolate*, 4x CPU: `longtask` entries while scrolling `#mandate`, `#model`, `#cases`, `#testimonials`: none over 120 ms, < 1.5 s in total per section | |
+| MSCROLL-05 | *Isolate*, 4x CPU: `longtask` entries while scrolling `#mandate`, `#cases`, `#testimonials`: none over 120 ms, < 1.5 s in total per section | |
 
 ## RM (reduced motion parity) and MI (micro-interactions)
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| RM-01-390 / -1440 | After a scroll: stuckScan clean; figures finished; `data-active-stage`/`-step` `all`; no running marquee animation; no clipped tile; no `position: sticky` on `.stack > *`; the viewer is fully open 200 ms after a click with no stage tween; a FAQ toggle is final within 200 ms | |
+| RM-01-390 / -1440 | After a scroll: stuckScan clean; the mandate figure finished; `data-active-step` `all`; no running marquee animation; no clipped tile; no `position: sticky` on `.stack > *`; the viewer is fully open 200 ms after a click with no stage tween; a FAQ toggle is final within 200 ms | |
 | RM-02 | Pressing the hero `.btn` does not change its transform; no control has an overshoot timing function (`cubic-bezier(0.175, 0.885, 0.32, 1.275)` or the soft variant) | ADR-022 guard. |
 | MI-01 | 1440: during mousedown the hero primary scales to 0.96..0.98; 250 ms after mouseup it is back at 1 | Press state. |
 | MI-02 | 1440: after clicking `#tab-international` the `#nri` indicator is centred on it (± 2 px) within 450 ms | |
-| MI-03 | Hovering a services tile lifts it by −2 px (± 0.5) within 250 ms at 1440; no lift at 390 | Hover effects must not fire on touch. |
+| MI-03 | Hovering a services pillar (`.pillar[data-pillar="funding"]`) lifts it by −2 px (± 0.5) within 250 ms at 1440; no lift at 390 | Hover effects must not fire on touch. |
 | MI-04 | site.css defines `--ease-spring` (0.175, 0.885, 0.32, 1.275), `--ease-spring-soft`, `--ease-fade`, `--ease-color`, `--dur-tap/press-in/color/fade/indicator`, `--mi-press` .97, `--mi-press-sm`, `--mi-lift(-sm)`, `--mi-nudge`, `--mi-pop`; they resolve on `:root`; an `:active` rule uses `scale(var(--mi-press))`; `--ease-spring` is used | Overshoot easing tokens present. |
 
 ## HALL (Hallmark / taste regression guard; V2-AUDIT §1, §3; V2-PLAN §3.10, §9)
@@ -375,18 +393,18 @@ The release gate itself is BUILD-13.
 | ID | Checks | Why the edge matters |
 |---|---|---|
 | HALL-01 | Everything before the first `/* ---- ` banner in site.css is stamp lines, including v2.0.0, pre-emit critique, waive 29, waive 80, waive 12, answered 46a; `css/tokens.css` starts with the stamp | sloplint FAIL 20 and the recorded waivers. |
-| HALL-02 | No `<use>` of a sparkles, wand or bot icon in index.html or any partial (the sprite may keep the symbol) | AUDIT T10. |
-| HALL-03 | Visible text: no AI-marketing words (unlock, elevate, seamless, cutting-edge, world-class, …), no straight double quotes (curly quotes, F1; searched in the decoded text before `norm()`, which folds curly quotes to straight ones), no emoji (©®™ allowed); no uppercase/tracked label before any section h2 (wordmarks, nav and figure plates excepted); no generic label headings | AUDIT T14/T15. |
-| HALL-04 | JS off: no `[class*="indicator"]` or `[data-enter]` element at opacity 0 or hidden | sloplint FAIL 62. |
-| HALL-05 | Every `[data-count]` uses tabular numerals | Hallmark F6. |
+| HALL-02 | No `<use>` of a sparkles, wand or bot icon on any page or in any partial (the sprite may keep the symbol) | AUDIT T10. |
+| HALL-03 | On every page, visible text: no AI-marketing words (unlock, elevate, seamless, cutting-edge, world-class, …), no straight double quotes (curly quotes, F1; searched in the decoded text before `norm()`, which folds curly quotes to straight ones), no emoji (©®™ allowed); no uppercase/tracked label before any section h2 (wordmarks, nav and figure plates excepted); no generic label headings | AUDIT T14/T15. |
+| HALL-04 | JS off, every page: no `[class*="indicator"]` or `[data-enter]` element at opacity 0 or hidden | sloplint FAIL 62. |
+| HALL-05 | Every `[data-count]` on every page uses tabular numerals | Hallmark F6. |
 
 ## ERGO (mobile ergonomics)
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
 | ERGO-01 | 390: dock bottom in the last 72 px; hero CTAs ≥ 80 % of the width; form submit ≥ 90 % of its container's content width; viewer prev/next/close centred in the lower 45 % of the screen | Thumb-zone CTAs. |
-| ERGO-02 | 390: services, why, nri and founder each have a `.rail` once built; every rail has `scroll-snap-type: x mandatory`, snap-aligned children, scrolls inside its container, stays inside the viewport; a touch swipe scrolls it and lands a card on a snap point; no page overflow | Swipe rails with snap. |
-| ERGO-03 | 320x568: viewer and sheet fit with no horizontal overflow; rails and the FAQ chip row inside the viewport; the three quick actions on one row, each ≥ 44 px wide | No horizontal page overflow at 320. |
+| ERGO-02 | 390: services, why and nri each have a `.rail` once built; every rail has `scroll-snap-type: x mandatory`, snap-aligned children, scrolls inside its container, stays inside the viewport; a touch swipe scrolls it and lands a card on a snap point; no page overflow | Swipe rails with snap. |
+| ERGO-03 | 320x568: viewer and sheet fit with no horizontal overflow; rails inside the viewport; the three quick actions on one row, each ≥ 44 px wide | No horizontal page overflow at 320. |
 
 ## DOC (build-time records)
 
@@ -394,4 +412,75 @@ The release gate itself is BUILD-13.
 |---|---|
 | DOC-01 | `ATTRIBUTIONS.md` mentions Watermelon, MIT, Anatomy, GSAP, Lucide, liquid-glass, html2canvas, Anek Latin, Figtree |
 | DOC-02 | `tools/figures/kit/LICENSE` exists and is MIT |
-| DOC-03 | Every `data-draft` value is one of the V2-PLAN §11 keys |
+| DOC-03 | Every `data-draft` value (all pages) is one of the V2-PLAN §11 keys that remain (mandate-h2, mandate-lead, step0-mandate, mandate-steps, testimonials-h2) or the v3 gallery drafts | |
+
+---
+
+# v3 cases (V3-PLAN § 6.3)
+
+## MP (multi-page build, V3-PLAN §4)
+
+| ID | Checks | Why the edge matters |
+|---|---|---|
+| MP-01 | Static: the build writes the 3 pages; each has one `h1`, its own `<title>` (the three differ), meta description, `og:url` (`https://buckleson.github.io/equinox-erp/` + path) and `html[data-page]` | One shell, three sets of values. |
+| MP-02 | On cases.html and gallery.html every header, dock, sheet and footer link is a `#id` that exists on that page or `index.html#id` with the id on index.html (or one of the three pages); `index.html#contact` exists; the link to the page itself carries `aria-current="page"` and no other link does | Shared chrome without per-page copies. |
+| MP-03 | cases.html and gallery.html load from `/` and `/equinox-erp/stories/` at 390: every local request < 400, no third party, `data-ready`, vendor bundle loaded, no console errors | Production is a subpath. |
+| MP-04-390 / -1440 | Sub-pages at load: no `html[data-hero-band]`, at the top, and a header bar with a non-transparent background | The head script only sets the band on the home page. |
+| MP-05 | Static read of `.github/workflows/pages.yml`: the copy step matches `*.html` and no longer copies only `index.html` | Without it production shows a 404 for "More case studies". |
+
+## HOME-ORDER
+
+| ID | Checks | Why the edge matters |
+|---|---|---|
+| HOME-ORDER-01 | `main > section` ids equal V3-PLAN §1; the element after `#home` is the `.ticker` band (not a section); `#about` directly after `#proof` | The ticker is a band; about replaced founder. |
+
+## CASESH, CPAGE and GPAGE (home block, cases.html, gallery.html; V3-PLAN §2.4 to §2.7, §3.4 to §3.6)
+
+| ID | Checks | Why the edge matters |
+|---|---|---|
+| CASESH-01 | Home `#cases`: exactly 3 tiles in order earth-aroma, cradle-of-life, endeavour-groups; no filter group, count or `[data-testid="cases-count"]`; `cases-more` is `a.btn.btn--primary` "More case studies" → `cases.html`; `gallery-link` → `gallery.html`; viewer "1 of 3", next wraps (Earth Aroma → Cradle of Life → Endeavour Groups → Earth Aroma) | Three featured tiles, two exits. |
+| CPAGE-01 | cases.html (JS off): one h1, 19 tiles in §8.7 order, `data-category` counts 7 / 6 / 6, 4 filter buttons with only "All" pressed, "Showing 19 projects", page CTA links (`page-cta-work` → `index.html#contact`, `page-cta-link` → `gallery.html`) | |
+| CPAGE-02-390 / -1440 | Motion: each filter shows 7/6/6/19 tiles, count text, no tile between 0.01 and 0.99 opacity after 1 s, the indicator is under the pressed button | |
+| CPAGE-03 | No empty grid cell for every filter at 390, 768, 1024, 1440 (`gridHoles`); under 64rem the first of an odd number of one-wide (`--cm: 1`) tiles carries `data-lead`, an even number none | V3-PLAN §3.5: Results has 5 one-wide tiles plus the 2-wide Elements. |
+| CPAGE-04 | Viewer: opens by click, Enter and Space (modal); under "Current mandates" the counter is "n of 7"; Home → 1, End → 7, ArrowRight wraps; Escape returns focus to a tile button; at 390 a swipe under "Sales results" goes 1 of 6 → 2 of 6 | The counter counts the filtered set. |
+| CPAGE-05 | JS off: 19 tiles visible with their details expanded, viewer closed, nothing hidden, 4 filter buttons present, a click changes nothing | Filters are inert without JS. |
+| CPAGE-06 | Reduced motion: a filter change is correct 100 ms later; the viewer opens within 250 ms and navigates with no transform left; no clip-path or transform on any tile | |
+| GPAGE-01 | gallery.html: one h1 and the lead, 19 tiles in §8.7 order, no filter group or count, every tile a mesh with a maquette or a wordmark strip and its name on the plate, no `assets/img/projects/` request, page CTA (`work` → `index.html#contact`, link → `cases.html`) | |
+| GPAGE-02 | Collage packing: 12 columns at 1440 and 1024, 2 at 768 and 390; 19 visible tiles, no empty cell, no overlap | The §3.6 spans must tile the grid exactly. |
+| GPAGE-03 | Lightbox: opens from a tile as a modal with focus on `#viewer-title`; "n of 19"; `viewer-next`, `viewer-prev`, `viewer-close`; End → 19 of 19, ArrowRight wraps to 1; Escape returns focus to a tile button; at 390 a swipe goes next and previous | One viewer for three pages. |
+| GPAGE-04 | JS off and reduced motion: all 19 tiles visible, unclipped, opaque, with no transform | |
+| GPAGE-05 | *Isolate.* With the Natura fixture the gallery tile shows the photo and it is the only `[data-has-photo]` tile; removed after the rebuild | |
+
+## FAB (floating WhatsApp button, V3-PLAN §3.10)
+
+| ID | Checks | Why the edge matters |
+|---|---|---|
+| FAB-01 | On each page one `a.wa-fab`: `href` exactly `https://wa.me/919108877007?text=Hi`, `target="_blank"`, `rel` contains `noopener`, accessible name "Chat with us on WhatsApp" | |
+| FAB-02 | Visible (visibility, opacity, hit-testable) at 390 and 1440 on each page after the entrance; ≥ 48x48; inside the viewport | |
+| FAB-03 | 390, 768, 1023 on each page (24 px bottom inset emulated): the button never intersects `#dock` and its bottom is ≥ 8 px above the dock top | The dock's own offset plus a gap. |
+| FAB-04 | Hidden and not hit-testable while the More sheet (390), the case viewer (home, cases at 1440) or the gallery lightbox (1440) is open; visible again 600 ms after closing | Dialogs sit in the top layer; the button must not float over them. |
+| FAB-05 | Home at 390 and 1440, sampled every 10 % of a screen around `#contact`: hidden in every sample with `#contact` in view; when visible it never covers a quick action or the submit button | The form lives there. |
+| FAB-06 | JS off: visible plain link, also at the page bottom; reduced motion: no animation running on the button or ring, visible; motion on: the ring has an animation with a finite `animation-iteration-count` and no infinite animation | No loop without a pause control (WCAG 2.2.2). |
+
+## TEAM3 (V3-PLAN §2.8, §3.7)
+
+| ID | Checks | Why the edge matters |
+|---|---|---|
+| TEAM3-01 | 1440: leadership is one row of 5 (same top, 5 distinct columns), middle management one row of 4; a card hover changes `border-top-color` within 260 ms and it returns after the pointer leaves; 390: each tier is a single column and the page does not overflow | The card grid per tier. |
+
+## v3 matrix (each page)
+
+| ID | Checks | Why the edge matters |
+|---|---|---|
+| RESP-OVF-v3-index / -cases / -gallery | One page, resized through 320, 360, 390, 768, 1024, 1280, 1440, 1920 and 2560: no horizontal scroll at the top and after a full scroll (offenders listed) | The new pages are the new overflow risks. |
+| ROB-v3-index / -cases / -gallery | JS off: `html.js` unset, nothing hidden, every h1/h2 visible; `js/vendor.js` blocked: `data-ready`, nothing hidden after a scroll, no `[stories]` errors | |
+| RM-v3-index / -cases / -gallery | Reduced motion: stuckScan clean after a full scroll, no `html.motion-ok`, no running CSS animation, no active GSAP tween | |
+
+## Changes from v2 (v3 test update, V3-PLAN §6)
+
+**Removed:** SEC-FOUNDER-01, SEC-CAT-01, SEC-MODEL-01, SEC-MODEL-02, SEC-MODEL-03-1440 / -390, SEC-MODEL-04, MODEL-05, MODEL-06, ABOUT-01, ABOUT-02, ABOUT-03, FAQ-03, FAQ-05, FAQ-06, FAQ-07-390 / -1440; the storeys halves of FIG-02 to FIG-05, MOT-02, MSCROLL-01 / -02 / -03 / -05, RM-01, ROB-01, ROB-04 and A11Y-06; the `@v2` signatures for founder-in-about, the model tower, `.model__track` and the FAQ group check.
+
+**Updated:** BUILD-01 to BUILD-04, BUILD-07 to BUILD-11, PAGE-01, -03 to -08, -12 (per page), NAV-03 to NAV-06 (and NAV-04 flipped to the post-F sheet links), SEC-SERV-01/02, SERV-03, MI-03, FORM-11, ERGO-02, ERGO-03, SEC-CASES-01 to -03, GAL-01 to GAL-08, VIEW-01 to VIEW-09 (cases.html), SEC-TEAM-01, SEC-FAQ-01, FAQ-04, A11Y-01, A11Y-06, SEC-COUNT, PERF-04, PERF-08, ROB-01, V2-00, HALL-02 to HALL-05, DOC-03.
+
+**Added:** MP-01 to MP-05, HOME-ORDER-01, ABOUT3-01 to -03, SERV3-01/02, MODEL3-01 to -03, CASESH-01, CPAGE-01 to -06, GPAGE-01 to -05, FAQ3-01, TEAM3-01, FAB-01 to FAB-06, SEC-COUNT-05, RESP-OVF-v3-*, ROB-v3-*, RM-v3-*, PAGE-05-cases / -gallery and the per-page PAGE-xx variants.
+

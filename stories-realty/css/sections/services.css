@@ -180,7 +180,6 @@
     .pillar[data-pillar="funding"], .pillar[data-pillar="hospitality"], .pillar[data-pillar="crm"] { grid-column: span 4; }
     .pillar--band { grid-column: span 8; }
     .pillar--practices { grid-column: span 4; }
-    .pillar--lead .pillar__body { margin-top: var(--space-3xl); }
     .pillar--band .pillar__well {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
@@ -192,7 +191,7 @@
     .pillar--band .pillar__ring { grid-area: ring; }
     .pillar--band .pillar__go { grid-area: go; align-self: start; }
     .pillar--band .pillar__band { grid-area: band; }
-    .pillar--band .pillar__stat .stat__value { font-size: var(--text-figure-s); }
+    .pillar--band .pillar__stat .stat__value { font-size: clamp(3.5rem, 2rem + 3.5vw, 6rem); }
   }
 
   /* ---- Fine pointer: lift, glow, arrow nudge, bottom rule (the glow position is written by services.js) ---- */

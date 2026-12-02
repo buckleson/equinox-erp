@@ -1104,7 +1104,7 @@ function init(root, { motion }) {
     }
     rings.forEach((ring) => {
       lit(ring, false);
-      ScrollTrigger.create({ trigger: ring, start: 'top 70%', end: 'max', onToggle: (self) => lit(ring, self.isActive) });
+      ScrollTrigger.create({ trigger: ring, start: 'top 70%', onEnter: () => lit(ring, true), onLeaveBack: () => lit(ring, false) });
     });
     motion.rise(texts, { y: 12, stagger: 0.06 });
     const undo = comparison();
