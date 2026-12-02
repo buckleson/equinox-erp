@@ -143,7 +143,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 
 | ID | Checks | Ref | Why the edge matters |
 |---|---|---|---|
-| SEC-HOME-01 | h1, lead, CTAs, panel h2 + 3 items, hero-stat "₹1,000+ Cr"; `[data-testid="hero-stage"] img.hero__figure` = `assets/figures/storeys-finished.svg`, 640x640, real alt, not lazy, loaded; no v1 tower; glass card 1 `aside.hero__panel.glass[data-liquid="hero-panel"]` | V2-PLAN §7.1 | The LCP image must never be lazy. |
+| SEC-HOME-01 | Hero (navy band, client design): h1 with gold italic "legacy.", tagline "New Age \| AI Powered \| Catalytical", lead, gold + outline CTAs (2px radius), card `h2` "A New Era of Mandates" + 3 items, figure "1,000+ Cr" + caption, four-stage strip, `source-2.webp` star and skyline inside an `aria-hidden` `.hero__bg`; no v1 stage, figure img, `[data-liquid]` or `.hero__panel` | Client hero port | Replaces the v1 glass-stage case. |
 | SEC-HOME-02 | Both CTAs above the fold at 320x568 … 1440x900 | §7.1 | |
 | SEC-PROOF-01 | Visually hidden h2 "Projects, developers and partners we have worked with"; **22 wordmarks** exposed to assistive tech (items not inside `aria-hidden`) in §8.6 order; copies aria-hidden | V2-PLAN §7.2, §8.6 | Screen readers must not read the loop twice. |
 | SEC-PROOF-02 | Running in view; `proof-toggle` flips `aria-pressed` and its name "Pause the list" / "Play the list" and pauses the animated element; Enter works; paused off-screen | §7.2, WCAG 2.2.2 | |
@@ -200,7 +200,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | MOT-03-390 / -1440 | Motion on: after a slow scroll (at the bottom: opacity, clip-path and inline transforms; back at the top: opacity only, since scrubs rewind) every `[data-reveal]`, `[data-enter]`, h2, lead, `.case`, `.bezel`, the active and the last caption end at opacity 1 with no transform or clip; marquee tracks/rows and flow lines excluded; back at the top too | ADR-017 | Stuck `once` triggers. |
 | MOT-04 | `/#contact` then jump to the top: every heading revealed | PLAN §3 | |
 | MOT-05 | Hero entrance: no CLS, everything visible above the fold at 1280x800 | §7.1 | |
-| MOT-06 | Magnetic CTA ≤ 6 px, fine pointer, 64rem+, none under reduced motion | §7.1 | Unchanged. |
+| MOT-06 | Hero primary button stays put: no magnetic pull (the code is gone), ≤ 6 px near the pointer, returns on leave, no movement under reduced motion | §7.1 | The magnetic button was removed with the v1 hero. |
 
 ## A11Y: keyboard, focus, contrast, liquid glass
 
@@ -213,8 +213,8 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | A11Y-05-390 / -1440 | Text contrast AA from computed colours; `aria-hidden` subtrees (ghost wordmarks, footer sign-off) are decoration and skipped; the active item of an indicator group is measured over the shared pill's fill | ADR-018 | New palette, champagne and navy grounds. Includes "Fig 1" on the navy model stage (phones). |
 | A11Y-06 | `svg.icon` aria-hidden; `svg.iso-svg[role="img"][aria-label]` for both figures; corridor `role="img"`; maquette `img` `alt=""`; no `svg.tower` | §6.5, §7.9 | |
 | A11Y-07..10 | Liquid guard off on touch / reduced motion / `?liquid=off` / reduced transparency | ADR-007 | |
-| A11Y-11 | The two `[data-liquid]` (hero floating card, contact card) are `.glass` with blur or an opaque fallback | §7.19 | |
-| A11Y-12 | Liquid glass settles to on/off at 1440 | ADR-007 | |
+| A11Y-11 | The one `[data-liquid]` panel (the contact card) is `.glass` with blur or an opaque fallback; reduced transparency makes it opaque | §7.19 | The hero is a flat navy band; liquid glass is contact-only. |
+| A11Y-12 | Liquid glass settles to on (contact panel `.is-liquid` with a canvas) or off at 1440 | ADR-007 | |
 
 ## PERF: budgets (ADR-011 as amended by ADR-021)
 
@@ -222,7 +222,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 |---|---|---|
 | PERF-01 | Initial JS at 390 ≤ **100 KB gzip** (`js/vendor.js` ≤ 67, own ≤ 33); liquid path ≤ 66 KB and never on phones | Flip, Observer, DrawSVG added. |
 | PERF-02 | One stylesheet, ≤ **40 KB** gzip | |
-| PERF-03 | Fonts preloaded with crossorigin, ≤ 3 files, ≤ 80 KB | |
+| PERF-03 | Fonts preloaded with crossorigin (Anek, Figtree, Cormorant Garamond 500 and 500 italic), ≤ 5 files (Figtree latin-ext serves the rupee sign), ≤ 130 KB | Hero serif adds two files |
 | PERF-04 | Images: dimensions; below-the-fold lazy; **every maquette lazy**, the hero figure not; first-load images ≤ **200 KB** | |
 | PERF-05 | ≤ **18** requests at 390 before scrolling | The vendor bundle saves requests. |
 | PERF-06-390 / -1440 | CLS ≤ 0.05 | |
@@ -300,6 +300,19 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | VIEW-07 | Scroll lock: wheel and PageDown do not move `scrollY` while open; closing restores it | |
 | VIEW-08 | Reduced motion: open and navigation complete within 200 ms (± 50) with no transform left on the stage; swipe still navigates (390) | |
 | VIEW-09 | 390: open, navigate 5 times, swipe twice, close: zero console errors | |
+
+## HERO and TICK (client's own hero design: navy band, gold stats ticker, dark-band header)
+
+| ID | Asserts | Source | Notes |
+|---|---|---|---|
+| TICK-01 | Ticker directly under `#home`: gold ground, navy text, Cormorant figures, the 8 stats exposed once in order, running copies `aria-hidden` and `inert`, `aria-label="Performance highlights"`, no overflow | Client hero port | Uses `ui.marquee`. |
+| TICK-02 | Pause: the toggle (44 px, `aria-pressed`, label swap) pauses and plays; hover, focus and off-screen pause | §4.2 P7 | |
+| TICK-03 | Reduced motion (390): a static wrapping grid, 8 stats inside the viewport, nothing running, no copies, toggle hidden | §4.2 P7 | |
+| TICK-04 | No JS (1440): same static grid | §4.2 P7 | |
+| HERO-BAND-01 | `html[data-hero-band="dark"]` at the top (transparent bar, gold logo, light links, gold CTA), removed after the hero (light glass, mark and wordmark), back at the top; at 390 the dock stays at the bottom and the More sheet opens | Client hero port | |
+| HERO-SKY-01 | Skyline draws over ~6 s with motion and ends at offset 0; fully drawn and static under reduced motion and without JS; the star spins only with motion, is `aria-hidden`, 8 % opacity | Client hero port | |
+| HERO-COUNT-01 | The figure is authored as "1,000+ Cr" and reads that without JS and under reduced motion, counts up with motion and ends at "1,000+ Cr" | Client hero port | Never "0+". |
+| HERO-OVF-01 | 320 to 2560: no horizontal scroll from the 720 px star or the skyline, hero width equals the viewport, `#home` clips | Client hero port | |
 
 ## MARQ and TESTI (proof wordmarks and testimonials; V2-PLAN §4.2 P7, §7.2, §7.13, ADR-023)
 
