@@ -7,11 +7,12 @@
 //                                               # chrome parts: header, dock, sheet, footer, form,
 //                                               # marquee (alias: ticker), viewer)
 //   node tests/site.spec.mjs --no-build         # skip `node build.mjs` (serve what is on disk)
+//   node tests/site.spec.mjs --page=cases       # only the cases that cover a page: index (default), cases, gallery (comma list ok)
 //   node tests/site.spec.mjs --list             # print the case IDs and exit
 //   node tests/site.spec.mjs --verbose          # print notes for passing cases too
 //
-// Contract (v2): docs/V2-PLAN.md §§ 2, 3, 4, 6.5, 7, 8, 9, 10; docs/V2-TEST-NOTES.md;
-// docs/ADR.md (ADR-017 to ADR-026 amend the v1 ADRs); docs/CONTENT.md. v1 contract: docs/PLAN.md.
+// Contract (v3): docs/V3-PLAN.md §§ 1 to 6 (three pages: index.html, cases.html, gallery.html), on top of the v2 contract:
+// docs/V2-PLAN.md §§ 2, 3, 4, 6.5, 7, 8, 9, 10; docs/V2-TEST-NOTES.md; docs/ADR.md; docs/CONTENT.md. v1 contract: docs/PLAN.md.
 // Catalogue: tests/TEST-CASES.md (one row per case ID below).
 //
 // Playwright is resolved from the global install (NODE_PATH, `npm root -g`, /opt/node-tools).
@@ -60,23 +61,23 @@ const ARGS = Object.fromEntries(process.argv.slice(2).map((a) => {
 const ONLY = typeof ARGS.only === 'string' ? ARGS.only.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : null;
 const SECTION_FILTER = typeof ARGS.section === 'string' ? ARGS.section.split(',').map((s) => s.trim().replace(/^#/, '')).filter(Boolean) : null;
 const VERBOSE = !!ARGS.verbose;
+const PAGE_FILTER = typeof ARGS.page === 'string' ? ARGS.page.split(',').map((s) => s.trim().replace(/\.html$/, '')).filter(Boolean) : null;
 
 // ───────────────────────────────── expected content (V2-PLAN §§ 2, 7, 8 / CONTENT.md) ─────────────────────────────────
 
-const SECTIONS = ['home', 'proof', 'about', 'mandate', 'founder', 'catalysts', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];
-const GROUNDS = { home: 'navy', proof: 'paper', about: 'grid', mandate: 'paper-2', founder: 'champagne', catalysts: 'paper', services: 'paper-2', model: 'navy', cases: 'paper', capital: 'steel', nri: 'paper', alliances: 'champagne', testimonials: 'navy-mesh', why: 'paper', team: 'paper-2', faq: 'paper', contact: 'mesh' };
-const MODULE_SECTIONS = ['home:hero', 'proof', 'about', 'mandate', 'founder', 'catalysts', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];
+const SECTIONS = ['home', 'proof', 'about', 'mandate', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];  // V3-PLAN § 1 (the home page; gallery.html has #gallery, cases.html has #cases)
+const GROUNDS = { home: 'navy', proof: 'paper', about: 'champagne', mandate: 'paper-2', services: 'grid', model: 'navy', cases: 'paper', capital: 'steel', nri: 'paper', alliances: 'champagne', testimonials: 'navy-mesh', why: 'paper', team: 'navy', faq: 'paper', contact: 'mesh', gallery: 'paper-2' };
+const MODULE_SECTIONS = ['home:hero', 'proof', 'about', 'mandate', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact', 'gallery:cases'];
 const TITLES = {
   home: 'Transforming projects into legacy.',
   proof: 'Projects, developers and partners we have worked with',
-  about: "One accountable team for your project's revenue.",
+  about: 'Built by someone who has lived it.',
   mandate: 'What we do under a mandate.',
-  founder: 'Built by someone who has lived it.',
   testimonials: 'What developers say about working with us.',
-  catalysts: 'We create the conditions that make customers want to buy.',
   services: 'Our service delivery pillars.',
   model: 'From first story to last collection.',
   cases: 'Signature case studies & mandates.',
+  gallery: 'Project gallery.',
   capital: 'Capital & funding support.',
   nri: 'NRI sales journeys, solved fearlessly.',
   alliances: 'Brands that turn projects into destinations.',
@@ -87,9 +88,7 @@ const TITLES = {
 };
 const LEADS = {
   home: "India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.",
-  about: "STORIES Realty is India's premium real estate professional services firm, based in Bengaluru. We work for developers, not alongside them: we build and run the sales engine, from product and pricing to the final collection.",
   mandate: "A mandate puts one accountable team in charge of your project's revenue, against monthly targets agreed with you.",
-  catalysts: 'Whether you sell hotcakes or niche luxury, revenue is the air you breathe. We go after the three things that most often slow a project down.',
   services: 'One accountable team, from product and pricing through to the final collection.',
   model: "One accountable thread through every stage of a project's revenue journey, run against monthly targets that we set with you.",
   cases: 'Proven sales results across ultra-luxury, villas, plotted developments, branded residences and hospitality.',
@@ -100,9 +99,18 @@ const LEADS = {
   team: 'This team recruits, refines and strengthens our salesforce across every project site. We hire one in sixty and coach them to an ultra-luxury standard.',
   faq: "Don't see yours? Call us or message us on WhatsApp and we'll answer within 24 hours.",
   contact: 'Tell us about your project. Our leadership team will respond within 24 hours.',
+  gallery: "Nineteen projects, drawn as architect's maquettes. Open any tile for the story behind it.",
 };
 const PAGE_TITLE = 'STORIES Realty: Transforming projects into legacy';
 const PAGE_DESC = "STORIES Realty is India's premium real estate professional services firm: sales leadership, lead generation, brand GTMs, channel partners, NRI sales, hospitality brand alliances, funding and CRM for developers.";
+const PAGES = [
+  { id: 'index', file: 'index.html', path: '/', page: 'home', title: PAGE_TITLE, desc: PAGE_DESC, url: 'https://buckleson.github.io/equinox-erp/', sections: SECTIONS, h1: TITLES.home },
+  { id: 'cases', file: 'cases.html', path: '/cases.html', page: 'cases', title: 'Case studies and mandates: STORIES Realty', desc: "Current mandates, signature cases and sales results from STORIES Realty, India's premium real estate professional services firm for developers.", url: 'https://buckleson.github.io/equinox-erp/cases.html', sections: ['cases'], h1: TITLES.cases },
+  { id: 'gallery', file: 'gallery.html', path: '/gallery.html', page: 'gallery', title: 'Project gallery: STORIES Realty', desc: 'Every STORIES Realty project as a designed tile: villas, plotted developments, senior living, branded residences and hospitality.', url: 'https://buckleson.github.io/equinox-erp/gallery.html', sections: ['gallery'], h1: TITLES.gallery },
+];
+const pagesSel = () => PAGES.filter((p) => !PAGE_FILTER || PAGE_FILTER.includes(p.id));
+const ALL_PAGES = ['index', 'cases', 'gallery'];
+const FAB_HREF = 'https://wa.me/919108877007?text=Hi';
 const WA_NUMBER = '919108877007';
 const WA_PREFILL_TEXT = "Hi STORIES, I'd like to discuss a project.";
 const TICKER = [
@@ -112,20 +120,19 @@ const TICKER = [
 ];
 const HERO_PANEL_ITEMS = ['Work with you, for you, by you', 'Hand-off experience for developers', 'Sure-shot closing within deadlines'];
 const ASSOCIATIONS = ['CBRE', 'Puravankara', 'Taj', 'IL&FS', 'Cushman & Wakefield', 'Axiom Estates', 'DLF', 'Lamborghini'];
-const CATALYSTS = ['Weak positioning', 'Under-powered salesforce', 'Leaky funnels & collections'];
+// The eight pillar tiles (V3-PLAN § 2.2): [h3, body, data-interest]; then the channel partner band and the practices tile.
 const PILLARS = [
-  ['sales', 'Sales management, high performance', 'mandate'],
-  ['brand', 'Brand GTMs, CX & storytelling', 'mandate'],
-  ['leadgen', 'LeadGen & 360° marketing', 'leadgen'],
-  ['nri', 'NRI relations', 'nri'],
-  ['consulting', 'Pure high-performance consulting & strategy', 'consulting'],
-  ['funding', 'Funding facilitation', 'funding'],
-  ['hospitality', 'Hospitality & brand partnerships', 'alliance'],
-  ['crm', 'Property, asset & CRM management', 'crm'],
-  ['channel', 'Channel partner network', 'mandate'],
-  ['practices', 'New practices', 'digital'],
+  ['Sales management, high performance', "Product development, pricing strategy, benchmarking, phased price appreciation and a sales roadmap built around your project's positioning.", 'mandate'],
+  ['Brand GTMs, CX & storytelling', 'Distinctive real estate brands that earn trust and a strong online trust score, build recognition and hold long-term value. Launches are coordinated and synchronised.', 'mandate'],
+  ['LeadGen & 360° marketing', 'We find the right audience and build a compelling market identity using data and advanced technology. We never stop until CPLs improve.', 'leadgen'],
+  ['NRI relations', 'Three months to prepare, one month to execute. Focused campaigns and roadshows build NRI trust across 7 countries.', 'nri'],
+  ['Pure high-performance consulting & strategy', 'Even without a mandate, we are the developer\'s best friend. We structure, strategise, recruit, train, coach, monitor and run high-performance sales.', 'consulting'],
+  ['Funding facilitation', 'We connect developers with the right financial partners, investors and funding structures to support delivery, and we handle M&A and strategic partnerships.', 'funding'],
+  ['Hospitality & brand partnerships', 'We broker collaborations with leading hospitality and lifestyle brands that add value and prestige to your project.', 'alliance'],
+  ['Property, asset & CRM management', '45,000 guests, 18 resorts and 21+ OTAs, all managed on simple tech with SOP-trained teams and 5-star reviews. A dedicated CRM desk handles bank APFs and collections.', 'crm'],
 ];
-const SERVICE_STEPS = ['Strategy & Pricing', 'Brand & LeadGen', 'Sales Velocity', 'CRM & Collections'];
+const BAND = ['Channel partner network', 'mandate'];            // h3, data-interest; figure 5,000+ with the label Partners
+const PRACTICES_TILE = ['New practices', 'digital'];
 const PRACTICES = ['Digital Transformation', 'AI Integrations', 'Branding & Website Creation', 'Online Product Launches', 'Hospitality Marketing', 'Destination, Escape & Retreat Marketing'];
 const STAGES = [
   ['Position', 'Story, product & pricing'], ['Launch', 'Synchronised brand GTM'], ['Generate', 'High-intent leads, lower CPLs'],
@@ -146,10 +153,12 @@ const CASES = [
   ['taj-skyview', 'Taj Skyview', 'signature'], ['lamborghini-residences', 'Lamborghini Residences', 'signature'],
   ['geethanjali-urban-x', 'Geethanjali Urban X', 'results'], ['natura', 'Natura', 'results'], ['makuta', 'Makuta', 'results'],
   ['vibez-estates', 'Vibez Estates', 'results'], ['lifestyle-housing', 'Lifestyle Housing', 'results'],
-  ['elements', 'Elements', 'legacy'], ['olympia-group', 'Olympia Group', 'legacy'], ['artha-axiom', 'Artha & Axiom', 'legacy'],
-  ['homebee-stays', 'HomeBee Stays', 'legacy'],
-];
-const CASE_FILTERS = [['all', 'All', 19], ['current', 'Current mandates', 7], ['signature', 'Signature cases', 3], ['results', 'Sales results', 5]];
+  ['elements', 'Elements', 'results'], ['olympia-group', 'Olympia Group', 'signature'], ['artha-axiom', 'Artha & Axiom', 'signature'],
+  ['homebee-stays', 'HomeBee Stays', 'signature'],
+];   // V3-PLAN § 2.6: the reference categories (the v2 "legacy" tiles now sit under Signature or Sales results)
+const CASES_HOME = ['earth-aroma', 'cradle-of-life', 'endeavour-groups'];
+const SIGNATURE_ORDER = ['amberstone', 'taj-skyview', 'lamborghini-residences', 'homebee-stays', 'olympia-group', 'artha-axiom'];
+const CASE_FILTERS = [['all', 'All', 19], ['current', 'Current mandates', 7], ['signature', 'Signature cases', 6], ['results', 'Sales results', 6]];
 const LEDGER = [
   ['Storii by ITC × Vibez Estates', 'Brand partnership & funding', 122], ['Soulstreet by Navavedam', 'Project funding', 120],
   ['Cradle of Life', 'Project funding', 70], ['Parisara Builders', 'Project funding', 30],
@@ -163,38 +172,34 @@ const PARTNER_NAMES = ['Taj', 'IHCL umbrella', 'Marriott International', 'Hyatt 
 const OFFERS = ['300+', 'Brands at your disposal', '10', 'Brands for sale & leaseback', 'Sell fractionals', 'Sell branded real estate'];
 const HOMEBEE = [['45,000', 'Guests hosted'], ['18', 'Resorts managed'], ['21+', 'OTAs integrated']];
 const BENEFITS = ['Appealing project positioning', 'Faster sales velocity', 'Better customer experience', 'Premium brand perception', 'Access to capital', 'Strategic partnerships', 'Marketing savings'];
-const TEAM = {
-  leadership: [['Sudeep Swaroop', 'SS', 'Founder & CEO', '20+ years'], ['Arnab B', 'AB', 'Co-founder: Land, Finance, CPs', '16+ years'], ['Kruthi I G', 'KI', 'HR, Recruitment, Training', '13+ years'], ['Sudhir Padhy', 'SP', 'Director Projects, PMC', '30+ years'], ['Devaki S', 'DS', 'Recruitment Manager', '35+ years']],
-  middle: [['Ayaan Sahu', 'AS', 'Head Marketing', '16+ years'], ["Nisha D'Souza", 'ND', 'Backend CRM Ops Lead', '12+ years'], ['Kalpajit Choudhury', 'KC', 'Sourcing & Channels', '5+ years'], ['Sushma Y', 'SY', 'CP Activation Manager', '5+ years']],
+const TEAM = {   // [name, role, years]; the ring holds the years figure, the caption says "years experience"
+  leadership: [['Sudeep Swaroop', 'Founder & CEO', 20], ['Arnab B', 'Co-founder: Land, Finance, CPs', 16], ['Kruthi I G', 'HR, Recruitment, Training', 13], ['Sudhir Padhy', 'Director Projects, PMC', 30], ['Devaki S', 'Recruitment Manager', 35]],
+  middle: [['Ayaan Sahu', 'Head Marketing', 16], ["Nisha D'Souza", 'Backend CRM Ops Lead', 12], ['Kalpajit Choudhury', 'Sourcing & Channels', 5], ['Sushma Y', 'CP Activation Manager', 5]],
 };
-const FAQ = [
+const FAQ = [   // V3-PLAN § 2.9: the six questions and the reference answers (identical to CONTENT.md § 16)
   ['What does a STORIES mandate include?', 'A full mandate covers positioning, pricing and the sales roadmap, brand GTM and lead generation, salesforce hiring and coaching, channel partner and NRI activation, and CRM with stage-wise collections. We take ownership of monthly revenue targets agreed with you.'],
-  ['Are you a brokerage?', 'No. We are a professional services firm. We build and run your sales engine and activate channel partners, and we work as an extension of your brand, not as a parallel seller.'],
   ['Can you work with us without an exclusive mandate?', "Yes. Without a mandate, we are still the developer's best friend. We structure, strategise, recruit and train your in-house teams, then coach and monitor them to high performance."],
   ['Which cities and project types do you cover?', 'We cover Bengaluru, Chennai, Pune, Hyderabad and more than 10 geographies in India, plus NRI markets in the USA, UAE, UK, Canada, Malaysia, Singapore and Australia. Our work spans apartments, villas, plotted developments, senior living, branded residences and hospitality.'],
   ['How do you track performance?', 'Against agreed monthly targets, with transparent dashboards for leads, CPLs, site visits, bookings and collections. You always know where your revenue stands.'],
   ['Can you bring a hotel brand to our project?', 'Yes. We facilitate alliances with Taj/IHCL, Marriott, Hyatt, Wyndham, Radisson and 300+ brands for branded residences, sale-and-leaseback, fractionals and managed hospitality.'],
   ['Do you help raise funding?', 'Yes. We connect developers with financial partners and investors for structured debt, equity and M&A. Our recent facilitations total ₹365 Cr.'],
 ];
+const FAQ_REMOVED = ['Are you a brokerage?', 'What is the STORIES Model?', 'How do you hire and train sales teams?', 'How does your NRI desk work?', 'How large is your channel partner network?', 'Do you manage properties after the sale?', 'Can you build our brand and website?'];
 const INTEREST_OPTIONS = [['', 'Choose a service'], ['mandate', 'End-to-end sales & marketing mandate'], ['leadgen', 'LeadGen & 360° marketing'], ['consulting', 'Sales consulting & team building'], ['nri', 'NRI sales desk'], ['alliance', 'Hospitality / brand alliance'], ['funding', 'Funding, M&A & partnerships'], ['crm', 'CRM & collections'], ['digital', 'Digital, AI & website']];
 const FIELDS = [['f-name', 'name', 'Name'], ['f-company', 'company', 'Company'], ['f-phone', 'phone', 'Phone'], ['f-email', 'email', 'Email'], ['f-interest', 'interest', "I'm interested in"], ['f-project', 'project', 'Project details']];
 const ERR = { name: 'Add your name.', phone: 'Add a phone number with 10 to 15 digits.', email: 'Write an email address with an @, or leave it empty.' };
 const STATUS_MISSING = 'Please add your name and phone number.';
-const DESKTOP_NAV = ['#about', '#services', '#model', '#cases', '#nri', '#alliances', '#team'];
-const DESKTOP_NAV_LABELS = ['About', 'Services', 'Our model', 'Projects', 'NRI desk', 'Alliances', 'Team'];
+const DESKTOP_NAV = ['#about', '#services', '#model', '#cases', 'gallery.html', '#nri', '#team'];   // post-F pill (V3-PLAN § 8, task F)
+const DESKTOP_NAV_LABELS = ['About', 'Services', 'Our model', 'Projects', 'Gallery', 'NRI desk', 'Team'];
 const DOCK = [['dock-services', '#services'], ['dock-model', '#model'], ['dock-cases', '#cases'], ['dock-nri', '#nri']];
 const DOCK_LABELS = 'Services|Model|Projects|NRI|More';
-const SHEET_LINKS = ['#about', '#mandate', '#founder', '#capital', '#alliances', '#testimonials', '#why', '#team', '#faq', '#contact'];
+const SHEET_LINKS = ['#about', '#mandate', 'cases.html', '#capital', '#alliances', '#testimonials', 'gallery.html', '#team', '#faq', '#contact'];   // post-F set (V3-PLAN § 9.5)
 const FOOTER_LOCATIONS = ['Bengaluru', 'Chennai', 'Pune', 'Hyderabad', 'Dubai', 'Kuala Lumpur'];
 const LEGAL = ['© 2026 STORIES Realty · Mandala Academia Pvt Ltd. All rights reserved.', 'Hotel and brand names are trademarks of their owners.', 'Icons: Lucide (ISC). Type: Anek Latin and Figtree (SIL OFL).'];
 
 // v2 content (V2-PLAN § 8).
-const ABOUT_CARDS = ['Our mission', 'Our vision', 'What is a mandate?', 'Not a brokerage'];
 const MANDATE_COMPONENTS = ['positioning, pricing and the sales roadmap', 'brand GTM and lead generation', 'salesforce hiring and coaching', 'channel partner and NRI activation', 'CRM and stage-wise collections'];
-const ABOUT_NUMBERS = ['₹1,000+ Cr', '₹100 Cr', '10+', '1/60', '5,000+', '₹250 Cr', '300+', '20+ yrs'];
-const DIFFERENTIATORS = ['One owner', 'Advisory selling', 'One in sixty', 'Capital and brands'];
 const MANDATE_STEPS = [['Agreement', 'One agreement, one owner'], ['Position', 'Position and price'], ['Launch', 'Launch and generate'], ['Salesforce', 'Hire and coach'], ['Partners', 'Activate partners'], ['Collect', 'Collect'], ['Report', 'Report to one owner']];
-const MODEL_STEP0 = ['An empty site', 'Every mandate starts before the first brochure is printed.'];
 const PROOF_NAMES = [['Sterlitee Regal Park', 'title'], ['Endeavour Evara', 'caps'], ['Cradle of Life', 'ruled'], ['Earth Aroma', 'wide'], ['Swasya Living', 'title'], ['Sanghavi Eshan', 'caps'], ['Pura Vida Villas', 'ruled'], ['Amberstone', 'caps'], ['Taj Skyview', 'title'], ['Lamborghini Residences', 'wide'], ['Geethanjali Urban X', 'title'], ['Natura Atavi', 'ruled'], ['Makuta', 'caps'], ['Vibez Estates', 'wide'], ['Lifestyle Housing', 'title'], ['Elements', 'caps'], ['Olympia Group', 'ruled'], ['Artha & Axiom', 'title'], ['HomeBee Stays', 'wide'], ['Soulstreet by Navavedam', 'ruled'], ['Parisara Builders', 'caps'], ['Kaira Inner Circle', 'title']];
 const WALL_BRANDS = ['Taj', 'Marriott International', 'Hyatt Hotels', 'Tonino Lamborghini', 'Louvre', 'Sarovar', 'Radisson', 'Wyndham', 'Cygnett', 'Ramada', 'Sayaji', 'Best Western'];
 const OFFERS_V2 = [['300+', 'Brands at your disposal'], ['10', 'Brands for sale & leaseback'], ['Fractionals', 'Sell fractionals'], ['Branded real estate', 'Sell branded real estate']];
@@ -205,28 +210,16 @@ const GALLERY = [
   ['vibez-estates', 'desk'], ['lifestyle-housing', 'desk'], ['homebee-stays', 'resort'], ['elements', null], ['olympia-group', null], ['artha-axiom', null],
 ];
 const NATURA_ALT = 'Villas at Natura Atavi';
-const FAQ_NEW = {
-  model: ['What is the STORIES Model?', 'Seven stages run against monthly targets that we set with you: Position (story, product and pricing), Launch (a synchronised brand GTM), Generate (high-intent leads, lower CPLs), Activate (CPs, NRI and alliances), Convert (coached, classy selling), Collect (CRM, APFs and stage-wise MIS) and Advocate (communities and referrals).'],
-  hire: ['How do you hire and train sales teams?', 'We hire just 1 in 60 applicants, then deploy, coach and rehearse every sales flow until it closes. Our enablers team recruits, refines and strengthens the salesforce across every project site and coaches it to an ultra-luxury standard.'],
-  nri: ['How does your NRI desk work?', 'Three months to prepare, one month to execute. Focused campaigns, roadshows and on-ground offices in Dubai and Kuala Lumpur build trust with the Indian diaspora across 7 countries and 30+ USA cities. NRI revenues reached ₹250 Cr over two years.'],
-  channel: ['How large is your channel partner network?', 'We give you access to 5,000+ active channel partners across Pune, Mumbai and Bengaluru, driving real footfall to your project.'],
-  manage: ['Do you manage properties after the sale?', 'Yes. Through HomeBee Stays we run property and asset management: 45,000 guests hosted, 18 resorts managed and 21+ OTAs integrated, on simple tech with SOP-trained teams and 5-star reviews. A dedicated CRM desk handles bank APFs and collections.'],
-  brand: ['Can you build our brand and website?', 'Yes. Our new practices cover digital transformation, AI integrations, branding and website creation, online product launches, hospitality marketing, and destination, escape and retreat marketing.'],
+// Who we are (V3-PLAN § 2.1).
+const ABOUT3 = {
+  h2: 'Built by someone who has lived it.',
+  quote: 'Real estate is not sold. It is carefully positioned, to highlight locations, establish narratives, foster cultures, enabling communities.',
+  cite: 'Sudeep Swaroop',
+  bio: "Sudeep has spent over 20 years working in India's most dynamic real estate markets. He founded STORIES to redefine what a professional strategic services firm could be. He is a strategist, part storyteller and part builder, and he leads mandates across Bengaluru, Chennai, Pune and international NRI corridors.",
+  role: 'Mentor, CEO & Founder',
+  name: 'Sudeep Swaroop',
 };
 // Facts each new answer rests on, as they appear in CONTENT.md (FAQ-05 checks both directions).
-const FAQ_SOURCES = {
-  model: ['Position', 'Launch', 'Generate', 'Activate', 'Convert', 'Collect', 'Advocate', 'monthly targets that we set with you', 'High-intent leads, lower CPLs', 'CRM, APFs & stage-wise MIS', 'Communities & referrals'],
-  hire: ['We hire just 1 in 60 applicants, then deploy, coach and rehearse every sales flow until it closes', 'recruits, refines and strengthens our salesforce across every project site', 'ultra-luxury standard'],
-  nri: ['three months to prepare, one month to execute', 'focused campaigns, roadshows and on-ground offices', 'Dubai', 'Kuala Lumpur', '30+', 'USA cities', '7', 'Countries', '₹250 Cr'],
-  channel: ['active channel partners across Pune, Mumbai and Bengaluru, driving real footfall to your project', '5,000+'],
-  manage: ['45,000', '18', '21+', 'SOP-trained teams and 5-star reviews', 'A dedicated CRM desk handles bank APFs and collections', 'HomeBee Stays'],
-  brand: ['Digital Transformation', 'AI Integrations', 'Branding & Website Creation', 'Online Product Launches', 'Hospitality Marketing', 'Destination, Escape & Retreat Marketing'],
-};
-const FAQ_GROUPS = [
-  ['faq-mandates', 'Mandates and the model', [FAQ[0], FAQ[1], FAQ[2], FAQ_NEW.model, FAQ[4]]],
-  ['faq-sales', 'Sales, teams and reach', [FAQ[3], FAQ_NEW.hire, FAQ_NEW.nri, FAQ_NEW.channel]],
-  ['faq-capital', 'Capital, brands and beyond', [FAQ[5], FAQ[6], FAQ_NEW.manage, FAQ_NEW.brand]],
-];
 const DRAFT_KEYS = ['mission', 'vision', 'about-h2', 'about-lead', 'mandate-h2', 'mandate-lead', 'step0-model', 'step0-mandate', 'mandate-steps', 'testimonials-h2'];
 const OVERSHOOT = /cubic-bezier\(\s*0\.175\s*,\s*0\.885\s*,\s*0\.32\s*,\s*1\.275\s*\)|cubic-bezier\(\s*0\.34\s*,\s*1\.36\s*,\s*0\.64\s*,\s*1\s*\)/;
 // Names that must never appear in a testimonial attribution (TESTI-02): people, projects, developers, brands (CONTENT.md, § 8.6).
@@ -565,10 +558,11 @@ function installHelpers() {
 // ───────────────────────────────── test registry ─────────────────────────────────
 
 const CASES_REG = [];
-/** test(id, title, { parts?: string[], browser?: boolean, shared?: string, timeout?: number, isolate?: boolean }, fn) */
+/** test(id, title, { parts?: string[], pages?: ('index'|'cases'|'gallery')[], browser?: boolean, shared?: string, timeout?: number, isolate?: boolean }, fn)
+ *  pages: the pages a case covers (default ['index']); --page=<id> keeps only the cases that cover it. */
 function test(id, title, opts, fn) { CASES_REG.push({ id, title, browser: true, parts: [], ...opts, fn }); }
 
-const env = { buildResult: null, hasIndex: false, html: '', css: '', partStatus: {}, browser: null, base: '', server: null, walkCache: {} };
+const env = { buildResult: null, hasIndex: false, html: '', pageHtml: {}, css: '', partStatus: {}, browser: null, base: '', server: null, walkCache: {} };
 
 // Opens a fresh context + page and waits for the page to settle.
 async function openPage(o = {}) {
@@ -783,35 +777,40 @@ async function withPhotoFixture(t, slug, fn) {
 
 // ───── BUILD: the build script and static output (no browser) ─────
 
-test('BUILD-01', '`node build.mjs` exits 0 and writes index.html and css/site.css', { browser: false }, async () => {
+// The built pages (V3-PLAN § 4): the static cases below run on each page that --page selects.
+const builtPages = () => { const ps = pagesSel().filter((p) => env.pageHtml[p.id]); if (!ps.length) skip('no page built'); return ps; };
+const ALL = { pages: ALL_PAGES };
+test('BUILD-01', '`node build.mjs` exits 0 and writes index.html, cases.html, gallery.html and css/site.css', { browser: false, ...ALL }, async () => {
   const r = env.buildResult;
   if (!r) skip('--no-build given');
   assert(r.status !== 'missing', 'build.mjs does not exist yet (Task 1 not landed)');
   assert(r.code === 0, `build.mjs exited ${r.code}\n${(r.out || '').trim().split('\n').slice(-12).join('\n')}`);
-  assert(exists('index.html') && exists('css/site.css'), 'index.html or css/site.css missing after build');
+  for (const f of ['index.html', 'cases.html', 'gallery.html', 'css/site.css', 'js/site.js', 'js/vendor.js']) assert(exists(f), `${f} missing after build`);
 });
-test('BUILD-02', '`node build.mjs --check` exits 0 right after a build (outputs are fresh)', { browser: false }, async () => {
+test('BUILD-02', '`node build.mjs --check` exits 0 right after a build (all 3 pages and the bundles are fresh)', { browser: false, ...ALL }, async () => {
   if (!exists('build.mjs')) skip('build.mjs missing');
   const r = spawnSync(process.execPath, ['build.mjs', '--check'], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 });
   assert(r.status === 0, `--check exited ${r.status}: ${(r.stdout + r.stderr).trim().slice(-600)}`);
 });
-test('BUILD-03', 'index.html starts with <!doctype html> and the GENERATED banner', { browser: false }, async () => {
-  if (!env.hasIndex) skip('index.html not built');
-  assert(/^<!doctype html>\s*<!-- GENERATED by build\.mjs from src\/\. Do not edit\. -->/i.test(env.html), 'first lines are not "<!doctype html>" + "<!-- GENERATED by build.mjs from src/. Do not edit. -->"');
-});
-test('BUILD-04', 'main#main holds the 17 v2 section ids in plan order; header before, footer/dock/sheet after', { browser: false }, async () => {
-  if (!env.hasIndex) skip('index.html not built');
+test('BUILD-03', 'every page starts with <!doctype html> and the GENERATED banner', { browser: false, ...ALL }, async () => {
   const s = soft();
-  const html = env.html.replace(/<!--[\s\S]*?-->/g, '');
-  const mainStart = html.search(/<main\b[^>]*\bid="main"/); const mainEnd = html.indexOf('</main>');
-  s.ok(mainStart > 0 && mainEnd > mainStart, 'no <main id="main"> … </main>');
-  const main = html.slice(mainStart, mainEnd);
-  const ids = [...main.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
-  s.eq(ids.join(' '), SECTIONS.join(' '), 'section order in <main>');
-  const pos = (re) => html.search(re);
-  s.ok(pos(/<header\b[^>]*id="site-header"/) > -1 && pos(/<header\b[^>]*id="site-header"/) < mainStart, 'header#site-header must precede main');
-  for (const [name, re] of [['footer', /<footer\b[^>]*class="[^"]*site-footer/], ['dock', /<nav\b[^>]*id="dock"/], ['sheet', /<dialog\b[^>]*id="more-sheet"/]]) {
-    const p = pos(re); s.ok(p > mainEnd, `${name} missing or not after </main>`);
+  for (const p of builtPages()) s.ok(/^<!doctype html>\s*<!-- GENERATED by build\.mjs from src\/\. Do not edit\. -->/i.test(env.pageHtml[p.id]), `${p.file}: first lines are not "<!doctype html>" + "<!-- GENERATED by build.mjs from src/. Do not edit. -->"`);
+  s.done();
+});
+test('BUILD-04', 'main#main holds the 15 v3 section ids in plan order on index.html (and #cases / #gallery on the sub-pages); header before, footer/dock/sheet/fab after', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  for (const p of builtPages()) {
+    const html = env.pageHtml[p.id].replace(/<!--[\s\S]*?-->/g, '');
+    const mainStart = html.search(/<main\b[^>]*\bid="main"/); const mainEnd = html.indexOf('</main>');
+    s.ok(mainStart > 0 && mainEnd > mainStart, `${p.file}: no <main id="main"> … </main>`);
+    const main = html.slice(mainStart, mainEnd);
+    const ids = [...main.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+    s.eq(ids.join(' '), p.sections.join(' '), `${p.file}: section order in <main>`);
+    const pos = (re) => html.search(re);
+    s.ok(pos(/<header\b[^>]*id="site-header"/) > -1 && pos(/<header\b[^>]*id="site-header"/) < mainStart, `${p.file}: header#site-header must precede main`);
+    for (const [name, re] of [['footer', /<footer\b[^>]*class="[^"]*site-footer/], ['dock', /<nav\b[^>]*id="dock"/], ['sheet', /<dialog\b[^>]*id="more-sheet"/], ['wa-fab', /<a\b[^>]*class="wa-fab"/]]) {
+      const q = pos(re); s.ok(q > mainEnd, `${p.file}: ${name} missing or not after </main>`);
+    }
   }
   s.done();
 });
@@ -833,44 +832,53 @@ test('BUILD-06', 'no `transition: all` in CSS', { browser: false }, async () => 
   const m = css.match(/transition(-property)?\s*:\s*all\b[^;]*/);
   assert(!m, `found "${m && m[0]}"`);
 });
-test('BUILD-07', 'no forbidden copy in visible text or text attributes (dashes, →, [placeholders], banned phrases, !, 5000+)', { browser: false }, async () => {
-  if (!env.hasIndex) skip('index.html not built');
+test('BUILD-07', 'no forbidden copy in visible text or text attributes on any page (dashes, →, [placeholders], banned phrases, !, 5000+)', { browser: false, ...ALL }, async () => {
   const s = soft();
-  const text = visibleTextFromHtml(env.html);
-  for (const [re, what] of FORBIDDEN_COPY) {
-    const m = text.match(new RegExp(re.source, re.flags.replace('g', '') + 'g'));
-    if (m) { const i = text.search(re); s.ok(false, `${what}: "…${text.slice(Math.max(0, i - 40), i + 40)}…"`); }
+  for (const p of builtPages()) {
+    const html = env.pageHtml[p.id];
+    const text = visibleTextFromHtml(html);
+    for (const [re, what] of FORBIDDEN_COPY) {
+      const m = text.match(new RegExp(re.source, re.flags.replace('g', '') + 'g'));
+      if (m) { const i = text.search(re); s.ok(false, `${p.file}: ${what}: "…${text.slice(Math.max(0, i - 40), i + 40)}…"`); }
+    }
+    const dots = [...text.matchAll(/·/g)].length;
+    const legalDot = text.includes('© 2026 STORIES Realty · Mandala Academia Pvt Ltd.') ? 1 : 0;
+    s.ok(dots - legalDot === 0, `${p.file}: ${dots - legalDot} middle-dot string(s) outside the legal line`);
+    for (const [a, v] of attrTexts(html)) {
+      if (/[–—→]/.test(v)) s.ok(false, `${p.file}: ${a}="${v}" contains a dash or arrow`);
+      if (/\[[A-Z][^\]\n]{2,40}\]/.test(v)) s.ok(false, `${p.file}: ${a}="${v}" contains a placeholder`);
+    }
+    const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+    s.ok(!/[–—]/.test(title), `${p.file}: <title> contains a dash: ${title}`);
   }
-  const dots = [...text.matchAll(/·/g)].length;
-  const legalDot = text.includes('© 2026 STORIES Realty · Mandala Academia Pvt Ltd.') ? 1 : 0;
-  s.ok(dots - legalDot === 0, `${dots - legalDot} middle-dot string(s) outside the legal line`);
-  for (const [a, v] of attrTexts(env.html)) {
-    if (/[–—→]/.test(v)) s.ok(false, `${a}="${v}" contains a dash or arrow`);
-    if (/\[[A-Z][^\]\n]{2,40}\]/.test(v)) s.ok(false, `${a}="${v}" contains a placeholder`);
-  }
-  const title = (env.html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
-  s.ok(!/[–—]/.test(title), `<title> contains a dash: ${title}`);
   s.done();
 });
-test('BUILD-08', 'URLs: no root-relative src/href/url(/), no bare href="#", every href="#x" has an id', { browser: false }, async () => {
-  if (!env.hasIndex) skip('index.html not built');
+test('BUILD-08', 'URLs on every page: no root-relative src/href/url(/), no bare href="#", every href="#x" has an id on that page (the build rewrites the rest to index.html#x), every href="<page>.html#id" resolves', { browser: false, ...ALL }, async () => {
   const s = soft();
-  const html = env.html.replace(/<!--[\s\S]*?-->/g, '');
-  for (const m of html.matchAll(/\s(src|href)="(\/(?!\/)[^"]*)"/g)) s.ok(false, `root-relative ${m[1]}="${m[2]}"`);
-  s.ok(!/\shref="#"/.test(html), 'bare href="#"');
+  const idsOf = (html) => new Set([...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  for (const p of builtPages()) {
+    const html = env.pageHtml[p.id].replace(/<!--[\s\S]*?-->/g, '');
+    for (const m of html.matchAll(/\s(src|href)="(\/(?!\/)[^"]*)"/g)) s.ok(false, `${p.file}: root-relative ${m[1]}="${m[2]}"`);
+    s.ok(!/\shref="#"/.test(html), `${p.file}: bare href="#"`);
+    const ids = idsOf(html);
+    for (const m of html.matchAll(/<a\b[^>]*\shref="#([^"]+)"/g)) s.ok(ids.has(m[1]), `${p.file}: dead in-page link #${m[1]}`);
+    for (const m of html.matchAll(/<a\b[^>]*\shref="([a-z]+\.html)(?:#([^"]+))?"/g)) {
+      const target = PAGES.find((q) => q.file === m[1]);
+      if (!s.ok(target && env.pageHtml[target.id], `${p.file}: link to ${m[1]} names no built page`)) continue;
+      if (m[2]) s.ok(idsOf(env.pageHtml[target.id]).has(m[2]), `${p.file}: ${m[1]}#${m[2]} has no such id`);
+    }
+  }
   if (env.css) for (const m of stripCssComments(env.css).matchAll(/url\(\s*['"]?\/(?!\/)[^)]*\)/g)) s.ok(false, `root-relative ${m[0]} in site.css`);
-  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
-  for (const m of html.matchAll(/<a\b[^>]*\shref="#([^"]+)"/g)) s.ok(ids.has(m[1]), `dead in-page link #${m[1]}`);
   s.done();
 });
-test('BUILD-09', 'every local href/src/srcset, CSS url() and JS import/new URL() resolves to a file', { browser: false }, async () => {
-  if (!env.hasIndex) skip('index.html not built');
+test('BUILD-09', 'every local href/src/srcset, CSS url() and JS import/new URL() resolves to a file', { browser: false, ...ALL }, async () => {
+  const pgs = builtPages();
   const s = soft();
-  for (const ref of localRefsFromHtml(env.html)) s.ok(exists(cleanRef(ref)), `index.html → ${ref} (missing)`);
+  for (const p of pgs) for (const ref of localRefsFromHtml(env.pageHtml[p.id])) { if (/^[a-z]+\.html$/.test(ref)) continue; s.ok(exists(cleanRef(ref)), `${p.file} → ${ref} (missing)`); }
   // v2: one vendor bundle and build-time photo slots (V2-PLAN § 10 F0.1, ADR-020/021).
-  s.ok(/<script\b[^>]*\bsrc="js\/vendor\.js"/.test(env.html), 'index.html does not load js/vendor.js (the concatenated GSAP bundle)');
+  for (const p of pgs) s.ok(/<script\b[^>]*\bsrc="js\/vendor\.js"/.test(env.pageHtml[p.id]), `${p.file} does not load js/vendor.js (the concatenated GSAP bundle)`);
   s.ok(exists('js/vendor.js'), 'js/vendor.js missing (build.mjs must generate it)');
-  const m = env.html.match(/<!--\s*@(photo|include)\b[^>]*-->/); s.ok(!m, `unresolved build marker left in index.html: ${m && m[0]}`);
+  for (const p of pgs) { const m = env.pageHtml[p.id].match(/<!--\s*@(photo|include|main)\b[^>]*-->/); s.ok(!m, `unresolved build marker left in ${p.file}: ${m && m[0]}`); s.ok(!/\{\{/.test(env.pageHtml[p.id]), `${p.file} still contains a {{template}} marker`); }
   if (env.css) for (const m of stripCssComments(env.css).matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
     if (!isLocalRef(m[1])) continue;
     s.ok(fs.existsSync(path.join(ROOT, 'css', cleanRef(m[1]))), `site.css url(${m[1]}) (missing)`);
@@ -882,23 +890,23 @@ test('BUILD-09', 'every local href/src/srcset, CSS url() and JS import/new URL()
   }
   s.done();
 });
-test('BUILD-10', 'no duplicate ids; exactly one <h1>; every <use href="#i-…"> has a sprite symbol', { browser: false }, async () => {
-  if (!env.hasIndex) skip('index.html not built');
+test('BUILD-10', 'on every page: no duplicate ids; exactly one <h1>; every <use href="#i-…"> has a sprite symbol', { browser: false, ...ALL }, async () => {
   const s = soft();
-  const html = env.html.replace(/<!--[\s\S]*?-->/g, '');
-  const seen = new Map();
-  for (const m of html.matchAll(/\sid="([^"]+)"/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
-  for (const [id, n] of seen) s.ok(n === 1, `id="${id}" appears ${n} times`);
-  s.eq((html.match(/<h1\b/g) || []).length, 1, '<h1> count');
-  for (const m of html.matchAll(/<use\b[^>]*href="#([^"]+)"/g)) s.ok(seen.has(m[1]), `<use href="#${m[1]}"> has no symbol`);
+  for (const p of builtPages()) {
+    const html = env.pageHtml[p.id].replace(/<!--[\s\S]*?-->/g, '');
+    const seen = new Map();
+    for (const m of html.matchAll(/\sid="([^"]+)"/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+    for (const [id, n] of seen) s.ok(n === 1, `${p.file}: id="${id}" appears ${n} times`);
+    s.eq((html.match(/<h1\b/g) || []).length, 1, `${p.file}: <h1> count`);
+    for (const m of html.matchAll(/<use\b[^>]*href="#([^"]+)"/g)) s.ok(seen.has(m[1]), `${p.file}: <use href="#${m[1]}"> has no symbol`);
+  }
   s.done();
 });
-test('BUILD-11', 'every <img> in index.html has alt, width and height attributes', { browser: false }, async () => {
-  if (!env.hasIndex) skip('index.html not built');
+test('BUILD-11', 'every <img> on every page has alt, width and height attributes', { browser: false, ...ALL }, async () => {
   const s = soft();
-  for (const m of env.html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<img\b[^>]*>/g)) {
+  for (const p of builtPages()) for (const m of env.pageHtml[p.id].replace(/<!--[\s\S]*?-->/g, '').matchAll(/<img\b[^>]*>/g)) {
     const tag = m[0];
-    for (const a of ['alt', 'width', 'height']) s.ok(new RegExp(`\\s${a}=`).test(tag), `${tag.slice(0, 90)} lacks ${a}`);
+    for (const a of ['alt', 'width', 'height']) s.ok(new RegExp(`\\s${a}=`).test(tag), `${p.file}: ${tag.slice(0, 90)} lacks ${a}`);
   }
   s.done();
 });
@@ -4271,6 +4279,7 @@ test('DOC-03', 'every data-draft value is one of the § 11 client-approval keys 
 const PART_ALIAS = { ticker: 'marquee' };
 const partBase = (p) => p.split('@')[0];
 function selected(c) {
+  if (PAGE_FILTER && !(c.pages || ['index']).some((p) => PAGE_FILTER.includes(p))) return false;
   if (ONLY && !ONLY.some((p) => c.id.toUpperCase().startsWith(p))) return false;
   if (SECTION_FILTER && !c.parts.some((p) => SECTION_FILTER.map((f) => PART_ALIAS[f] || f).includes(partBase(p)))) return false;
   return true;
@@ -4278,15 +4287,15 @@ function selected(c) {
 // v1-only markup per part (V2-TEST-NOTES § 1). A part that still shows one of these is "legacy": cases that
 // depend on its v2 markup (`parts: ['x@v2']`) report SKIP, and V2-00 fails until none is left.
 const V1_SIGNATURES = {
-  home: () => (document.querySelector('[data-testid="hero-tower"], #home svg.tower') && 'v1 hero tower ([data-testid=hero-tower])') || (document.querySelector('#home svg.hero__figure') && !document.querySelector('#home img.hero__figure') && 'hero stand-in inline svg (WS-B B2), not the storeys-finished.svg img'),
+  home: () => (document.querySelector('[data-testid="hero-tower"], #home svg.tower') && 'v1 hero tower ([data-testid=hero-tower])') || (document.querySelector('#home svg.hero__figure') && !document.querySelector('#home img.hero__figure') && 'hero stand-in inline svg') || null,
   proof: () => document.querySelector('[data-testid="ticker"], #proof .ticker__track') && 'v1 stat ticker ([data-testid=ticker])',
-  about: () => document.querySelector('#about blockquote, #about .about__assoc, #about [data-slot="founder-portrait"]') && 'founder content still in #about',
-  model: () => document.querySelector('#model .tower__floor, #model .model__track, #model svg.tower') && 'v1 model tower / .model__track',
-  cases: () => (document.querySelector('#cases figure.case__media[data-slot][hidden], #cases .cases__filters[aria-label="Filter case studies"]') || (document.querySelector('#cases article.case') && !document.querySelector('#cases .case__open'))) && 'v1 case cards (hidden photo slots, no .case__open)',
-  services: () => document.querySelector('#services use[href="#i-sparkles"]') && 'v1 services (sparkles icon)',
+  about: () => !document.querySelector('#about blockquote') && 'pre-v3 about (no Who-we-are quote yet)',
+  model: () => !document.querySelector('#model .model__stages') && 'pre-v3 model (no ol.model__stages yet)',
+  cases: () => !document.querySelector('#cases [data-testid="cases-more"]') && 'pre-v3 home cases (no "More case studies" CTA yet)',
+  services: () => !document.querySelector('#services .services__bento') && 'pre-v3 services (no .services__bento yet)',
   alliances: () => document.querySelector('#alliances .alliances__partners') && 'v1 partner table (.alliances__partners)',
-  team: () => document.querySelector('#team .member__initials') && 'v1 initials discs (.member__initials)',
-  faq: () => document.querySelector('#faq details.faq__item') && !document.querySelector('#faq .faq__group') && 'v1 ungrouped FAQ (no .faq__group)',
+  team: () => !document.querySelector('#team .member__ring') && 'pre-v3 team (no .member__ring yet)',
+  faq: () => document.querySelector('#faq .faq__group, #faq .faq__chips, #faq nav') && 'v2 grouped FAQ (groups or chips still present)',
   contact: () => document.querySelector('#contact-form') && !document.querySelector('[data-testid="quick-call"]') && 'v1 contact (no quick actions)',
   footer: () => document.querySelector('footer.site-footer img[src$="source-1.webp"]') && 'v1 raster footer logo (source-1.webp)',
   header: () => [...document.querySelectorAll('#primary-nav a.nav__link')].some((a) => /Case studies/.test(a.textContent)) && 'v1 nav label "Case studies"',
@@ -4295,7 +4304,7 @@ const V1_SIGNATURES = {
 };
 async function probeParts() {
   const P = await openPage({ width: 1440, height: 900, js: false });
-  const chrome = { header: ['#site-header', null], dock: ['#dock', null], sheet: ['#more-sheet', '#sheet-title'], footer: ['footer.site-footer, body > footer', null], form: ['#contact-form', null], marquee: ['[data-testid="proof-marquee"]', null], viewer: ['#case-viewer', null] };
+  const chrome = { header: ['#site-header', null], dock: ['#dock', null], sheet: ['#more-sheet', '#sheet-title'], footer: ['footer.site-footer, body > footer', null], form: ['#contact-form', null], marquee: ['[data-testid="proof-marquee"]', null], viewer: ['#case-viewer', null], fab: ['a.wa-fab', null] };
   const sigs = Object.fromEntries(Object.entries(V1_SIGNATURES).map(([k, f]) => [k, f.toString()]));
   const st = await P.page.evaluate(({ SECTIONS, chrome, sigs }) => {
     const out = {};
@@ -4308,10 +4317,22 @@ async function probeParts() {
     if (out.sheet.state !== 'missing' && !document.querySelector('#more-sheet a')) out.sheet = { state: 'stub', why: 'no links' };
     if (out.marquee.state !== 'missing' && !document.querySelector('[data-testid="proof-marquee"] .marquee__item')) out.marquee = { state: 'stub', why: 'no .marquee__item' };
     if (out.viewer.state !== 'missing' && !document.querySelector('#case-viewer #viewer-title')) out.viewer = { state: 'stub', why: 'no #viewer-title' };
+    if (out.fab.state !== 'missing') out.fab = document.querySelector('a.wa-fab[href]') ? { state: 'built' } : { state: 'stub', why: 'no href' };
     for (const [k, src] of Object.entries(sigs)) { if (!out[k] || out[k].state !== 'built') continue; const why = (0, eval)(`(${src})`)(); if (why) out[k].legacy = why; }
     return out;
   }, { SECTIONS, chrome, sigs });
   await P.context.close();
+  // The two sub-pages (V3-PLAN § 4): parts 'cases-page' and 'gallery' are built once their tiles are in (a starter has none).
+  for (const [part, file, sel, title] of [['cases-page', '/cases.html', 'section#cases', '#cases-title'], ['gallery', '/gallery.html', 'section#gallery', '#gallery-title']]) {
+    if (!exists(file.slice(1))) { st[part] = { state: 'missing' }; continue; }
+    const Q = await openPage({ width: 1440, height: 900, js: false, path: file });
+    st[part] = await Q.page.evaluate(({ sel, title }) => {
+      const r = window.__t.partStatus(sel, title);
+      if (r.state === 'built' && document.querySelectorAll(`${sel} article.case`).length < 10) return { state: 'stub', why: 'fewer than 10 tiles yet' };
+      return r;
+    }, { sel, title });
+    await Q.context.close();
+  }
   return st;
 }
 
@@ -4338,6 +4359,7 @@ async function main() {
   }
   env.hasIndex = exists('index.html');
   env.html = env.hasIndex ? read('index.html') : '';
+  for (const p of PAGES) env.pageHtml[p.id] = exists(p.file) ? read(p.file) : '';
   env.css = exists('css/site.css') ? read('css/site.css') : '';
 
   const todo = CASES_REG.filter(selected);

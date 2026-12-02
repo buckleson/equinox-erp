@@ -1,105 +1,140 @@
-/* #model: the STORIES Model as a building that rises storey by storey (Fig 1), then the journey comparison.
-   Navy sheet. Sticky diptych mirrored from #mandate: captions left, stage right. Owner: WS-A.
-   The figure, captions and runtime are shared (css/figure.css, js/core/figure.js). */
+/* #model "The STORIES Model" (WS-2, V3-PLAN § 3.3): seven stage rings on one champagne line (a vertical timeline on phones)
+   and the typical-vs-STORIES journey comparison, on the navy sheet. No figure: the storeys source files stay in tools/
+   and assets/ but are not included. Numerals come from a CSS counter, never from the HTML. */
 @layer sections {
-  .model {
-    --story-ground: var(--color-navy);
-    --fig-ratio: 640 / 720;
-    --step-min-h: 21svh;          /* phones: 8 captions must stay under 4.5 screens with the comparison */
-    --step-min-h-wide: 54svh;
-  }
-  .model .story__num { color: var(--color-champagne); }
-  .model .story__step p { color: var(--color-on-navy-muted); }
-  .model .story__step[data-state="active"] p { color: var(--color-on-navy); }
-  html:not(.motion-ok) .model .story__step p { color: var(--color-on-navy); }
+  .model .section-head { max-width: 48rem; }
+  .model .section-head__title { max-width: 18ch; }
 
-  /* G5 plate over a plain navy ground: the glass reads as a raised navy plate, so no blur (cheaper to repaint). */
-  .model .figure-plate {
-    background: var(--glass-navy-bg);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border-radius: var(--radius-xl);
-    --progress-ring-bg: var(--color-navy-2);
+  /* ---- Stages ---- */
+  .model__track { position: relative; }
+  .model__stages { counter-reset: stage; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); list-style: none; padding: 0; }
+  .stage { counter-increment: stage; position: relative; z-index: 1; min-width: 0; }
+  .stage__ring {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--color-champagne);
+    border-radius: 50%;
+    background-color: var(--color-navy);
+    color: var(--color-champagne);
+    transition: background-color var(--dur-color) var(--ease-color), color var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
   }
-  .model .figure-plate__fig { color: var(--color-on-navy); }
-  .model .figure-plate__title { color: var(--color-on-navy-muted); }
-  .model .figure-plate__readout { color: var(--color-on-navy); }
-  .model .progress-ring { background: conic-gradient(var(--color-champagne) calc(var(--p) * 1%), var(--color-on-navy-a20) 0); }
-  .model .story__dots li::before { background: var(--color-on-navy-a20); }
-  .model .story__dots li[data-state="done"]::before { background: var(--color-on-navy-muted); }
-  .model .story__dots li[data-state="active"]::before { background: var(--color-champagne); }
-
-  /* ---- Comparison ---- */
-  .compare { width: 100%; margin-top: var(--head-gap); }
-  .compare__caption {
-    display: block;
-    width: 100%;
-    padding-bottom: var(--space-lg);
-    text-align: left;
+  .stage__ring::before {
+    content: counter(stage, decimal-leading-zero);
+    font-family: var(--font-display);
     font-weight: var(--weight-strong);
     font-size: var(--text-title);
-    line-height: var(--lh-title);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stage__name {
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: var(--lh-tight);
     color: var(--color-on-navy);
   }
-  .compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .compare, .compare tbody, .compare tr, .compare td { display: block; }
-  .compare tr { display: grid; gap: var(--space-xs); padding-block: var(--space-lg); border-top: 1px solid var(--color-rule); }
-  .compare td::before {
-    content: attr(data-label);
-    display: block;
-    margin-bottom: var(--space-2xs);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-strong);
+  .stage__desc { font-size: 0.9375rem; line-height: var(--lh-tight); color: var(--color-on-navy-muted); }
+
+  .model__line {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--color-champagne);
+    transform-origin: left center;
+  }
+
+  /* ---- Phone: vertical timeline ---- */
+  @media (max-width: 47.99rem) {
+    .stage {
+      display: grid;
+      grid-template-columns: 3rem minmax(0, 1fr);
+      column-gap: var(--space-md);
+      align-items: start;
+    }
+    .stage__ring { grid-row: 1 / span 2; }
+    .stage__name { align-self: end; padding-top: var(--space-2xs); }
+    .stage__desc { grid-column: 2; }
+    .model__line {
+      inset: 1.5rem auto 0 1.5rem;
+      width: 1px;
+      transform-origin: center top;
+      background: linear-gradient(180deg, var(--color-champagne) 0, var(--color-champagne) calc(100% - 4.5rem), transparent 100%);
+    }
+    /* Lit rings are filled; with no JS or reduced motion every ring carries data-lit (authored). */
+    .stage__ring[data-lit] { background-color: var(--color-champagne); color: var(--color-navy); }
+  }
+
+  /* ---- Tablet: 4 + 3 ---- */
+  @media (min-width: 48rem) {
+    .model__stages { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-2xl) var(--gap); }
+    .stage { grid-column: span 2; display: grid; justify-items: center; text-align: center; gap: var(--space-sm); align-content: start; }
+    .stage:nth-child(5) { grid-column: 2 / 4; }
+    .stage__ring { width: 3.5rem; height: 3.5rem; }
+    .model__line { display: none; }
+  }
+
+  /* ---- Desktop: seven columns on one hairline through the ring centres ---- */
+  @media (min-width: 64rem) {
+    .model__stages { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap); }
+    .stage, .stage:nth-child(5) { grid-column: auto; }
+    .model__line {
+      display: block;
+      inset: 1.75rem 7% auto 7%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--color-champagne) 12%, var(--color-champagne) 88%, transparent 100%);
+    }
+  }
+
+  /* ---- Comparison ---- */
+  .compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); margin-top: var(--space-3xl); }
+  .compare__card {
+    min-width: 0;
+    padding: var(--space-lg);
+    border: 1px solid var(--color-on-navy-a12);
+    background-color: transparent;
     color: var(--color-on-navy-muted);
   }
-  .compare__cell { display: flex; gap: var(--space-sm); align-items: flex-start; }
-  .compare__cell .icon { margin-top: 0.2em; }
-  .compare__cell--typical { color: var(--color-on-navy-muted); }
-  .compare__cell--typical .icon { color: var(--color-on-navy-muted); }
-  .compare__cell--stories { color: var(--color-on-navy); }
-  .compare__cell--stories .icon { color: var(--color-champagne); stroke-width: 2.25; }
-
-  /* Lane toggle (phones, with JS): one lane at a time. The table stays whole in the accessibility tree. */
-  .compare__toggle { display: none; }
-  @media (max-width: 47.99rem) {
-    html.js .compare__toggle {
-      display: flex;
-      width: fit-content;
-      max-width: 100%;
-      margin: var(--head-gap) auto var(--space-md);
-      padding: 0.25rem;
-      border: 1px solid var(--color-on-navy-a20);
-      border-radius: var(--radius-pill);
-      --indicator-radius: var(--radius-pill);
-    }
-    html.js .compare__toggle .chip { border-color: transparent; background: transparent; color: var(--color-on-navy-muted); white-space: nowrap; }
-    html.js .compare__toggle .chip[aria-pressed="true"] { color: var(--color-navy); }
-    @media (max-width: 22.49rem) {
-      html.js .compare__toggle .chip { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; padding-inline: var(--space-sm); }
-    }
-    html.js .compare { margin-top: 0; }
-    html.js .compare[data-lane="stories"] td:first-child,
-    html.js .compare[data-lane="typical"] td:last-child {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    html.js .compare td::before { display: none; }
-    html.js .compare tr { gap: 0; padding-block: var(--space-md); }
+  .compare__card h3 {
+    margin-bottom: var(--space-md);
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-on-navy-muted);
   }
+  .compare__card ul { list-style: none; padding: 0; }
+  .compare__card li {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: flex-start;
+    padding-block: var(--space-md);
+    border-top: 1px dashed var(--color-on-navy-a08);
+  }
+  .compare__card li:first-child { border-top: 0; padding-top: 0; }
+  .compare__card li .icon { flex: none; margin-top: 0.3em; width: 1rem; height: 1rem; color: var(--color-on-navy-muted); }
+  .compare__card--win {
+    border-color: var(--color-champagne);
+    background: linear-gradient(160deg, var(--color-champagne-a12), var(--color-champagne-a0));
+    color: var(--color-on-navy);
+  }
+  .compare__card--win h3 { color: var(--color-champagne); }
+  .compare__card--win li .icon { color: var(--color-champagne); stroke-width: 2.25; }
+  .compare__card, .compare__card--win { border-radius: var(--radius-md); }
 
   @media (min-width: 48rem) {
-    .compare { display: table; }
-    .compare tbody { display: table-row-group; }
-    .compare tr { display: table-row; }
-    .compare td { display: table-cell; width: 50%; padding: var(--space-lg) var(--gap) var(--space-lg) 0; border-top: 1px solid var(--color-rule); vertical-align: top; }
-    .compare td::before { display: none; }
-    .compare thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: table-header-group; }
-    .compare thead tr { display: table-row; }
-    .compare th { padding: 0 var(--gap) var(--space-md) 0; text-align: left; font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-on-navy-muted); }
-    .compare th:last-child { color: var(--color-champagne); }
-    .compare__caption { display: table-caption; }
+    .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    .compare__card { padding: var(--space-xl); }
+  }
+
+  /* ---- Hover (fine pointer): ring fills and pops, the winning card lifts ---- */
+  @media (hover: hover) and (pointer: fine) {
+    .stage:hover .stage__ring { background-color: var(--color-champagne); color: var(--color-navy); transform: scale(var(--mi-pop)); }
+    .compare__card--win { transition: transform var(--dur-tap) var(--ease-spring); }
+    .compare__card--win:hover { transform: translateY(var(--mi-lift-sm)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage__ring, .compare__card--win { transition: background-color var(--dur-tap) var(--ease-color), color var(--dur-tap) var(--ease-color); }
+    .stage:hover .stage__ring, .compare__card--win:hover { transform: none; }
   }
 }

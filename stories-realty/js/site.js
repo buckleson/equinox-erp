@@ -928,54 +928,34 @@ return { default: init };
 
 // ---- js/sections/about.js ----
 const __about = (() => {
-function init(root, { motion, ui }) {
+function init(root, { motion }) {
   if (!root) return;
   const { gsap } = motion;
   if (!gsap) return;
 
-  const cards = qsa('.about__card', root);
-  const figures = qsa('.about__figure', root);
-  const figureList = qs('.about__figures', root);
-  const diffList = qs('.about__diff-list', root);
-  const items = qsa('.about__diff-item', root);
-  const rings = qsa('.about__diff-item .icon-ring', root);
+  const frame = qs('.about__frame', root);
+  const offset = qs('.about__offset', root);
+  const mark = qs('.about__mark', root);
+  const copy = qsa('.about__quote, .about__bio, .about__assoc', root);
+  const marks = qsa('.about__marks li', root);
 
-  const hairlines = () => {
-    if (!figureList) return;
-    gsap.fromTo(figures, { '--hair': 0 }, {
-      '--hair': 1, duration: 0.6, ease: 'power3.out', stagger: 0.05,
-      scrollTrigger: { trigger: figureList, start: 'top 85%', once: true },
-    });
-  };
-
-  motion.media('wide', () => {
-    motion.unmask(cards, { from: 'bottom' });
-    cards.forEach((card) => {
-      const parts = qsa('.bezel__inner > *, .about__vision-card > *', card);
-      if (!parts.length) return;
-      gsap.from(parts, {
-        y: 12, autoAlpha: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06, delay: 0.1,
-        clearProps: 'opacity,visibility,transform',
-        scrollTrigger: { trigger: card, start: 'top 88%', once: true },
-      });
-    });
-    hairlines();
-    motion.rise(items);
-    if (rings.length && diffList) {
-      gsap.from(rings, {
-        scale: 0.8, duration: 0.4, ease: 'back.out(1.7)', stagger: 0.06, clearProps: 'transform',
-        scrollTrigger: { trigger: diffList, start: 'top 85%', once: true },
-      });
+  const setup = (slow) => {
+    const dist = parseFloat(getComputedStyle(root).getPropertyValue('--off')) || 0;
+    if (frame) {
+      motion.unmask(frame);
+      if (offset && dist) {
+        gsap.from(offset, {
+          x: -dist, y: -dist, duration: slow ? 0.9 : 0.7, ease: 'expo.out', delay: 0.15, clearProps: 'transform',
+          scrollTrigger: { trigger: frame, start: 'top 88%', once: true },
+        });
+      }
+      if (mark) motion.parallax(mark, { amount: 6, trigger: frame });
     }
-    const texture = qs('.about__texture', root);
-    if (texture) motion.parallax(texture, { amount: 3, trigger: root });
-  });
-
-  motion.media('mob', () => {
-    motion.unmask(cards);
-    hairlines();
-    if (ui && diffList) ui.stack(diffList);
-  });
+    motion.rise(copy, { stagger: 0.08 });
+    motion.rise(marks, { y: 8, stagger: 0.04 });
+  };
+  motion.media('wide', () => setup(true));
+  motion.media('mob', () => setup(false));
 }
 return { default: init };
 })();
@@ -995,48 +975,33 @@ function init(root, { motion }) {
   if (!root) return;
   const railRoot = qs('[data-rail]', root);
   const track = qs('.rail__track', root);
-  const tiles = qsa('.services__tile', root);
+  const tiles = qsa('.pillar', root);
   if (!tiles.length) return;
 
   if (railRoot) rail(railRoot);
 
-  // ---- Lead strip: the line draws (P9) and the four nodes pop once the lead card is in view (and active on phones) ----
-  const lead = qs('.services__tile--lead', root);
-  const nodes = lead ? qsa('.services__node', lead) : [];
-  function prepareStrip(pathSel) {
-    const { gsap, DrawSVGPlugin } = motion;
-    const path = lead && qs(pathSel, lead);
-    if (!path) return null;
-    gsap.set(nodes, { scale: 0, transformOrigin: '50% 50%' });
-    if (DrawSVGPlugin) gsap.set(path, { drawSVG: '0% 0%' });
-    let done = false;
-    return () => {
-      if (done) return;
-      done = true;
-      const tl = gsap.timeline();
-      if (DrawSVGPlugin) tl.to(path, { drawSVG: '0% 100%', duration: 1.2, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, 0);
-      tl.to(nodes, { scale: 1, duration: 0.4, ease: 'back.out(1.7)', stagger: 0.15, clearProps: 'transform' }, 0.1);
-    };
-  }
+  const chips = qsa('.pillar__chips .chip', root);
+  const chipsRise = () => {
+    const holder = qs('.pillar--practices', root);
+    if (chips.length && holder) motion.rise(chips, { y: 8, stagger: 0.04 });
+  };
 
-  // ---- Tablet and desktop: mask reveal per tile (P3), the ring settles, the strip draws, the glow follows ----
+  // ---- Tablet and desktop: mask reveal per tile (P3), the ring settles, chips rise ----
   motion.media('wide', () => {
     const { gsap } = motion;
-    const rings = qsa('.services__ring', root);
+    const rings = qsa('.pillar__ring', root);
     gsap.set(rings, { scale: 0.8 });
     const stops = tiles.map((tile) => motion.inView(tile, () => {
-      const ring = qs('.services__ring', tile);
+      const ring = qs('.pillar__ring', tile);
       gsap.to(ring, { scale: 1, duration: 0.9, ease: 'expo.out', delay: 0.18, clearProps: 'transform' });
     }, { rootMargin: '0px 0px -10% 0px' }));
     const triggers = motion.unmask(tiles);
-
-    const play = prepareStrip('.services__line-h');
-    if (play && lead) stops.push(motion.inView(lead, play, { rootMargin: '0px 0px -15% 0px' }));
+    chipsRise();
     motion.refresh();
-    return () => { stops.forEach((stop) => stop()); triggers.forEach((st) => st.kill()); };
+    return () => { stops.forEach((stop) => stop()); triggers.forEach((st) => st.kill()); gsap.set(rings, { clearProps: 'transform' }); };
   });
 
-  // ---- Phone: the rail slides in once; the strip draws when the lead card is the active one ----
+  // ---- Phone: the rail slides in once; the band and practices tiles open top-down (P3) ----
   motion.media('mob', () => {
     const { gsap } = motion;
     const stops = [];
@@ -1048,15 +1013,9 @@ function init(root, { motion }) {
       }, { rootMargin: '0px 0px -8% 0px' }));
       stops.push(() => gsap.set(cards, { clearProps: 'transform,opacity,visibility' }));
     }
-    const play = prepareStrip('.services__line-v');
-    if (play && lead) {
-      let seen = false;
-      const check = () => { if (seen && lead.hasAttribute('data-active')) { mo.disconnect(); play(); } };
-      const mo = new MutationObserver(check);
-      mo.observe(lead, { attributes: true, attributeFilter: ['data-active'] });
-      stops.push(motion.inView(lead, () => { seen = true; check(); }, { rootMargin: '0px 0px -10% 0px' }), () => mo.disconnect());
-    }
-    return () => stops.forEach((stop) => stop());
+    const extra = motion.unmask(qsa('.pillar--band, .pillar--practices', root));
+    chipsRise();
+    return () => { stops.forEach((stop) => stop()); extra.forEach((st) => st.kill()); };
   });
 
   // ---- Fine pointer: --mx/--my follow the pointer (rAF-throttled), the CSS fades the glow in ----
@@ -1094,49 +1053,63 @@ return { default: init };
 
 // ---- js/sections/model.js ----
 const __model = (() => {
-function init(root, ctx) {
+function init(root, { motion }) {
   if (!root) return;
-  const { motion, ui } = ctx;
-  figure(qs('[data-story]', root), ctx);
+  const { gsap, ScrollTrigger, DrawSVGPlugin } = motion;
+  if (!gsap || !ScrollTrigger) return;
 
-  const table = qs('.compare', root);
-  if (!table) return;
+  const stagesEl = qs('.model__stages', root);
+  const line = qs('.model__line', root);
+  const rings = qsa('.stage__ring', root);
+  const texts = qsa('.stage__name, .stage__desc', root);
+  const cards = qsa('.compare__card', root);
+  const typical = qsa('.compare__card[data-lane="typical"] li', root);
+  const checks = qsa('.compare__card--win li .icon path', root);
+  const compare = qs('.compare', root);
 
-  // ---- wide screens: typical rows dim, STORIES checks draw once as the table comes into view
-  if (motion.gsap && motion.ScrollTrigger) {
-    motion.media('wide', () => {
-      const { gsap } = motion;
-      const typical = qsa('.compare__cell--typical', table);
-      const checks = qsa('.compare__cell--stories .icon path', table);
-      const tl = gsap.timeline({
-        scrollTrigger: { trigger: table, start: 'top 80%', once: true },
-        defaults: { ease: 'power2.out' },
-      });
-      tl.to(typical, { opacity: 0.55, duration: 0.6, stagger: 0.12 }, 0);
-      if (motion.DrawSVGPlugin && checks.length) {
-        tl.fromTo(checks, { drawSVG: '0% 0%' }, {
-          drawSVG: '0% 100%', duration: 1, stagger: 0.12, ease: 'power2.inOut',
-          onComplete: () => gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }),
-        }, 0.1);
-      }
-      return () => { gsap.set(typical, { clearProps: 'opacity' }); gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }); };
-    });
-  }
-
-  // ---- phones: lane toggle
-  const toggle = qs('[data-compare-toggle]', root);
-  if (!toggle) return;
-  const buttons = qsa('button[data-lane]', toggle);
-  if (ui && ui.indicator) ui.indicator(toggle);
-  const show = (lane) => {
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lane === lane)));
-    table.dataset.lane = lane;
-    if (motion.enabled && motion.gsap && ctx.env.mob()) {
-      const cells = qsa(lane === 'typical' ? 'td:first-child .compare__cell' : 'td:last-child .compare__cell', table);
-      motion.gsap.fromTo(cells, { autoAlpha: 0, x: 12 }, { autoAlpha: 1, x: 0, duration: 0.2, ease: 'power2.out', clearProps: 'opacity,visibility,transform' });
+  const comparison = () => {
+    motion.rise(cards, { stagger: 0.12 });
+    if (!compare) return;
+    const tl = gsap.timeline({ scrollTrigger: { trigger: compare, start: 'top 80%', once: true }, defaults: { ease: 'power2.out' } });
+    tl.to(typical, { opacity: 0.55, duration: 0.6, stagger: 0.12 }, 0.2);
+    if (DrawSVGPlugin && checks.length) {
+      tl.fromTo(checks, { drawSVG: '0% 0%' }, {
+        drawSVG: '0% 100%', duration: 1, stagger: 0.12, ease: 'power2.inOut',
+        onComplete: () => gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }),
+      }, 0.3);
     }
+    return () => { gsap.set(typical, { clearProps: 'opacity' }); gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }); };
   };
-  buttons.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') !== 'true') show(b.dataset.lane); }));
+
+  // ---- Tablet and desktop ----
+  motion.media('wide', () => {
+    if (stagesEl) {
+      const tl = gsap.timeline({ scrollTrigger: { trigger: stagesEl, start: 'top 80%', once: true } });
+      if (line) tl.from(line, { scaleX: 0, duration: 1.2, ease: 'power2.inOut', clearProps: 'transform' }, 0);
+      tl.from(rings, { scale: 0.6, autoAlpha: 0, duration: 0.5, ease: 'back.out(1.7)', stagger: 0.1, clearProps: 'transform,opacity,visibility' }, 0.1);
+    }
+    motion.rise(texts, { stagger: 0.06 });
+    const undo = comparison();
+    return () => { gsap.set(rings, { clearProps: 'transform,opacity,visibility' }); if (undo) undo(); };
+  });
+
+  // ---- Phones: the timeline lights as you scroll ----
+  motion.media('mob', () => {
+    const lit = (ring, on) => ring.toggleAttribute('data-lit', on);
+    if (stagesEl && line) {
+      gsap.fromTo(line, { scaleY: 0 }, {
+        scaleY: 1, ease: 'none',
+        scrollTrigger: { trigger: stagesEl, start: 'top 70%', end: 'bottom 70%', scrub: true },
+      });
+    }
+    rings.forEach((ring) => {
+      lit(ring, false);
+      ScrollTrigger.create({ trigger: ring, start: 'top 70%', end: 'max', onToggle: (self) => lit(ring, self.isActive) });
+    });
+    motion.rise(texts, { y: 12, stagger: 0.06 });
+    const undo = comparison();
+    return () => { rings.forEach((ring) => lit(ring, true)); gsap.set(line, { clearProps: 'transform' }); if (undo) undo(); };
+  });
 }
 return { default: init };
 })();
@@ -1180,9 +1153,8 @@ function init(root, { env, motion }) {
   function updateLead(filter) {
     tiles.forEach((tile) => tile.removeAttribute('data-lead'));
     if (filter === 'all') return;
-    const list = shownTiles();
-    const first = list[0];
-    if (first && list.length % 2 === 1 && getComputedStyle(first).getPropertyValue('--cm').trim() === '1') first.setAttribute('data-lead', '');
+    const narrow = shownTiles().filter((tile) => getComputedStyle(tile).getPropertyValue('--cm').trim() === '1');
+    if (narrow.length % 2 === 1) narrow[0].setAttribute('data-lead', '');
   }
 
   function finishFlip() {
@@ -1271,14 +1243,15 @@ function init(root, { env, motion }) {
     const st = ScrollTrigger.create({ trigger: grid, start: 'top bottom', end: 'bottom top', onUpdate: paint, onRefresh: paint });
     return () => { st.kill(); io.disconnect(); items.forEach((item) => gsap.set(item.img, { clearProps: 'transform' })); };
   }
+  const ctas = qsa('.cases__cta, .page-cta', root);
   motion.media('wide', () => {
-    const triggers = motion.unmask(tiles);
+    const triggers = [...motion.unmask(tiles), ...motion.rise(ctas, { y: 24 })];
     const off = parallaxAll(6);
     motion.refresh();
     return () => { off(); triggers.forEach((st) => st.kill()); };
   });
   motion.media('mob', () => {
-    const triggers = motion.unmask(tiles);
+    const triggers = [...motion.unmask(tiles), ...motion.rise(ctas, { y: 16 })];
     const off = parallaxAll(3.6);
     motion.refresh();
     return () => { off(); triggers.forEach((st) => st.kill()); };
@@ -1819,20 +1792,39 @@ return { default: init };
 const __team = (() => {
 function init(root, { motion }) {
   if (!root) return;
-  const rows = qsa('.member', root);
-  if (!rows.length) return;
+  const cards = qsa('.member', root);
+  if (!cards.length) return;
+  const rules = qsa('.team__tier-title', root);
 
   motion.media(() => {
-    const { gsap, ScrollTrigger } = motion;
+    const { gsap, ScrollTrigger, DrawSVGPlugin } = motion;
     if (!ScrollTrigger) return;
-    motion.rise(rows, { y: 12, stagger: 0.04 });
-    gsap.set(rows, { '--hair': 0 });
-    ScrollTrigger.batch(rows, {
+    const y = env.mob() ? 12 : 16;
+    motion.rise(cards, { y, stagger: 0.05 });
+
+    gsap.set(rules, { '--rule': 0 });
+    ScrollTrigger.batch(rules, {
       start: 'top 90%',
       once: true,
-      batchMax: 8,
-      onEnter: (batch) => gsap.to(batch, { '--hair': 1, duration: 0.5, ease: 'power3.out', stagger: 0.04, clearProps: '--hair' }),
+      onEnter: (batch) => gsap.to(batch, { '--rule': 1, duration: 0.8, ease: 'power3.out', clearProps: '--rule' }),
     });
+
+    if (DrawSVGPlugin) {
+      const arcs = new Map(cards.map((c) => [c, c.querySelector('.member__arc circle')]));
+      gsap.set([...arcs.values()], { drawSVG: '0% 0%' });
+      ScrollTrigger.batch(cards, {
+        start: 'top 90%',
+        once: true,
+        batchMax: 8,
+        onEnter: (batch) => {
+          const targets = batch.map((c) => arcs.get(c));
+          gsap.to(targets, {
+            drawSVG: '0% 100%', duration: 1.0, ease: 'power2.inOut', stagger: 0.05,
+            onComplete() { gsap.set(targets, { clearProps: 'strokeDasharray,strokeDashoffset' }); },
+          });
+        },
+      });
+    }
   });
 }
 return { default: init };
@@ -1843,7 +1835,7 @@ const __faq = (() => {
 const OPEN_MS = 420;
 const CLOSE_MS = 280;
 
-function init(root, { motion, ui }) {
+function init(root, { motion }) {
   if (!root) return;
   const items = qsa('details.faq__item', root);
   const nativeAnim = typeof CSS !== 'undefined' && CSS.supports
@@ -1909,50 +1901,9 @@ function init(root, { motion, ui }) {
     });
   });
 
-  // ---- Topic chips: the shared pill follows the group in view (scroll spy), clicks pick one at once ----
-  const chipBar = qs('[data-faq-chips]', root);
-  const chips = chipBar ? qsa('a.chip', chipBar) : [];
-  if (chipBar && chips.length) {
-    ui.indicator(chipBar, { items: 'a.chip' });
-    const byId = new Map(chips.map((chip) => [chip.hash.slice(1), chip]));
-    let lock = 0;
-    let relock = 0;
-    let pick = () => {};
-    const setCurrent = (chip) => {
-      if (chip.getAttribute('aria-current') === 'true') return;
-      chips.forEach((c) => { if (c === chip) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
-      if (chipBar.scrollWidth > chipBar.clientWidth) {
-        const left = chip.offsetLeft - (chipBar.clientWidth - chip.offsetWidth) / 2;
-        chipBar.scrollTo({ left, behavior: reduced.matches ? 'auto' : 'smooth' });
-      }
-    };
-    chips.forEach((chip) => on(chip, 'click', () => {
-      setCurrent(chip);
-      lock = performance.now() + 1100;
-      clearTimeout(relock);
-      relock = setTimeout(pick, 1120); // the observer never re-reports a state that did not change: re-pick when the lock ends
-    }));
-    if ('IntersectionObserver' in window) {
-      const groups = qsa('.faq__group', root);
-      const inBand = new Set();
-      pick = () => {
-        if (performance.now() < lock) return;
-        const hit = groups.filter((g) => inBand.has(g)).pop();
-        const chip = hit && byId.get(hit.id);
-        if (chip) setCurrent(chip);
-      };
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((e) => { if (e.isIntersecting) inBand.add(e.target); else inBand.delete(e.target); });
-        pick();
-      }, { rootMargin: '-30% 0px -60% 0px' });
-      groups.forEach((g) => io.observe(g));
-    }
-  }
-
-  // ---- Entrance: rows rise in a batch per group (the end state is the authored one) ----
+  // ---- Entrance: rows rise in a batch (the end state is the authored one) ----
   motion.media(() => {
     motion.rise(items, { y: 16, stagger: 0.04 });
-    motion.rise(qsa('.faq__group-title', root), { y: 12 });
   });
 }
 return { default: init };
