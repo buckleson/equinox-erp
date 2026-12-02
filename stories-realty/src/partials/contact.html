@@ -15,22 +15,22 @@
       <div class="contact__fields">
         <div class="field">
           <label class="field__label" for="f-name">Name</label>
-          <input class="field__control" id="f-name" name="name" type="text" autocomplete="name" placeholder="Your name" required>
+          <input class="field__control" id="f-name" aria-describedby="f-name-error" name="name" type="text" autocomplete="name" placeholder="Your name" required>
           <p class="field__error" id="f-name-error"></p>
         </div>
         <div class="field">
           <label class="field__label" for="f-company">Company</label>
-          <input class="field__control" id="f-company" name="company" type="text" autocomplete="organization" placeholder="Developer / Group" maxlength="120">
+          <input class="field__control" id="f-company" aria-describedby="f-company-error" name="company" type="text" autocomplete="organization" placeholder="Developer / Group" maxlength="120">
           <p class="field__error" id="f-company-error"></p>
         </div>
         <div class="field">
           <label class="field__label" for="f-phone">Phone</label>
-          <input class="field__control" id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91" maxlength="24" required>
+          <input class="field__control" id="f-phone" aria-describedby="f-phone-error" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91" maxlength="24" required>
           <p class="field__error" id="f-phone-error"></p>
         </div>
         <div class="field">
           <label class="field__label" for="f-email">Email</label>
-          <input class="field__control" id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" maxlength="120">
+          <input class="field__control" id="f-email" aria-describedby="f-email-error" name="email" type="email" autocomplete="email" placeholder="you@company.com" maxlength="120">
           <p class="field__error" id="f-email-error"></p>
         </div>
         <div class="field field--wide">

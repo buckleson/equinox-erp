@@ -15,7 +15,7 @@ export default function init(root, { motion, ui }) {
   if (statement && motion.ScrollTrigger && motion.enabled) {
     motion.load('SplitText').then((SplitText) => {
       if (!SplitText) return;
-      motion.media(() => {
+      motion.inView(statement, () => motion.media(() => {
         const { gsap } = motion;
         const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
         SplitText.create(statement, {
@@ -30,7 +30,7 @@ export default function init(root, { motion, ui }) {
             });
           },
         });
-      });
+      }), { rootMargin: '0px 0px 60% 0px' });
     });
   }
 

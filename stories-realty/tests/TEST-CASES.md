@@ -11,7 +11,7 @@ Contract: `docs/V3-PLAN.md` (§§ 1 to 6: three pages, new sections, test update
 (`docs/PLAN.md`). `node tests/site.spec.mjs --list` prints every ID.
 
 **Three pages (v3).** `index.html` (home, `data-page="home"`), `cases.html` and `gallery.html` come
-from one shell and share `css/site.css` and `js/site.js`. The runner builds once, serves the whole
+from one shell and share `css/core.css` and a per-page `css/<page>.css`, `js/vendor-<kind>.js` and `js/<page>.js`. The runner builds once, serves the whole
 folder, and loads `/`, `/cases.html` and `/gallery.html` (and the same under `/equinox-erp/stories/`).
 Cases that cover a page other than the home page carry `pages: [...]` (default `['index']`);
 cross-page cases loop over the pages `--page` selects. Static cases read `env.pageHtml[<id>]`.
@@ -85,18 +85,18 @@ from the marquee's animated element (Foundation animates `.marquee__row`, the tr
 
 | ID | Checks | Ref | Why the edge matters |
 |---|---|---|---|
-| BUILD-01 | `node build.mjs` exits 0 and writes `index.html`, `cases.html`, `gallery.html`, `css/site.css`, `js/site.js`, `js/vendor.js` | HANDOFF §3, V3-PLAN §4.2 | The Pages workflow runs the same command. |
+| BUILD-01 | `node build.mjs` exits 0 and writes `index.html`, `cases.html`, `gallery.html`, the per-page bundles (`css/core.css`, `css/home.css`, `css/cases.css`, `js/vendor-home.js`, `js/vendor-cases.js`, `js/home.js`, `js/cases.js`, `js/gallery.js`), `sitemap.xml`, `llms.txt`, `llms-full.txt`; and none of the old `css/site.css`, `js/site.js`, `js/vendor.js` | SEO-PLAN §6.3, §6.4, §7 | The Pages workflow runs the same command. |
 | BUILD-02 | `node build.mjs --check` exits 0 straight after a build (the 3 pages and the bundles are fresh) | ADR-001 | Catches a non-deterministic build. |
 | BUILD-03 | Every page starts with `<!doctype html>` then the GENERATED banner | HANDOFF §3 | Stops hand edits of a generated file. |
 | BUILD-04 | `main#main` holds the **15** v3 section ids in plan order on index.html (`home proof about mandate services model cases capital nri alliances testimonials why team faq contact`), `#cases` on cases.html and `#gallery` on gallery.html; header before; footer, dock, sheet and `a.wa-fab` after | V3-PLAN §1 | The order drives scroll-spy, tab order and the ground rhythm. |
-| BUILD-05 | No `oklch( oklab( color-mix( color( lab( lch(` in CSS sources, site.css or inline styles | ADR-003, ADR-007 | One such call makes html2canvas throw. |
+| BUILD-05 | No `oklch( oklab( color-mix( color( lab( lch(` in CSS sources, the bundles or inline styles | ADR-003, ADR-007 | One such call makes html2canvas throw. |
 | BUILD-06 | No `transition: all` | HANDOFF §3 | Animating layout properties causes jank. |
 | BUILD-07 | On every page: visible text and text attributes: no dashes, `→`, `[Placeholder]`, banned phrases, `!`, "sent"/"thank you", `5000+`, space after ₹, counter start values, LinkedIn/Instagram, uppercase eyebrow text, title-case draft labels, `Lorem/TODO/undefined/NaN`; middle dot only in the legal line. The testimonials sample note passes these rules as written | ADR-015, V2-TEST-NOTES §1 | The draft site's exact regressions. |
 | BUILD-08 | On every page: no root-relative URLs; no bare `href="#"`; every `href="#x"` has `id="x"` on that page (the build rewrites the rest to `index.html#x`); every `href="<page>.html#id"` names a built page and an id on it | ADR-013, V3-PLAN §4.2 | Subpath deploys, dead anchors and dead cross-page links. |
-| BUILD-09 | Every local `href/src/srcset`, CSS `url()`, JS import resolves on disk; every page loads `js/vendor.js`; no unresolved `<!-- @photo` / `@include` / `@main` marker and no `{{template}}` marker left in any page | ADR-020/021, F0.1 | Lazy images and figures only 404 when scrolled to; a leftover marker means the slot logic or a page value was skipped. |
+| BUILD-09 | Every local `href/src/srcset`, CSS `url()`, JS import resolves on disk; every page links its own `css/core.css` + page sheet and loads its own `js/vendor-<kind>.js` and app bundle; no unresolved `<!-- @photo` / `@include` / `@main` marker and no `{{template}}` marker | SEO-PLAN §6.3 | |
 | BUILD-10 | On every page: no duplicate ids; one `<h1>`; every `<use href="#i-…">` has a symbol | HANDOFF §3 | Missing symbols render empty icons silently. |
 | BUILD-11 | Every `<img>` on every page has `alt`, `width`, `height` (also hidden ones, e.g. the viewer photo) | ADR-011 | Layout shift and file-name announcements. |
-| BUILD-12 | The first non-empty line of `css/site.css` starts with `/* Hallmark · v2.0.0` | V2-PLAN §3.10, F0.1 | sloplint FAIL 20 in v1: the file banner came first. |
+| BUILD-12 | The first non-empty line of `css/core.css` starts with `/* Hallmark · v2.0.0` | V2-PLAN §3.10, F0.1 | sloplint FAIL 20 in v1: the file banner came first. |
 | BUILD-13 | While `data-placeholder` exists: `node build.mjs --release` exits 1 and prints `PLACEHOLDER:`; the plain build exits 0 and prints the same warning (outputs restored afterwards). SKIP until a placeholder exists | ADR-023 | Sample testimonials must never ship by accident. |
 | BUILD-14 | `node tools/figures/build.mjs --check` exits 0 | V2-PLAN §6.1 | Committed figures must match their sources. |
 
@@ -106,17 +106,17 @@ from the marquee's animated element (Foundation animates `.marquee__row`, the tr
 |---|---|---|---|
 | PAGE-01-390 / -1440, PAGE-01-cases-… , PAGE-01-gallery-… | No pageerror or console.error at load, per page | PLAN §5 | Module failures log `console.error('[stories] …')`. |
 | PAGE-02-390 / -1440 | Same after a full scroll and back | PLAN §5 | Lazy work only runs after scrolling. |
-| PAGE-03, PAGE-03-cases, PAGE-03-gallery | Per page: every response < 400, no failed request, no third party; every local request is in the **v3 allow-list** (the three pages, `css/site.css`, `js/site.js`, `js/vendor.js`, `js/core/liquid.js`, `assets/{fonts,icons,img,figures}/`, html2canvas, liquid-glass; so `assets/icons/whatsapp.svg` and the about star `assets/img/source-2.webp` are in); `js/vendor.js` and `assets/icons/whatsapp.svg` requested; the three old vendor `<script>` tags are gone; nothing under `assets/img/projects/` | PLAN §5, V3-PLAN §6.2 | The allow-list is the proof that no runtime photo probing and no third party crept in. |
-| PAGE-04, -cases, -gallery | Each page works from `/equinox-erp/stories/` (incl. `js/vendor.js`) | ADR-013 | Production is a subpath. |
+| PAGE-03, PAGE-03-cases, PAGE-03-gallery | Per page: every response < 400, no failed request, no third party; every local request is in the **SEO allow-list** (the three pages, `css/{core,home,cases}.css`, `js/{vendor-home,vendor-cases,home,cases,gallery}.js`, `js/core/liquid.js`, `assets/{fonts,icons,img,figures}`, `assets/vendor/{SplitText.min.js,html2canvas.min.js,liquid-glass/*}`); the page requests its own bundle files and none of the old ones; no runtime photo probing | SEO-PLAN §9.3 | SplitText is the one on-demand plugin script. |
+| PAGE-04, -cases, -gallery | Each page works from `/equinox-erp/stories/` (incl. its own `js/vendor-*.js`) | ADR-013 | Production is a subpath. |
 | PAGE-05 | Home: `html.js`, `data-ready`, `html.enter` gone ≤ 2.5 s, `data-hero="entered"`, one `stories:hero-entered`, `html.motion-ok`. PAGE-05-cases / -gallery: `html.enter` gone ≤ 2.5 s, `data-ready`, `html[data-page]`, and no `data-hero-band` at any time | PLAN §8.1, V3-PLAN §6.2 | A second dispatch starts liquid glass twice; a sub-page must never start with the transparent hero-band header. |
-| PAGE-06, -cases, -gallery | One h1, exact text (`#home-title` hero text; `#cases-title` and `#gallery-title` on the sub-pages) | PLAN §4.1 | |
+| PAGE-06, -cases, -gallery | One h1, exact text: home `Real estate sales & marketing mandates for developers. Transforming projects into legacy.` (approved pre-line inside the h1), cases `Case studies & sales results.`, gallery `Project gallery.` | SEO-PLAN §4 | |
 | PAGE-07, -cases, -gallery | No heading level skips; each section labelled by `#<id>-title` (15 sections on the home page; the h1 is the section title on the sub-pages) | ADR-012 | |
 | PAGE-08, -cases, -gallery | Section shells: `section <id>`, `data-ground` per V3-PLAN §1 (about `champagne`, services `grid`, model `navy`, team `navy`, cases `paper`, gallery `paper-2`), `data-module` on **every** section (`gallery` uses `cases`), `.container`, `data-reveal="heading"` on h1/h2s except proof/why/hero | V3-PLAN §1, F0.6 | Ground rhythm: no two neighbours share a ground. |
 | PAGE-09 | Rendered images have alt, width, height and load | PLAN §5 | |
 | PAGE-10 | Every link, button, summary, tab has a non-generic accessible name | ADR-012 | |
 | PAGE-11 | Form controls have visible labels (checked after the form is scrolled in and its entrance has run) | ADR-010 | Fields enter on scroll (ADR-017); the check waits 1 s. |
 | PAGE-12, -cases, -gallery | `lang`, charset, viewport incl. `viewport-fit=cover`, zoom allowed | ADR-012 | |
-| PAGE-13 | Title, description, **`theme-color #f6f5f1`**, page-type, og/twitter, icons | ADR-018 | |
+| PAGE-13 | Title (`STORIES Realty \| Real Estate Sales & Marketing for Developers`), description, **`theme-color #f6f5f1`**, page-type, og/twitter, icons | SEO-PLAN §4, ADR-018 | |
 | PAGE-14 | Skip link first, visible, follows `#main` | ADR-012 | |
 | PAGE-15 | Landmarks; every `a[href^="#"]` resolves at runtime | ADR-012 | |
 
@@ -212,6 +212,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | MOT-04 | `/#contact` then jump to the top: every heading revealed | PLAN §3 | |
 | MOT-05 | Hero entrance: no CLS, everything visible above the fold at 1280x800 | §7.1 | |
 | MOT-06 | Hero primary button stays put: no magnetic pull (the code is gone), ≤ 6 px near the pointer, returns on leave, no movement under reduced motion | §7.1 | The magnetic button was removed with the v1 hero. |
+| MOT-SPLIT-01 | SplitText is on demand: in no vendor bundle, requested (idle) only with motion on, never under reduced motion or without JS | SEO-PLAN §6.3 | |
 
 ## A11Y: keyboard, focus, contrast, liquid glass
 
@@ -231,14 +232,17 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| PERF-01 | Initial JS at 390 ≤ **100 KB gzip** (`js/vendor.js` ≤ 67, own ≤ 33); liquid path ≤ 66 KB and never on phones | Flip, Observer, DrawSVG added. |
-| PERF-02 | One stylesheet, ≤ **40 KB** gzip | |
-| PERF-03 | Fonts preloaded with crossorigin (Playfair Display 500 and 400 italic, Montserrat 600, Roboto 400), ≤ 5 files (the rupee sign is merged into the two Roboto files), ≤ 130 KB | Playfair serves display and hero |
-| PERF-04 | On every page: dimensions; below-the-fold lazy (maquettes are exempt from the above-the-fold rule: the browser fetches the lazy ones near the viewport); **every maquette lazy**, the hero figure not; first-load images ≤ **200 KB gzip** per page (v3 measures transfer size; cases.html and gallery.html show ~8 maquettes of ~6 KB gzip each, ~310 KB raw) | |
+| PERF-01 | Per page at 390: vendor (+ SplitText) ≤ **61 KB gzip**, app ≤ **25 KB**, total ≤ **85 KB**; liquid path ≤ 66 KB and never on phones | SEO-PLAN §9.3 | Per-page bundles; the app budget is 25 KB (not 22) because the idle boot and lazy figure loader add about 1.4 KB. |
+| PERF-02 | Per page: at most 2 stylesheets (`css/core.css` + the page sheet), ≤ **40 KB** gzip combined | SEO-PLAN §6.4 | |
+| PERF-03 | Fonts: only the LCP fonts are preloaded (as=font, type, crossorigin): home Playfair 500 + Roboto 400, subpages Playfair 500; ≤ 5 files, ≤ 130 KB; no "preloaded but not used" warning; `Playfair Fallback` and `Roboto Fallback` faces with size-adjust / ascent-override sit second in `--font-display` / `--font-body` | SEO-PLAN §6.5 | CLS stays 0 under font swap. |
+| PERF-04 | On every page: dimensions; below-the-fold lazy; every maquette lazy **except the first tile's on cases/gallery** (eager, `fetchpriority="high"`, the LCP image); first-load image bytes ≤ 200 KB | SEO-PLAN §6.6 | The lazy mandate `img` is exempt from the above-the-fold rule. |
 | PERF-05 | ≤ **18** requests at 390 before scrolling | The vendor bundle saves requests. |
 | PERF-06-390 / -1440 | CLS ≤ 0.05 | |
 | PERF-07 | Liquid glass on: renderer stays responsive (isolate) | |
-| PERF-08 | **index.html ≤ 95 KB gzip, cases.html and gallery.html ≤ 60 KB gzip each**; the mandate figure partial ≤ 140 KB raw / 28 KB gzip and no storeys figure on the page; each of the 9 maquettes ≤ 40 KB raw | V3-PLAN §6.2, ADR-021 |
+| PERF-08 | **index.html ≤ 30 KB gzip, cases.html and gallery.html ≤ 20 KB gzip each**; the mandate figure is the lazy `assets/figures/mandate.svg` (≤ 140 KB raw / 28 KB gzip), not inline; no storeys figure; each of the 9 maquettes ≤ 40 KB raw | SEO-PLAN §6.2 | |
+| PERF-09 | Home DOM ≤ 2,400 elements once booted (was 3,195); an inactive story step keeps its text at full opacity (contrast ≥ 4.5:1, only the number dims) | SEO-PLAN §6.2, §6.8 | |
+| VIEW-LINK-01 | `a.viewer__case-link` is authored hidden; on gallery.html a tile's viewer shows it (`cases.html#case-<slug>`, "Read the full case study") with no outcome or facts, and it follows next; on home and cases.html it stays hidden | SEO-PLAN §10 | |
+| TESTI-SEO-01 | `#testimonials` carries `data-nosnippet` (sample copy stays on the page, cannot be quoted) and is not repeated in the JSON-LD | lead override | |
 
 ## ROB: robustness
 
@@ -247,7 +251,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | ROB-01-390 / -1440 | JS off: all **15** sections visible; nothing hidden; the **3 home tiles** with `.case__more` expanded; the mandate figure finished; every caption at opacity 1 and `data-active-step="all"`; both NRI panels; **6** native FAQ items, first open; form and direct card | No-JS parity. |
 | ROB-02 | 4x CPU + slow network: ready, entered, nothing stuck | |
 | ROB-03 | Sheet open at 390 → 1440 closes it | |
-| ROB-04 | **`js/vendor.js` blocked**: ready, failsafe, nothing hidden, the mandate figure finished, the proof marquee still CSS-animated and pausable, no `[stories]` errors | |
+| ROB-04 | **`js/vendor-home.js` blocked**: ready, failsafe, nothing hidden, the mandate figure (lazy `img`) finished, the proof marquee still CSS-animated and pausable, no `[stories]` errors | |
 | ROB-05 | Rotation keeps no overflow and a visible dock | |
 
 ---
@@ -275,7 +279,7 @@ old section. The no-eyebrow rule lives on in HALL-03.
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| MAND-01 | h2, lead, 7 captions (`data-step` 0..6, §8.2 h3s and `data-label`s, body text); `.figure-art[data-figure="mandate"]` holds an inline `svg.iso-svg[role=img][aria-label]` with `g.fig-part` steps 0..6 | |
+| MAND-01 | h2, lead, 7 captions (`data-step` 0..6, §8.2 h3s and `data-label`s, body text); `.figure-art[data-figure="mandate"]` holds a lazy `img[data-lazy-figure]` of `assets/figures/mandate.svg` (640x560, alt) or, once mounted, the inline `svg.iso-svg[role=img][aria-label]`; the file has `g.fig-part` steps 0..6 | SEO-PLAN §6.2 |
 | MAND-02 | 1440, motion: `data-active-step` walks 0→6 and back (fine sweep); at each caption's trigger line the step, the readout "Step N of 6, <label>" and the index of `.story__step[data-state="active"]` agree; stage `position: sticky`; no `.pin-spacer` | Desktop pinned figure and captions in sync. |
 | MAND-03 | 390, motion: same walk; while captions scroll the stage top stays within 8 px of `calc(var(--header-h) + var(--space-xs))`; when a caption becomes active its top is not under the stage | The mobile top-third variant. |
 | MAND-04-390 / -1440 | Reduced motion: `all`; every part visible at its authored place; every caption opacity 1; stage not sticky; no flow running | Finished figure and all captions. |
@@ -285,6 +289,7 @@ old section. The no-eyebrow rule lives on in HALL-03.
 | FIG-03 | Both figures inline and valid: re-parsed as `image/svg+xml` without error; viewBox `0 0 640 720` / `0 0 640 560`; step groups 0..7 / 0..6 and `data-steps` 8 / 7; no script, `foreignObject`, `image` or external refs; readout, progress ring and dots `aria-hidden`; live region polite and visually hidden | Inline SVG valid and present. |
 | FIG-04-390 / -1440 | JS off: both figures finished, captions at opacity 1, `data-active-*="all"`, stage not sticky, readouts "Storey 7 of 7, Advocate" / "Step 6 of 6, Report" | No-JS readable. |
 | FIG-05-390 / -1440 | Motion, after a full scroll-through: both figures on their last step (or `all`), every non-exiting part visible at its authored place, last caption opacity 1 | Final state visible after scrolling through. |
+| FIG-LAZY-01 | The mandate figure is authored as `img[data-lazy-figure][loading=lazy]` (640x560, alt); no JS and reduced motion keep the loaded img; with motion it is swapped for the inline svg (no `<style>` left, aria-label kept) when near the viewport, with CLS ≤ 0.01 from the swap | SEO-PLAN §6.2 | |
 
 ## SERV3 and MODEL3 (V3-PLAN §2.2, §2.3, §3.2, §3.3)
 
@@ -332,8 +337,10 @@ All GAL and VIEW cases open `/cases.html` (`pages: ['cases']`, part `cases-page`
 | TICK-04 | No JS (1440): same static grid | §4.2 P7 | |
 | HERO-BAND-01 | `html[data-hero-band="dark"]` at the top (transparent bar, gold logo, light links, gold CTA), removed after the hero (light glass, mark and wordmark), back at the top; at 390 the dock stays at the bottom and the More sheet opens | Client hero port | |
 | HERO-SKY-01 | Skyline draws over ~6 s with motion and ends at offset 0; fully drawn and static under reduced motion and without JS; the star never spins, is `aria-hidden`, 8 % opacity | Client hero port | |
-| HERO-COUNT-01 | The figure is authored as "1,000+ Cr" and reads that without JS and under reduced motion, counts up with motion and ends at "1,000+ Cr" | Client hero port | Never "0+". |
+| HERO-COUNT-01 | The figure is authored as "₹1,000+ Cr" and reads that without JS and under reduced motion, counts up with motion (sampled from load: the count starts with the hero module) and ends at "₹1,000+ Cr" | SEO-PLAN §4.1 | |
 | HERO-OVF-01 | 320 to 2560: no horizontal scroll from the 720 px star or the skyline, hero width equals the viewport, `#home` clips | Client hero port | |
+| HERO-LCP-01 | Hero entrance is CSS only: no `html.js.enter [data-enter]{opacity:0}` in the CSS; with every script blocked the tagline, h1, lead, CTAs, card and stage items are at opacity 1 and visible while `html.enter` is set, each with a transform-only `hero-rise` animation; reduced motion has no animation; the LCP element is text in `.hero__copy`, never the star (it is repainted on a canvas); the h1 holds only the pre-line span and `em` (no SplitText wrappers); one `stories:hero-entered` | SEO-PLAN §6.1 | The LCP text must not wait for JS. |
+| HERO-BOOT-01 | Idle-until-urgent boot: `nav`, `hero`, `fab` start first; all 17 modules start without scrolling and `html[data-ready]` is set (measures `stories:<name>`) | SEO-PLAN §6.2 | |
 
 ## MARQ and TESTI (proof wordmarks and testimonials; V2-PLAN §4.2 P7, §7.2, §7.13, ADR-023)
 
@@ -485,8 +492,52 @@ FAQ-03 (groups, chips), FAQ-05, FAQ-06 and FAQ-07 are removed: the groups, the c
 | ID | Checks | Why the edge matters |
 |---|---|---|
 | RESP-OVF-v3-index / -cases / -gallery | One page, resized through 320, 360, 390, 768, 1024, 1280, 1440, 1920 and 2560: no horizontal scroll at the top and after a full scroll (offenders listed) | The new pages are the new overflow risks. |
-| ROB-v3-index / -cases / -gallery | JS off: `html.js` unset, nothing hidden, every h1/h2 visible; `js/vendor.js` blocked: `data-ready`, nothing hidden after a scroll, no `[stories]` errors | |
+| ROB-v3-index / -cases / -gallery | JS off: `html.js` unset, nothing hidden, every h1/h2 visible; the page's `js/vendor-*.js` blocked: `data-ready`, nothing hidden after a scroll, no `[stories]` errors | |
 | RM-v3-index / -cases / -gallery | Reduced motion: stuckScan clean after a full scroll, no `html.motion-ok`, no running CSS animation, no active GSAP tween | |
+
+## SEO: head, structured data, content parity, machine-readable files (SEO-PLAN §9.1; static unless marked)
+
+| ID | Checks | Notes |
+|---|---|---|
+| SEO-01 | Per page: one `<title>` (30 to 65 chars) and one meta description (120 to 160 chars) equal to §4; all three unique | |
+| SEO-02 | One absolute self-canonical per page (`SITE_URL` + path); `og:url` and `hreflang` en-IN and x-default equal it | |
+| SEO-03 | `robots` has `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1`; no `noindex` | |
+| SEO-04 | OG and Twitter complete; `og:image` absolute, exists, JPEG 1200x630 ≤ 300 KB, with width, height, type, alt | |
+| SEO-05 | One JSON-LD script per page that parses; `@graph` types per page (home ProfessionalService, Person, WebSite, WebPage, FAQPage; cases CollectionPage, BreadcrumbList, ItemList of 19; gallery ImageGallery, BreadcrumbList); every `@id` under `SITE_URL`; no Review, AggregateRating, SearchAction | |
+| SEO-06 | FAQ parity: 6 Questions equal the visible `.faq__q-text` and answers, in order | |
+| SEO-07 | Case parity: ItemList names equal `h3.case__name` in order; url fragments are ids on cases.html; headline and description sentences occur in the page text | |
+| SEO-08 | No invented facts: every number token in a JSON-LD string occurs in the visible text of that page or home | URLs are ignored |
+| SEO-09 | NAP in the visible text and a footer `<address>` on every page; `tel:` and `wa.me` links on every page | |
+| SEO-10 | h1 per §4; no empty h1 to h3 in the served HTML; no level skips in `main` | |
+| SEO-11 | Titles and h1s differ; no home heading says "case studies"; gallery has no `.case__outcome`/`.case__more`; every gallery tile links to `cases.html#case-<slug>` | |
+| SEO-12 | Home anchors "All 19 case studies and sales results" and "See the project gallery"; no "click here"/"more"/"read more" anchors; subpage breadcrumb nav matches BreadcrumbList | |
+| SEO-13 | Every img has alt; gallery maquettes have the SVG description as alt; the first maquette on cases/gallery is eager with `fetchpriority="high"` | |
+| SEO-14 | `sitemap.xml` well-formed, 3 canonical `<loc>`s, `lastmod` = UPDATED, no `/erp/` | |
+| SEO-15 | `llms.txt` shape and links; `llms-full.txt` has every FAQ question and answer, the NAP, every case name, no placeholder text, ≤ 40 KB | |
+| SEO-16 | `pages.yml` copies the three files; its copy step run into a temp dir puts them (and the bundles, `mandate.svg`, `SplitText.min.js`) at the `_site` root | |
+| SEO-17 | (browser) JS off: FAQ answers, NRI lists, contact details on home; all 19 case names and facts on cases | innerText for cases, textContent for closed `details` |
+| SEO-18 | Footer `<time datetime>` = JSON-LD `dateModified` = sitemap `lastmod` = UPDATED | |
+| SEO-19 | **Lead override:** testimonials stay but `#testimonials` has `data-nosnippet`; the quotes are absent from llms.txt, llms-full.txt and the JSON-LD; no Review markup | replaces "no `[data-placeholder]`" |
+| SEO-20 | Form controls have labels; autocomplete tokens; `aria-describedby` points at each `.field__error`; `.contact__quick` has `role="group"` | |
+| SEO-21 | The ERP branch `index.html` carries `<meta name="robots" content="noindex…">` | SKIP when the branch is not in the checkout |
+
+## LH: Lighthouse (`node tests/lighthouse.mjs`, separate runner; SEO-PLAN §9.2)
+
+Builds, serves `stories-realty/` Pages-like (gzip, `Cache-Control: max-age=600`), runs Lighthouse (`CHROME_PATH`, `--headless=new --no-sandbox`) on 3 pages x {mobile, desktop}, best of 2 (`--runs=3` in CI), reports to `tests/out/lh/` (git-ignored). Flags: `--page`, `--form`, `--runs`, `--only=LH-01,..`, `--no-build`, `--prefix`, `--out`. FAIL below the floor, WARN below the target; exit 1 on any FAIL.
+
+| ID | Checks | Floor / target |
+|---|---|---|
+| LH-01 | Performance for each page and form factor | 90 FAIL / 95 WARN |
+| LH-02 | Accessibility | 90 / 95 (expect 100) |
+| LH-03 | Best Practices | 90 / 95 |
+| LH-04 | SEO | 90 / 95 |
+| LH-05 | Mobile: LCP ≤ 2.5 s, TBT ≤ 200 ms, CLS ≤ 0.05, FCP ≤ 1.8 s; desktop: LCP ≤ 1.2 s, TBT ≤ 100 ms, CLS ≤ 0.05 | WARN |
+| LH-06 | `color-contrast`, `aria-prohibited-attr`, `label-content-name-mismatch`, `lcp-discovery-insight`, `font-display-insight` pass; the LCP element on home is in `.hero__copy` (never the star), on cases/gallery the first tile | FAIL (WARN for the first-tile selector) |
+
+## Changes from v3 (SEO, AEO, GEO and performance pass; WS-C)
+
+**Added:** SEO-01 to SEO-21, LH-01 to LH-06 (runner), HERO-LCP-01, HERO-BOOT-01, MOT-SPLIT-01, FIG-LAZY-01, PERF-09, VIEW-LINK-01, TESTI-SEO-01.
+**Updated:** BUILD-01, -05, -06, -07 (the footer `Updated … · Sitemap · llms.txt` line is the second allowed use of the middle dot), -09, -12, HALL-01, MI-04, PAGE-03, -04, -06, -13, SEC-HOME-01 (h1 with pre-line, entity lead, ₹ figure), HERO-COUNT-01, home cases (new heading and CTA), SEC-CASES-01 / CPAGE-01 (new h1 and lead), PERF-01 to PERF-04, PERF-08, ROB-04, ROB-v3, MP-03, MAND-01, FIG-02, FIG-03, figProblems (reads `assets/figures/mandate.svg` for the lazy figure), BRAND-04/05 (CSS bundles).
 
 ## Changes from v2 (v3 test update, V3-PLAN §6)
 

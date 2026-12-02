@@ -18,7 +18,7 @@ export function initMotion() {
 
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
   // No re-layout when a phone's address bar moves; no automatic refresh on resize/orientation storms (we refresh once, debounced).
-  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load' });
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded' });
   if (enabled) root.classList.add('motion-ok');
 
   // Plugins that are not in the page's vendor bundle load on demand (SplitText: 3.7 KB gz, off the critical path).
@@ -86,8 +86,15 @@ export function initMotion() {
     });
   }
 
+  // While the page boots (main.js hold()/release()) refresh requests are collected and run once, when the last module is up.
+  let held = false;
+  let pending = false;
+  function hold() { held = true; }
+  // The collected refresh runs at once (not debounced), before data-ready is set: a refresh resets the scroll position and would cancel a smooth scroll that starts right after ready.
+  function release() { held = false; if (pending && ScrollTrigger) { pending = false; ScrollTrigger.refresh(); } }
   function refresh() {
     if (!ScrollTrigger) return;
+    if (held) { pending = true; return; }
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
   }
@@ -167,32 +174,30 @@ export function initMotion() {
     });
   }
 
-  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, inView, countUp, refresh, rise, unmask, parallax, draw });
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, rise, unmask, parallax, draw });
 
   // Automatic: every [data-reveal="heading"] below the fold rises line by line once, plus the lead that follows it.
   // Headings already on screen at start are left as authored (they may be the LCP text), and SplitText is fetched only
   // when at least one heading is still below the fold, after the page is idle.
+  // Each heading is split only when it is within 60 % of a viewport of the fold, so the page pays nothing up front.
   const revealHeadings = () => {
     const below = qsa('[data-reveal="heading"]').filter((h) => h.getBoundingClientRect().top > window.innerHeight * 0.9);
-    if (below.length) {
-      load('SplitText').then((Split) => {
-        if (!Split) return;
-        media(() => {
-          below.forEach((heading) => {
-            const trigger = { trigger: heading, start: 'top 85%', once: true };
-            Split.create(heading, {
-              type: 'lines',
-              mask: 'lines',
-              autoSplit: true,
-              onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
-            });
-            const head = heading.closest('.section-head');
-            const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
-            if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
-          });
+    if (!below.length) return;
+    load('SplitText').then((Split) => {
+      if (!Split) return;
+      below.forEach((heading) => inView(heading, () => media(() => {
+        const trigger = { trigger: heading, start: 'top 85%', once: true };
+        Split.create(heading, {
+          type: 'lines',
+          mask: 'lines',
+          autoSplit: true,
+          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
         });
-      });
-    }
+        const head = heading.closest('.section-head');
+        const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
+        if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
+      }), { rootMargin: '0px 0px 60% 0px' }));
+    });
   };
   if (gsap && ScrollTrigger && !reduced) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(revealHeadings, { timeout: 1500 });
 
@@ -202,7 +207,7 @@ export function initMotion() {
   }
 
   if (ScrollTrigger) {
-    document.fonts?.ready.then(refresh);   // ScrollTrigger itself refreshes on load (autoRefreshEvents)
+    document.fonts?.ready.then(refresh);   // the one refresh after boot is released by main.js
   }
 
   return api;
