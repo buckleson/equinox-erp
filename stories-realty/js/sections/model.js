@@ -1,50 +1,65 @@
-// #model: the STORIES Model as a building (Fig 1, js/core/figure.js does the stepping) and the journey comparison.
-// Comparison: with motion on wide screens the typical lane dims and the STORIES checks draw (P9) as the table
-// enters; on phones a two-button lane toggle (shared indicator pill, aria-pressed) shows one lane at a time.
+// js/sections/model.js  owner: WS-2
+// #model (V3-PLAN § 3.3): the champagne line draws and the seven rings pop in (desktop and tablet); on phones the vertical
+// line is scrubbed to the list's transit and each ring lights as it crosses 70 % of the viewport (data-lit). The comparison
+// cards rise, then the STORIES checks draw (P9) and the typical rows dim. Reduced motion and no JS: everything authored lit.
 import { qs, qsa } from '../core/dom.js';
-import { figure } from '../core/figure.js';
 
-export default function init(root, ctx) {
+export default function init(root, { motion }) {
   if (!root) return;
-  const { motion, ui } = ctx;
-  figure(qs('[data-story]', root), ctx);
+  const { gsap, ScrollTrigger, DrawSVGPlugin } = motion;
+  if (!gsap || !ScrollTrigger) return;
 
-  const table = qs('.compare', root);
-  if (!table) return;
+  const stagesEl = qs('.model__stages', root);
+  const line = qs('.model__line', root);
+  const rings = qsa('.stage__ring', root);
+  const texts = qsa('.stage__name, .stage__desc', root);
+  const cards = qsa('.compare__card', root);
+  const typical = qsa('.compare__card[data-lane="typical"] li', root);
+  const checks = qsa('.compare__card--win li .icon path', root);
+  const compare = qs('.compare', root);
 
-  // ---- wide screens: typical rows dim, STORIES checks draw once as the table comes into view
-  if (motion.gsap && motion.ScrollTrigger) {
-    motion.media('wide', () => {
-      const { gsap } = motion;
-      const typical = qsa('.compare__cell--typical', table);
-      const checks = qsa('.compare__cell--stories .icon path', table);
-      const tl = gsap.timeline({
-        scrollTrigger: { trigger: table, start: 'top 80%', once: true },
-        defaults: { ease: 'power2.out' },
-      });
-      tl.to(typical, { opacity: 0.55, duration: 0.6, stagger: 0.12 }, 0);
-      if (motion.DrawSVGPlugin && checks.length) {
-        tl.fromTo(checks, { drawSVG: '0% 0%' }, {
-          drawSVG: '0% 100%', duration: 1, stagger: 0.12, ease: 'power2.inOut',
-          onComplete: () => gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }),
-        }, 0.1);
-      }
-      return () => { gsap.set(typical, { clearProps: 'opacity' }); gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }); };
-    });
-  }
-
-  // ---- phones: lane toggle
-  const toggle = qs('[data-compare-toggle]', root);
-  if (!toggle) return;
-  const buttons = qsa('button[data-lane]', toggle);
-  if (ui && ui.indicator) ui.indicator(toggle);
-  const show = (lane) => {
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lane === lane)));
-    table.dataset.lane = lane;
-    if (motion.enabled && motion.gsap && ctx.env.mob()) {
-      const cells = qsa(lane === 'typical' ? 'td:first-child .compare__cell' : 'td:last-child .compare__cell', table);
-      motion.gsap.fromTo(cells, { autoAlpha: 0, x: 12 }, { autoAlpha: 1, x: 0, duration: 0.2, ease: 'power2.out', clearProps: 'opacity,visibility,transform' });
+  // Comparison: cards rise, then checks draw and the typical rows settle to .55 (a motion-only dim).
+  const comparison = () => {
+    motion.rise(cards, { stagger: 0.12 });
+    if (!compare) return;
+    const tl = gsap.timeline({ scrollTrigger: { trigger: compare, start: 'top 80%', once: true }, defaults: { ease: 'power2.out' } });
+    tl.to(typical, { opacity: 0.55, duration: 0.6, stagger: 0.12 }, 0.2);
+    if (DrawSVGPlugin && checks.length) {
+      tl.fromTo(checks, { drawSVG: '0% 0%' }, {
+        drawSVG: '0% 100%', duration: 1, stagger: 0.12, ease: 'power2.inOut',
+        onComplete: () => gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }),
+      }, 0.3);
     }
+    return () => { gsap.set(typical, { clearProps: 'opacity' }); gsap.set(checks, { clearProps: 'strokeDasharray,strokeDashoffset' }); };
   };
-  buttons.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') !== 'true') show(b.dataset.lane); }));
+
+  // ---- Tablet and desktop ----
+  motion.media('wide', () => {
+    if (stagesEl) {
+      const tl = gsap.timeline({ scrollTrigger: { trigger: stagesEl, start: 'top 80%', once: true } });
+      if (line) tl.from(line, { scaleX: 0, duration: 1.2, ease: 'power2.inOut', clearProps: 'transform' }, 0);
+      tl.from(rings, { scale: 0.6, autoAlpha: 0, duration: 0.5, ease: 'back.out(1.7)', stagger: 0.1, clearProps: 'transform,opacity,visibility' }, 0.1);
+    }
+    motion.rise(texts, { stagger: 0.06 });
+    const undo = comparison();
+    return () => { gsap.set(rings, { clearProps: 'transform,opacity,visibility' }); if (undo) undo(); };
+  });
+
+  // ---- Phones: the timeline lights as you scroll ----
+  motion.media('mob', () => {
+    const lit = (ring, on) => ring.toggleAttribute('data-lit', on);
+    if (stagesEl && line) {
+      gsap.fromTo(line, { scaleY: 0 }, {
+        scaleY: 1, ease: 'none',
+        scrollTrigger: { trigger: stagesEl, start: 'top 70%', end: 'bottom 70%', scrub: true },
+      });
+    }
+    rings.forEach((ring) => {
+      lit(ring, false);
+      ScrollTrigger.create({ trigger: ring, start: 'top 70%', end: 'max', onToggle: (self) => lit(ring, self.isActive) });
+    });
+    motion.rise(texts, { y: 12, stagger: 0.06 });
+    const undo = comparison();
+    return () => { rings.forEach((ring) => lit(ring, true)); gsap.set(line, { clearProps: 'transform' }); if (undo) undo(); };
+  });
 }

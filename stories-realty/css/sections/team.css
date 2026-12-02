@@ -1,94 +1,132 @@
-/* team (V2-PLAN 7.15): credits. Names, roles and years set in type, no portraits, no initials. Two groups side by
-   side from 64rem (7/5), compact rows on a phone. Row hover: a steel wash slides in, the years turn steel. */
+/* team (V3-PLAN 2.8, 3.7; reference "The Enablers"): navy sheet, two tiers of cards. The avatar ring holds the years of
+   experience (no initials). Leadership: 5 vertical cards from 64rem; middle management: 4 horizontal cards.
+   Tablet: two columns of horizontal cards; phones: one column. Hover: champagne border, a champagne wash, a 1px lift. */
 @layer sections {
-  .team__groups { display: grid; gap: var(--space-2xl); }
-  .team__group-title {
-    margin-bottom: var(--space-sm);
-    font-family: var(--font-body);
+  .team .kicker {
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
     color: var(--color-muted);
   }
+  .team em.accent { font-style: normal; color: var(--color-champagne); }
 
-  .team__list { border-bottom: 1px solid var(--color-ink-a16); }
+  .team__tiers { display: grid; gap: var(--space-2xl); }
+  .team__tier-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-md);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-tight);
+    color: var(--color-champagne);
+  }
+  /* The rule fills the row; it draws in on reveal (team.js scales it through --rule). */
+  .team__tier-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-on-navy-a12);
+    transform: scaleX(var(--rule, 1));
+    transform-origin: 0 50%;
+  }
+
+  .team__grid { display: grid; gap: var(--space-sm); grid-template-columns: minmax(0, 1fr); }
+
   .member {
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     column-gap: var(--space-md);
-    min-height: 4.25rem;
-    padding: var(--space-sm) var(--space-sm);
+    padding: var(--space-md);
+    min-height: 5.5rem;
+    border: 1px solid var(--color-on-navy-a12);
+    border-radius: var(--radius-md);
+    transition: border-color var(--dur-tap) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
   }
-  /* Hairline above the row; it draws in on reveal (team.js scales it from 0). */
   .member::before {
     content: "";
     position: absolute;
-    inset: 0 0 auto;
-    height: 1px;
-    background: var(--color-ink-a16);
-    transform: scaleX(var(--hair, 1));
-    transform-origin: 0 50%;
-  }
-  /* Hover wash: slides in from the left, transform only. */
-  .member::after {
-    content: "";
-    position: absolute;
-    inset: 1px 0 0;
+    inset: 0;
     z-index: -1;
-    border-radius: var(--radius-sm);
-    background: var(--color-steel-soft);
-    transform: scaleX(0);
-    transform-origin: 0 50%;
-    transition: transform var(--dur-long) var(--ease-out);
+    border-radius: inherit;
+    background: var(--color-champagne-a12);
+    opacity: 0;
+    transition: opacity var(--dur-tap) var(--ease-color);
     pointer-events: none;
+  }
+  .member__ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--color-on-navy-a12);
+  }
+  .member__arc {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform: rotate(-90deg);
+  }
+  .member__arc circle { fill: none; stroke: var(--color-champagne); stroke-width: 1.5; }
+  .member__years {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-md);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-navy);
+    white-space: nowrap;
   }
   .member__who { min-width: 0; display: grid; gap: var(--space-3xs); }
   .member__name {
+    max-width: none;
     font-family: var(--font-display);
     font-weight: var(--weight-display);
     font-size: var(--text-title);
     line-height: var(--lh-title);
     letter-spacing: -0.01em;
-    color: var(--color-ink);
+    color: var(--color-on-navy);
   }
-  .member__role { max-width: none; font-size: var(--text-sm); line-height: var(--lh-tight); color: var(--color-ink-2); }
-  .member__years {
-    max-width: none;
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: var(--text-figure-s);
-    line-height: 1;
-    letter-spacing: var(--track-section);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-    white-space: nowrap;
-    color: var(--color-ink);
-    transition: color var(--dur-color) var(--ease-color);
-  }
-  .member__figure { display: inline-block; font-variant-numeric: tabular-nums; }
-  /* A touch lights the row too (the wash stays hover only, so a tap leaves nothing stuck). */
+  .member__role { max-width: none; font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); color: var(--color-champagne); }
+  .member__exp { max-width: none; font-size: var(--text-sm); line-height: var(--lh-tight); color: var(--color-on-navy-muted); }
+
   @media (hover: hover) and (pointer: fine) {
-    .member:hover::after { transform: scaleX(1); }
-    .member:hover .member__years { color: var(--color-steel); }
+    .member:hover { border-color: var(--color-champagne); transform: translateY(var(--mi-lift-sm)); }
+    .member:hover::before { opacity: 1; }
   }
+  .member:active { transform: scale(var(--mi-press)); transition-duration: var(--dur-press-in); }
 
   @media (min-width: 48rem) {
-    .member { min-height: 5rem; padding-block: var(--space-md); padding-inline: var(--space-md); }
-    .member__role { font-size: var(--text-md); }
+    .team__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+    .team__tier[data-level="leadership"] .member:last-child { grid-column: 1 / -1; }
   }
   @media (min-width: 64rem) {
-    .team__groups { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: start; }
-    .team__group[data-level="leadership"] { grid-column: 1 / 8; }
-    .team__group[data-level="middle"] { grid-column: 8 / -1; }
+    .team__tier[data-level="leadership"] .team__grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .team__tier[data-level="leadership"] .member:last-child { grid-column: auto; }
+    .team__tier[data-level="middle"] .team__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .team__tier[data-level="leadership"] .member {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      align-content: start;
+      row-gap: var(--space-md);
+      padding: var(--space-lg);
+      text-align: center;
+    }
+    .team__tier[data-level="leadership"] .member__ring { width: 4rem; height: 4rem; }
+    .team__tier[data-level="leadership"] .member__years { font-size: var(--text-lead); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .member::after { transform: none; opacity: 0; transition: opacity var(--dur-tap) var(--ease-color); }
-    .member:hover::after { transform: none; opacity: 1; }
-    .member__years { transition: color var(--dur-tap) var(--ease-color); }
+    .member, .member::before { transition: border-color var(--dur-tap) var(--ease-color), opacity var(--dur-tap) var(--ease-color); }
+    .member:hover, .member:active { transform: none; }
   }
 }

@@ -1,5 +1,5 @@
-/* faq (V2-PLAN 7.16, Watermelon faq-5 / faq-6 / accordion ported): a sticky intro column with topic chips, three groups of
-   numbered accordion rows inside double-bezel panels. The answer opens by animating the browser's own ::details-content
+/* faq (V3-PLAN 2.9, 3.8): an intro column (sticky from 64rem) with the Call and WhatsApp actions, and one double-bezel panel
+   of six numbered accordion rows. No groups, no chips. The answer opens by animating the browser's own ::details-content
    where interpolate-size exists, and by a grid-template-rows wrapper (faq.js sets .faq[data-faq="grid"]) elsewhere.
    Without JS the rows are plain native details. */
 @layer sections {
@@ -8,40 +8,10 @@
   .faq__head { margin-bottom: 0; }
   .faq__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
-  /* ---- Topic chips: on a phone a glass bar that sticks under the top bar and scrolls sideways; the shared pill follows the group in view ---- */
-  .faq__chips {
-    position: sticky;
-    top: calc(var(--header-h) + var(--space-xs));
-    z-index: var(--z-sticky);
-    display: flex;
-    gap: var(--space-2xs);
-    padding: var(--space-2xs);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    border: 1px solid var(--color-white-a55);
-    border-radius: var(--radius-pill);
-    background: var(--glass-chrome-bg-strong);
-    -webkit-backdrop-filter: var(--blur-chrome);
-    backdrop-filter: var(--blur-chrome);
-    box-shadow: var(--shadow-chrome);
-  }
-  .faq__chips::-webkit-scrollbar { display: none; }
-  .faq__chips .chip { flex: 0 0 auto; white-space: nowrap; border-color: transparent; }
-  .faq__chips .chip[aria-current="true"] { color: var(--color-surface); }
-  .faq__chips { --indicator-bg: var(--color-ink); }
-  @media (hover: hover) {
-    .faq__chips .chip:hover:not([aria-current="true"]) { border-color: var(--color-steel); }
-  }
-
-  /* ---- Groups ---- */
-  .faq__groups { display: grid; gap: var(--space-2xl); }
-  .faq__group { scroll-margin-top: var(--space-3xl); }
-  .faq__group-title {
-    margin-bottom: var(--space-md);
-    font-size: var(--text-title);
-    line-height: var(--lh-title);
-  }
+  .faq em.accent { font-style: normal; color: var(--color-champagne-deep); }
+  .faq .kicker { font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); color: var(--color-muted); }
+  /* Phones: the two actions are full-width buttons. */
+  .faq__actions .btn { flex: 1 1 100%; justify-content: center; }
   .faq__list { --bezel-pad: 0; padding: 0 var(--space-md); }
   .faq__item + .faq__item { border-top: 1px solid var(--color-rule); }
 
@@ -138,36 +108,20 @@
     .faq__q-text { font-size: 1.25rem; }
     .faq { --faq-indent: calc(2.5rem + var(--space-md)); --faq-end: calc(2.25rem + var(--space-lg)); }
     .faq__answer-inner p { padding-block-end: var(--space-xl); }
+    .faq__layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 0; }
+    .faq__intro { display: block; grid-column: 1 / 5; }
+    .faq__panel { grid-column: 5 / -1; }
+    .faq__actions .btn { flex: 0 1 auto; }
   }
 
-  /* Desktop: the intro (heading, actions, chips) sticks while the groups scroll past */
+  /* Desktop: the intro (heading, lead, actions) sticks while the list scrolls past */
   @media (min-width: 64rem) {
-    .faq__layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 0; }
     .faq__intro {
       display: grid;
-      grid-column: 1 / 5;
-      gap: var(--space-xl);
       position: sticky;
       top: calc(var(--header-h) + var(--space-xl));
     }
-    .faq__groups { grid-column: 6 / -1; gap: var(--space-3xl); }
-    .faq__group { scroll-margin-top: var(--space-xl); }
-    /* Over flat paper the chips are plain: glass only ever sits over a mesh or content that moves under it. */
-    .faq__chips {
-      position: relative;
-      top: auto;
-      flex-wrap: wrap;
-      overflow: visible;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: none;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      box-shadow: none;
-    }
-    .faq__chips .chip { border-color: var(--color-rule); }
-    .faq__chips .chip[aria-current="true"] { border-color: transparent; }
+    .faq__panel { grid-column: 6 / -1; }
   }
 
   @media (prefers-reduced-motion: reduce) {

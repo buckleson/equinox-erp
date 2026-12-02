@@ -1,5 +1,5 @@
 // js/sections/faq.js  owner: Dev D
-// Accordion height animation (two paths), topic chips that follow the group in view, entrance of the rows.
+// Accordion height animation (two paths) and the entrance of the rows (V3-PLAN 3.8; the chips and the scroll-spy are gone).
 // Path A: where CSS can animate ::details-content (interpolate-size), the stylesheet does it and native details runs.
 // Path B: elsewhere this drives data-state (closed, open, closing) on each item; CSS turns grid-template-rows 0fr to 1fr.
 // Without JS: native details. Reduced motion: no interception, instant, opacity only.
@@ -8,7 +8,7 @@ import { qs, qsa, on } from '../core/dom.js';
 const OPEN_MS = 420;
 const CLOSE_MS = 280;
 
-export default function init(root, { motion, ui }) {
+export default function init(root, { motion }) {
   if (!root) return;
   const items = qsa('details.faq__item', root);
   const nativeAnim = typeof CSS !== 'undefined' && CSS.supports
@@ -75,51 +75,8 @@ export default function init(root, { motion, ui }) {
     });
   });
 
-  // ---- Topic chips: the shared pill follows the group in view (scroll spy), clicks pick one at once ----
-  const chipBar = qs('[data-faq-chips]', root);
-  const chips = chipBar ? qsa('a.chip', chipBar) : [];
-  if (chipBar && chips.length) {
-    ui.indicator(chipBar, { items: 'a.chip' });
-    const byId = new Map(chips.map((chip) => [chip.hash.slice(1), chip]));
-    let lock = 0;
-    let relock = 0;
-    let pick = () => {};
-    const setCurrent = (chip) => {
-      if (chip.getAttribute('aria-current') === 'true') return;
-      chips.forEach((c) => { if (c === chip) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
-      // Phones: keep the current chip inside the sideways-scrolling bar (never scrolls the page).
-      if (chipBar.scrollWidth > chipBar.clientWidth) {
-        const left = chip.offsetLeft - (chipBar.clientWidth - chip.offsetWidth) / 2;
-        chipBar.scrollTo({ left, behavior: reduced.matches ? 'auto' : 'smooth' });
-      }
-    };
-    chips.forEach((chip) => on(chip, 'click', () => {
-      setCurrent(chip);
-      lock = performance.now() + 1100;
-      clearTimeout(relock);
-      relock = setTimeout(pick, 1120); // the observer never re-reports a state that did not change: re-pick when the lock ends
-    }));
-    if ('IntersectionObserver' in window) {
-      // Groups inside the band are tracked even while the click lock holds, so the lock never loses a state.
-      const groups = qsa('.faq__group', root);
-      const inBand = new Set();
-      pick = () => {
-        if (performance.now() < lock) return;
-        const hit = groups.filter((g) => inBand.has(g)).pop();
-        const chip = hit && byId.get(hit.id);
-        if (chip) setCurrent(chip);
-      };
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((e) => { if (e.isIntersecting) inBand.add(e.target); else inBand.delete(e.target); });
-        pick();
-      }, { rootMargin: '-30% 0px -60% 0px' });
-      groups.forEach((g) => io.observe(g));
-    }
-  }
-
-  // ---- Entrance: rows rise in a batch per group (the end state is the authored one) ----
+  // ---- Entrance: rows rise in a batch (the end state is the authored one) ----
   motion.media(() => {
     motion.rise(items, { y: 16, stagger: 0.04 });
-    motion.rise(qsa('.faq__group-title', root), { y: 12 });
   });
 }

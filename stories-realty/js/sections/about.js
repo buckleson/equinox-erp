@@ -1,56 +1,34 @@
-// js/sections/about.js  owner: WS-B
-// #about (V2-PLAN § 7.3): bento cards unmask in, figure hairlines draw, differences rise (4 columns) or stack (phones),
-// the grid texture drifts. Counters are automatic (data-count). The authored HTML is the end state.
+// js/sections/about.js  owner: WS-2
+// #about "Who we are" (V3-PLAN § 3.1): the portrait frame unmasks (P3) while the champagne offset frame slides out from
+// under it, the star drifts (P4), the copy and the associations rise (P2). The authored HTML is the end state.
 import { qs, qsa } from '../core/dom.js';
 
-export default function init(root, { motion, ui }) {
+export default function init(root, { motion }) {
   if (!root) return;
   const { gsap } = motion;
   if (!gsap) return;
 
-  const cards = qsa('.about__card', root);
-  const figures = qsa('.about__figure', root);
-  const figureList = qs('.about__figures', root);
-  const diffList = qs('.about__diff-list', root);
-  const items = qsa('.about__diff-item', root);
-  const rings = qsa('.about__diff-item .icon-ring', root);
+  const frame = qs('.about__frame', root);
+  const offset = qs('.about__offset', root);
+  const mark = qs('.about__mark', root);
+  const copy = qsa('.about__quote, .about__bio, .about__assoc', root);
+  const marks = qsa('.about__marks li', root);
 
-  // Numbers: each vertical hairline draws down (a custom property drives a scaleY, so the pseudo-element can move).
-  const hairlines = () => {
-    if (!figureList) return;
-    gsap.fromTo(figures, { '--hair': 0 }, {
-      '--hair': 1, duration: 0.6, ease: 'power3.out', stagger: 0.05,
-      scrollTrigger: { trigger: figureList, start: 'top 85%', once: true },
-    });
-  };
-
-  motion.media('wide', () => {
-    motion.unmask(cards, { from: 'bottom' });
-    cards.forEach((card) => {
-      const parts = qsa('.bezel__inner > *, .about__vision-card > *', card);
-      if (!parts.length) return;
-      gsap.from(parts, {
-        y: 12, autoAlpha: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06, delay: 0.1,
-        clearProps: 'opacity,visibility,transform',
-        scrollTrigger: { trigger: card, start: 'top 88%', once: true },
-      });
-    });
-    hairlines();
-    motion.rise(items);
-    if (rings.length && diffList) {
-      gsap.from(rings, {
-        scale: 0.8, duration: 0.4, ease: 'back.out(1.7)', stagger: 0.06, clearProps: 'transform',
-        scrollTrigger: { trigger: diffList, start: 'top 85%', once: true },
-      });
+  const setup = (slow) => {
+    const dist = parseFloat(getComputedStyle(root).getPropertyValue('--off')) || 0;
+    if (frame) {
+      motion.unmask(frame);
+      if (offset && dist) {
+        gsap.from(offset, {
+          x: -dist, y: -dist, duration: slow ? 0.9 : 0.7, ease: 'expo.out', delay: 0.15, clearProps: 'transform',
+          scrollTrigger: { trigger: frame, start: 'top 88%', once: true },
+        });
+      }
+      if (mark) motion.parallax(mark, { amount: 6, trigger: frame });
     }
-    const texture = qs('.about__texture', root);
-    if (texture) motion.parallax(texture, { amount: 3, trigger: root });
-  });
-
-  // Phones: the same cards unmask top-down (the thumb's direction); the differences become a sticky stack (P5).
-  motion.media('mob', () => {
-    motion.unmask(cards);
-    hairlines();
-    if (ui && diffList) ui.stack(diffList);
-  });
+    motion.rise(copy, { stagger: 0.08 });
+    motion.rise(marks, { y: 8, stagger: 0.04 });
+  };
+  motion.media('wide', () => setup(true));
+  motion.media('mob', () => setup(false));
 }

@@ -1,24 +1,43 @@
-// js/sections/team.js  owner: Dev D
-// Rows rise in a batch with their hairlines drawing in; the years count up automatically (motion.js, [data-count]).
-// The authored HTML (final years, full hairlines) is the end state.
+// js/sections/team.js  owner: WS-4 (V3-PLAN 3.7)
+// Cards rise in a batch; each ring's arc draws in (P9) while the years count up (motion.js, [data-count]); the tier
+// rules scale in. The authored HTML (final years, full arcs, full rules) is the end state.
 import { qsa } from '../core/dom.js';
+import { env } from '../core/env.js';
 
 export default function init(root, { motion }) {
   if (!root) return;
-  const rows = qsa('.member', root);
-  if (!rows.length) return;
+  const cards = qsa('.member', root);
+  if (!cards.length) return;
+  const rules = qsa('.team__tier-title', root);
 
   motion.media(() => {
-    const { gsap, ScrollTrigger } = motion;
+    const { gsap, ScrollTrigger, DrawSVGPlugin } = motion;
     if (!ScrollTrigger) return;
-    motion.rise(rows, { y: 12, stagger: 0.04 });
-    // The hairline is the row's ::before, so animate a custom property that the pseudo reads.
-    gsap.set(rows, { '--hair': 0 });
-    ScrollTrigger.batch(rows, {
+    const y = env.mob() ? 12 : 16;
+    motion.rise(cards, { y, stagger: 0.05 });
+
+    gsap.set(rules, { '--rule': 0 });
+    ScrollTrigger.batch(rules, {
       start: 'top 90%',
       once: true,
-      batchMax: 8,
-      onEnter: (batch) => gsap.to(batch, { '--hair': 1, duration: 0.5, ease: 'power3.out', stagger: 0.04, clearProps: '--hair' }),
+      onEnter: (batch) => gsap.to(batch, { '--rule': 1, duration: 0.8, ease: 'power3.out', clearProps: '--rule' }),
     });
+
+    if (DrawSVGPlugin) {
+      const arcs = new Map(cards.map((c) => [c, c.querySelector('.member__arc circle')]));
+      gsap.set([...arcs.values()], { drawSVG: '0% 0%' });
+      ScrollTrigger.batch(cards, {
+        start: 'top 90%',
+        once: true,
+        batchMax: 8,
+        onEnter: (batch) => {
+          const targets = batch.map((c) => arcs.get(c));
+          gsap.to(targets, {
+            drawSVG: '0% 100%', duration: 1.0, ease: 'power2.inOut', stagger: 0.05,
+            onComplete() { gsap.set(targets, { clearProps: 'strokeDasharray,strokeDashoffset' }); },
+          });
+        },
+      });
+    }
   });
 }

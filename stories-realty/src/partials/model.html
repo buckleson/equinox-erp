@@ -1,96 +1,71 @@
-<section id="model" class="section section--sheet model" aria-labelledby="model-title" data-ground="navy" data-active-stage="all" data-module="model">
+<section id="model" class="section section--sheet model" aria-labelledby="model-title" data-ground="navy" data-module="model">
   <div class="container">
     <header class="section-head">
-      <h2 id="model-title" class="section-head__title" data-reveal="heading">From first story to last collection.</h2>
+      <div class="section-head__main">
+        <p class="kicker">The STORIES Model</p>
+        <h2 id="model-title" class="section-head__title" data-reveal="heading">From first story <em class="accent">to last collection.</em></h2>
+      </div>
       <p class="section-head__lead">One accountable thread through every stage of a project's revenue journey, run against monthly targets that we set with you.</p>
     </header>
-    <div class="story story--mirror" data-story data-noun="Storey" data-total="7" data-zero="Empty site">
-      <div class="story__stage">
-        <div class="figure-plate glass-navy">
-          <span class="figure-plate__fig">Fig 1</span>
-          <span class="figure-plate__title">The STORIES Model</span>
-          <div class="iso iso--navy figure-art" data-figure="storeys" data-steps="8" data-testid="model-tower">
-            <!-- @include figures/storeys.html -->
-          </div>
-          <span class="figure-plate__readout" data-readout aria-hidden="true">Storey 7 of 7, Advocate</span>
-          <span class="progress-ring" style="--p: 100" aria-hidden="true"></span>
-          <ol class="story__dots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
-        </div>
-      </div>
-      <ol class="story__steps">
-        <li class="story__step" data-step="0" data-label="Empty site" data-draft="step0-model">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>An empty site</h3>
-          <p>Every mandate starts before the first brochure is printed.</p>
+    <div class="model__track">
+      <div class="model__line" aria-hidden="true"></div>
+      <ol class="model__stages">
+        <li class="stage">
+          <span class="stage__ring" data-lit aria-hidden="true"></span>
+          <h3 class="stage__name">Position</h3>
+          <p class="stage__desc">Story, product &amp; pricing</p>
         </li>
-        <li class="story__step" data-step="1" data-label="Position">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>Position</h3>
-          <p>Story, product &amp; pricing</p>
+        <li class="stage">
+          <span class="stage__ring" data-lit aria-hidden="true"></span>
+          <h3 class="stage__name">Launch</h3>
+          <p class="stage__desc">Synchronised brand GTM</p>
         </li>
-        <li class="story__step" data-step="2" data-label="Launch">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>Launch</h3>
-          <p>Synchronised brand GTM</p>
+        <li class="stage">
+          <span class="stage__ring" data-lit aria-hidden="true"></span>
+          <h3 class="stage__name">Generate</h3>
+          <p class="stage__desc">High-intent leads, lower CPLs</p>
         </li>
-        <li class="story__step" data-step="3" data-label="Generate">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>Generate</h3>
-          <p>High-intent leads, lower CPLs</p>
+        <li class="stage">
+          <span class="stage__ring" data-lit aria-hidden="true"></span>
+          <h3 class="stage__name">Activate</h3>
+          <p class="stage__desc">CPs, NRI &amp; alliances</p>
         </li>
-        <li class="story__step" data-step="4" data-label="Activate">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>Activate</h3>
-          <p>CPs, NRI &amp; alliances</p>
+        <li class="stage">
+          <span class="stage__ring" data-lit aria-hidden="true"></span>
+          <h3 class="stage__name">Convert</h3>
+          <p class="stage__desc">Coached, classy selling</p>
         </li>
-        <li class="story__step" data-step="5" data-label="Convert">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>Convert</h3>
-          <p>Coached, classy selling</p>
+        <li class="stage">
+          <span class="stage__ring" data-lit aria-hidden="true"></span>
+          <h3 class="stage__name">Collect</h3>
+          <p class="stage__desc">CRM, APFs &amp; stage-wise MIS</p>
         </li>
-        <li class="story__step" data-step="6" data-label="Collect">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>Collect</h3>
-          <p>CRM, APFs &amp; stage-wise MIS</p>
-        </li>
-        <li class="story__step" data-step="7" data-label="Advocate">
-          <span class="story__num" aria-hidden="true"></span>
-          <h3>Advocate</h3>
-          <p>Communities &amp; referrals</p>
+        <li class="stage">
+          <span class="stage__ring" data-lit aria-hidden="true"></span>
+          <h3 class="stage__name">Advocate</h3>
+          <p class="stage__desc">Communities &amp; referrals</p>
         </li>
       </ol>
-      <p class="visually-hidden" aria-live="polite" data-story-live></p>
     </div>
-    <div class="compare__toggle" role="group" aria-label="Choose a journey" data-compare-toggle>
-      <button type="button" class="chip" aria-pressed="false" data-lane="typical">Typical journey</button>
-      <button type="button" class="chip" aria-pressed="true" data-lane="stories">STORIES-led journey</button>
+    <div class="compare" data-testid="compare">
+      <div class="compare__card" data-lane="typical">
+        <h3>Typical developer journey</h3>
+        <ul>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Agency for ads, brokers for sales, a vendor for CRM, and no single owner</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Pushy, transactional selling that dilutes the brand</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Lead costs rise while channel partners stay passive</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Collections slip and construction cash flow suffers</span></li>
+        </ul>
+      </div>
+      <div class="compare__card compare__card--win" data-lane="stories">
+        <h3>STORIES-led journey</h3>
+        <ul>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Single-point accountability against monthly revenue targets</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Advisory, knowledge-driven, non-intrusive luxury selling</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Optimised campaigns, active CPs and NRI roadshows</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>A dedicated collections team with a simple, precise MIS</span></li>
+        </ul>
+      </div>
     </div>
-    <table class="compare" data-testid="compare" data-lane="stories">
-      <caption class="compare__caption">Typical developer journey compared with the STORIES-led journey</caption>
-      <thead>
-        <tr>
-          <th scope="col">Typical developer journey</th>
-          <th scope="col">STORIES-led journey</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Agency for ads, brokers for sales, a vendor for CRM, and no single owner</span></div></td>
-          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Single-point accountability against monthly revenue targets</span></div></td>
-        </tr>
-        <tr>
-          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Pushy, transactional selling that dilutes the brand</span></div></td>
-          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Advisory, knowledge-driven, non-intrusive luxury selling</span></div></td>
-        </tr>
-        <tr>
-          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Lead costs rise while channel partners stay passive</span></div></td>
-          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Optimised campaigns, active CPs and NRI roadshows</span></div></td>
-        </tr>
-        <tr>
-          <td data-label="Typical developer journey"><div class="compare__cell compare__cell--typical"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Collections slip and construction cash flow suffers</span></div></td>
-          <td data-label="STORIES-led journey"><div class="compare__cell compare__cell--stories"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>A dedicated collections team with a simple, precise MIS</span></div></td>
-        </tr>
-      </tbody>
-    </table>
   </div>
 </section>
