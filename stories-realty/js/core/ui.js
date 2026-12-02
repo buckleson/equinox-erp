@@ -1,5 +1,5 @@
-// Shared UI primitives (V2-PLAN § 4.2): marquee (P7), indicator (P11), rail, stack (P5).
-// Import what you need: import { marquee, indicator, rail, stack } from '../core/ui.js';
+// Shared UI primitives (V2-PLAN § 4.2): marquee (P7), indicator (P11), rail.
+// Import what you need: import { marquee, indicator, rail } from '../core/ui.js';
 // main.js calls initUi(motion) once; before that (or without GSAP) every primitive leaves the static,
 // complete markup alone. Each returns a destroy function (or an object with one).
 import { qs, qsa, on } from './dom.js';
@@ -9,7 +9,7 @@ let _motion = null;
 
 export function initUi(motion) {
   _motion = motion;
-  return { marquee, indicator, rail, stack };
+  return { marquee, indicator, rail };
 }
 
 const noop = () => {};
@@ -41,6 +41,8 @@ export function marquee(root) {
     const cleanups = [];
     const clones = [];
     // Fill: k copies must cover the viewport, then the same k again so translating by -50% loops seamlessly.
+    // The copy is measured in its running layout (nowrap), not as the wrapping list: a narrower copy gave twice the clones and a row too wide to composite.
+    root.setAttribute('data-running', '');
     for (const row of qsa('.marquee__row', root)) {
       const copy = qs('.marquee__copy', row);
       if (!copy) continue;
@@ -54,7 +56,6 @@ export function marquee(root) {
         clones.push(clone);
       }
     }
-    root.setAttribute('data-running', '');
 
     const finePointer = (e) => e.pointerType === 'mouse';
     cleanups.push(
@@ -229,34 +230,4 @@ export function rail(root) {
   }
   render();
   return () => cleanups.forEach((fn) => fn());
-}
-
-// ---- P5 sticky stack --------------------------------------------------------------------------------------------
-// ui.stack(listEl): under 48rem (CSS in components.css makes the cards sticky) each card scrubs back as the next one
-// arrives: scale 1 to 1 - (n - i) * .04 (i counted from 1) and a dim 0 to .25 on its ::after, origin top centre.
-// On desktop the same list is the section's own grid and nothing runs. Reduced motion: nothing (no sticky either).
-export function stack(list) {
-  if (!list || !_motion) return noop;
-  _motion.media('mob', () => {
-    const { gsap } = _motion;
-    const cards = Array.from(list.children);
-    const n = cards.length;
-    cards.forEach((card, i) => card.style.setProperty('--i', String(i)));
-    cards.slice(0, -1).forEach((card, i) => {
-      const nextCard = cards[i + 1];
-      gsap.to(card, {
-        scale: 1 - (n - 1 - i) * 0.04,
-        '--stack-dim': 0.25,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: nextCard,
-          start: 'top 85%',
-          end: () => `top ${parseFloat(getComputedStyle(nextCard).top) || 0}px`,
-          scrub: true,
-        },
-      });
-    });
-    return () => cards.forEach((card) => { card.style.removeProperty('--i'); card.style.removeProperty('--stack-dim'); });
-  });
-  return noop;
 }

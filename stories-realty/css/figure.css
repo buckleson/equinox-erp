@@ -142,6 +142,12 @@
     padding: var(--space-xs) 0 var(--space-2xs);
     background: var(--story-ground, var(--color-paper-2));
   }
+  /* Opaque strip above the stuck stage (the header may slide away): captions pass under it, never through it. */
+  .story__stage::before { content: ""; position: absolute; z-index: -1; inset: auto 0 100% 0; height: var(--header-h); background: var(--story-ground, var(--color-paper-2)); }
+  html:not(.motion-ok) .story__stage::before { display: none; }
+  /* Stuck under the header, the strip spans the window (the page's side gutters are another colour than the sheet). */
+  .story__stage { container-type: scroll-state; }
+  @container scroll-state(stuck: top) { .story__stage::before { inset-inline: calc(50% - 50vw); } }
   .story__stage .figure-plate {
     width: min(100%, calc(var(--stage-cap) * 8 / 7));
     margin-inline: auto;
@@ -151,7 +157,7 @@
   .story__stage .bezel.figure-plate { border-radius: var(--radius-lg); }
   .figure-plate__title { display: none; }
   @media (min-width: 48rem) { .story { --stage-cap: min(56svh, 48rem); } }   /* tablets and tall windows: the stage fills the width, still capped */
-  .story__steps { counter-reset: step -1; list-style: none; margin: 0 auto; padding: 0; max-width: 40rem; }
+  .story__steps { counter-reset: step -1; list-style: none; margin: 0; padding: 0; }
   .story__step {
     counter-increment: step;
     display: grid;
@@ -186,6 +192,7 @@
       background: none;
       container-type: inline-size;
     }
+    .story__stage::before { display: none; }
     .story__stage .figure-plate {
       --plate-pad: var(--space-md);
       width: 100%;
@@ -233,6 +240,7 @@
   @media (max-height: 40rem) {
     .story { display: block; }
     .story__stage, html:not(.motion-ok) .story__stage { position: static; padding: var(--space-xs) 0; background: none; container-type: normal; }
+    .story__stage::before { display: none; }
     .story__stage .figure-plate {
       width: min(100%, calc(var(--stage-avail) * 8 / 7));
       height: auto;

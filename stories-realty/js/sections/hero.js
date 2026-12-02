@@ -32,6 +32,8 @@ export default function init(root, { env, motion, ui }) {
   } else finish();
 
   paintStar(qs('.hero__star-img', root));
+  const sky = qs('.hero__sky', root);
+  if (sky && window.IntersectionObserver) new IntersectionObserver(([e]) => root.toggleAttribute('data-off', !e.isIntersecting)).observe(sky);
 
   // The ticker is the band right after the section: it owns its loop, pause reasons and toggle.
   const ticker = root.nextElementSibling;
@@ -65,19 +67,14 @@ function scrollOut(root, env, motion) {
   // Phones: no scrub at all (decoration only, and every scrub costs style work while scrolling).
   motion.media('(min-width: 48rem)', () => {
     const { gsap } = motion;
-    const k = 1;
     const star = qs('.hero__star', root);
     const sky = qs('.hero__sky', root);
     const tl = gsap.timeline({
       scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true },
       defaults: { ease: 'none' },
     });
-    if (star) tl.fromTo(star, { yPercent: 0 }, { yPercent: 14 * k }, 0);
-    if (sky) tl.fromTo(sky, { yPercent: 0 }, { yPercent: 20 * k }, 0);
-    return () => {
-      tl.scrollTrigger?.kill();
-      tl.kill();
-      gsap.set([star, sky].filter(Boolean), { clearProps: 'transform' });
-    };
+    if (star) tl.to(star, { yPercent: 14 }, 0);
+    if (sky) tl.to(sky, { yPercent: 20 }, 0);
+    return () => gsap.set([star, sky].filter(Boolean), { clearProps: 'transform' });
   });
 }

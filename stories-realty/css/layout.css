@@ -120,6 +120,13 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 1000px;
   }
+  /* Phones only (V4-PERF-01): the sections between the figure and #team skip layout and paint too. main.js measures them with the rest. */
+  @media (max-width: 47.99rem) {
+    #model, #cases, #capital, #nri, #alliances, #testimonials, #why {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 1000px;
+    }
+  }
 
   /* Section head: h2 with an optional lead. Default is a single column up to 48rem wide. */
   .section-head {
