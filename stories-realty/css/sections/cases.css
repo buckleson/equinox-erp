@@ -264,6 +264,27 @@
   .case[data-mesh="dark"] .case__outcome { color: var(--color-champagne); }
   .case--result .case__outcome { color: var(--color-ink); }
 
+  /* "Read the case" link (home block and gallery): lifted above the tile's full-cover open button. */
+  .case__read {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    margin-top: var(--space-2xs);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    color: var(--color-ink);
+  }
+  .case[data-mesh="dark"] .case__read { color: var(--color-on-navy); }
+  .viewer__case-link { justify-self: start; display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: var(--weight-strong); }
+  .viewer__case-link[hidden] { display: none; }
+  .crumbs { margin-bottom: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); }
+  .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
+  .crumbs li + li::before { content: "/"; margin-right: var(--space-2xs); color: var(--color-muted); }
+  .crumbs a { display: inline-flex; align-items: center; min-height: var(--tap-min); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.2em; }
+  @media (hover: hover) { .crumbs a:hover { text-decoration-color: var(--color-champagne-deep); } }
+
   .case__more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-long) var(--ease-out); }
   .case__more-inner { min-height: 0; overflow: hidden; }
   .case__list { display: grid; gap: var(--space-2xs); padding-top: var(--space-xs); font-size: var(--text-sm); line-height: var(--lh-tight); }
@@ -278,6 +299,7 @@
   .case--strip .case__status { order: 2; margin: 0; }
   .case--strip .case__name { order: 1; font-weight: var(--weight-display); font-size: 1.25rem; }
   .case--strip .case__more { display: none; }
+  .case--strip .case__read { order: 3; margin-top: 0; min-height: 0; }
   .case__word--strip { top: 50%; left: auto; right: var(--space-md); translate: 0 -50%; font-size: clamp(2rem, min(18cqw, calc(110cqw / var(--n, 8))), 5rem); }
 
   /* ---- Under 64rem: tiles are 2-column cells ---- */

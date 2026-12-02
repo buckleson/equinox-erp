@@ -5,24 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="{{canonical}}">
+<link rel="alternate" hreflang="en-IN" href="{{canonical}}">
+<link rel="alternate" hreflang="x-default" href="{{canonical}}">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<link rel="alternate" type="text/markdown" title="llms.txt" href="llms.txt">
 <meta name="page-type" content="service">
 <meta name="site-kind" content="other">
 <meta name="theme-color" content="#f6f5f1">
+<meta property="og:site_name" content="STORIES Realty">
+<meta property="og:locale" content="en_IN">
+<meta property="og:type" content="website">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{ogDescription}}">
-<meta property="og:type" content="website">
 <meta property="og:url" content="{{url}}">
 <meta property="og:image" content="https://buckleson.github.io/equinox-erp/assets/img/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ogImageAlt}}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:description" content="{{ogDescription}}">
+<meta name="twitter:image" content="https://buckleson.github.io/equinox-erp/assets/img/share.jpg">
+<meta name="twitter:image:alt" content="{{ogImageAlt}}">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/brand/favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/img/brand/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/brand/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/playfair-display-latin-500-normal.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/playfair-display-latin-400-italic.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/montserrat-latin-600-normal.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/roboto-latin-400-normal.woff2">
-<link rel="stylesheet" href="css/site.css">
+{{preloads}}
+{{css}}
 <script>
   (function (d) {
     var h = d.documentElement; h.classList.add('js');
@@ -34,8 +47,9 @@
     }
   })(document);
 </script>
-<script defer src="js/vendor.js"></script>
-<script type="module" src="js/site.js"></script>
+{{vendor}}
+{{app}}
+<script type="application/ld+json">{{jsonld}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>

@@ -136,6 +136,10 @@
     color: var(--color-champagne-deep);
   }
   .about__bio { color: var(--color-ink-2); }
+  .about__glance { display: grid; gap: var(--space-sm); width: 100%; }
+  .about__facts { display: grid; gap: var(--space-xs); padding: 0; list-style: none; color: var(--color-ink-2); font-size: var(--text-sm); line-height: var(--lh-tight); }
+  .about__facts li { position: relative; padding-left: var(--space-md); }
+  .about__facts li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--color-champagne); }
   .about__assoc {
     display: grid;
     gap: var(--space-sm);

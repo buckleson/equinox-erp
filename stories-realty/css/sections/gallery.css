@@ -9,8 +9,7 @@
     .cases.gallery .gallery__grid .case { grid-column: span var(--gc); grid-row: span var(--gr); }
   }
 
-  /* Plate: the name only (status and outcome come back in the viewer, cloned from the tile). */
-  html.js .gallery .case__status,
+  /* Plate: year and type chip, the name and a link to the case. The outcome and facts live on cases.html (the build drops them here). */
   html.js .gallery .case__outcome,
   html.js .gallery .case__more { display: none; }
   .gallery .case__plate { padding: var(--space-xs) var(--space-sm); }
@@ -26,8 +25,8 @@
   .gallery .case__word--strip { font-size: clamp(2.5rem, min(22.5cqw, calc(137cqw / var(--n, 8))), 6.25rem); }
 
   /* The model gets the room the plate gave back. */
-  .gallery .case { --model-bottom: 3.5rem; }
-  @media (min-width: 48rem) { .gallery .case { --model-bottom: 4.5rem; } }
+  .gallery .case { --model-bottom: 6.5rem; }
+  @media (min-width: 48rem) { .gallery .case { --model-bottom: 8rem; } }
 
   /* Hover (fine pointer): the maquette settles up and grows a little, the plate lifts 2 px. */
   @media (hover: hover) and (pointer: fine) {
