@@ -4,30 +4,50 @@
   .mandate {
     --story-ground: var(--color-paper-2);
     --fig-ratio: 640 / 560;
-    --step-min-h: 44svh;
-    --step-min-h-wide: 56svh;
+    --step-min-h: 0px;
+    --step-min-h-wide: min(56svh, 30rem);
+    --step-min-h-wide-lg: min(62svh, 34rem);
   }
   /* Contrast (SEO-PLAN 6.8): an inactive caption keeps its text at full strength (2.1:1 at 0.38 opacity failed WCAG);
-     only the number and the offset dim, so the active step still reads as the current one. */
-  .motion-ok .mandate .story__step { opacity: 1; }
-  .motion-ok .mandate .story__step .story__num { opacity: 0.4; transition: opacity 0.3s var(--ease-out); }
-  .motion-ok .mandate .story__step[data-state="active"] .story__num { opacity: 1; }
-  /* Phones: captions are bezel cards sliding under the sticky stage. */
-  @media (max-width: 47.99rem) {
-    .mandate .story__step {
-      margin-block: var(--space-2xs);
-      padding: var(--space-sm) var(--space-md);
-      border: 1px solid var(--color-ink-a06);
-      border-radius: var(--radius-lg);
-      background: var(--color-surface);
-      box-shadow: var(--shadow-1);
-      min-height: 0;
-      align-content: center;
-    }
-    .mandate .story__step:last-child { padding-bottom: var(--space-xl); }
+     only the number and the offset dim, so the active step still reads as the current one. The dimming starts with the
+     first placement (.story[data-live], set by figure.js): before that every step, step 0 included, is at full strength. */
+  .motion-ok .mandate .story[data-live] .story__step { opacity: 1; }
+  .motion-ok .mandate .story[data-live] .story__step .story__num { opacity: 0.4; transition: opacity 0.3s var(--ease-out); }
+  .motion-ok .mandate .story[data-live] .story__step[data-state="active"] .story__num { opacity: 1; }
+  /* Stacked layout (phones, portrait tablets, tall windows): captions are bezel cards sliding under the sticky stage. */
+  .mandate .story__step {
+    margin-block: var(--space-2xs);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-ink-a06);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-1);
+    min-height: 0;
+    align-content: center;
   }
-  /* The figure is drawn a little larger than the plate on the stage: the plate clips the empty margin. */
-  @media (min-width: 48rem) {
+  .mandate .story__step:last-child { padding-bottom: var(--space-xl); }
+  /* Diptych (landscape-ish windows): plain captions beside the plate. The figure is drawn a little larger than the
+     plate: the plate clips the empty margin. */
+  @media (min-width: 64rem), (min-width: 48rem) and (min-aspect-ratio: 4/5) {
+    .mandate .story__step {
+      margin-block: 0;
+      padding: var(--space-md) 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      min-height: var(--step-min-h-wide);
+    }
+    .mandate .story__step:last-child { padding-bottom: var(--space-xl); min-height: var(--step-min-h-wide); }
     .mandate .figure-plate .figure-art { padding-block: calc(var(--plate-pad) * 1.2); }
+  }
+  @media (min-width: 64rem) {
+    .mandate .story__step, .mandate .story__step:last-child { min-height: var(--step-min-h-wide-lg); }
+  }
+  /* Short windows: a plain list of cards, every number at full strength. */
+  @media (max-height: 40rem) {
+    .mandate .story__step, .mandate .story__step:last-child { margin-block: var(--space-2xs); padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-ink-a06); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-1); min-height: 0; }
+    .mandate .story__step:last-child { padding-bottom: var(--space-lg); }
+    .motion-ok .mandate .story[data-live] .story__step .story__num { opacity: 1; }
   }
 }

@@ -22,6 +22,7 @@ cross-page cases loop over the pages `--page` selects. Static cases read `env.pa
 | `--section=faq,contact` | run only cases that depend on these parts (section ids, or `header`, `dock`, `sheet`, `footer`, `form`, `marquee` (alias `ticker`), `viewer`, and the v3 parts `cases-page` (`#cases` on cases.html), `gallery` (`#gallery` on gallery.html) and `fab` (`a.wa-fab`)) |
 | `--page=cases` | run only the cases that cover that page (`index`, `cases`, `gallery`; comma list ok). Cases without a `pages` tag are home-page cases; BUILD, MP, FAB, PAGE-0x, RESP-OVF-v3, ROB-v3 and RM-v3 cover all three and loop over the selected pages |
 | `--no-build` | serve what is on disk, skip `node build.mjs` |
+| `--no-perf` | skip the timing cases V4-PERF-01 to -05 (4x CPU scroll, idle cost, tap latency; they take minutes and are noisy on a busy machine) |
 | `--list` | print every case ID and title |
 | `--verbose` | print notes (budgets measured, CLS, screens, long tasks) for passing cases too |
 
@@ -235,7 +236,7 @@ Viewports: 320x568, 360x740, 390x844, 414x896, 844x390, 667x375, 768x1024, 1024x
 | PERF-01 | Per page at 390: vendor (+ SplitText) ≤ **61 KB gzip**, app ≤ **25 KB**, total ≤ **85 KB**; liquid path ≤ 66 KB and never on phones | SEO-PLAN §9.3 | Per-page bundles; the app budget is 25 KB (not 22) because the idle boot and lazy figure loader add about 1.4 KB. |
 | PERF-02 | Per page: at most 2 stylesheets (`css/core.css` + the page sheet), ≤ **40 KB** gzip combined | SEO-PLAN §6.4 | |
 | PERF-03 | Fonts: only the LCP fonts are preloaded (as=font, type, crossorigin): home Playfair 500 + Roboto 400, subpages Playfair 500; ≤ 5 files, ≤ 130 KB; no "preloaded but not used" warning; `Playfair Fallback` and `Roboto Fallback` faces with size-adjust / ascent-override sit second in `--font-display` / `--font-body` | SEO-PLAN §6.5 | CLS stays 0 under font swap. |
-| PERF-04 | On every page: dimensions; below-the-fold lazy; every maquette lazy **except the first tile's on cases/gallery** (eager, `fetchpriority="high"`, the LCP image); first-load image bytes ≤ 200 KB | SEO-PLAN §6.6 | The lazy mandate `img` is exempt from the above-the-fold rule. |
+| PERF-04 | On every page: dimensions; below-the-fold lazy; every maquette lazy **except the first tile's on cases/gallery** (eager, `fetchpriority="high"`, the LCP image); first-load image bytes ≤ 200 KB on cases and gallery and **≤ 120 KB on home** (V4 audit F7; was 200) | SEO-PLAN §6.6 | The lazy mandate `img` is exempt from the above-the-fold rule. |
 | PERF-05 | ≤ **18** requests at 390 before scrolling | The vendor bundle saves requests. |
 | PERF-06-390 / -1440 | CLS ≤ 0.05 | |
 | PERF-07 | Liquid glass on: renderer stays responsive (isolate) | |
@@ -281,7 +282,7 @@ old section. The no-eyebrow rule lives on in HALL-03.
 |---|---|---|
 | MAND-01 | h2, lead, 7 captions (`data-step` 0..6, §8.2 h3s and `data-label`s, body text); `.figure-art[data-figure="mandate"]` holds a lazy `img[data-lazy-figure]` of `assets/figures/mandate.svg` (640x560, alt) or, once mounted, the inline `svg.iso-svg[role=img][aria-label]`; the file has `g.fig-part` steps 0..6 | SEO-PLAN §6.2 |
 | MAND-02 | 1440, motion: `data-active-step` walks 0→6 and back (fine sweep); at each caption's trigger line the step, the readout "Step N of 6, <label>" and the index of `.story__step[data-state="active"]` agree; stage `position: sticky`; no `.pin-spacer` | Desktop pinned figure and captions in sync. |
-| MAND-03 | 390, motion: same walk; while captions scroll the stage top stays within 8 px of `calc(var(--header-h) + var(--space-xs))`; when a caption becomes active its top is not under the stage | The mobile top-third variant. |
+| MAND-03 | 390, motion: same walk; while captions scroll the stage top stays within 8 px of `calc(var(--header-h) + var(--space-xs))` or of `var(--header-h)` (V4: the compact stage may sit flush under the header); when a caption becomes active its top is not under the stage | The mobile top-third variant. |
 | MAND-04-390 / -1440 | Reduced motion: `all`; every part visible at its authored place; every caption opacity 1; stage not sticky; no flow running | Finished figure and all captions. |
 | MAND-05 | At the last caption: step-6 parts visible, `[data-lit-at="6"][data-lit]`, `[data-flow]` conduits running; scrolled away: flow paused (`[data-flow-paused]` or no running animation) | Loops must stop off-screen. |
 | FIG-01 | `[data-story-live]` (polite) empty at load; written 700 to 1500 ms after a step change with that step's label; during a 2 s scroll it is written no more often than the step changes | A live region per scroll event floods screen readers. |
@@ -384,13 +385,45 @@ FAQ-03 (groups, chips), FAQ-05, FAQ-06 and FAQ-07 are removed: the groups, the c
 | MSCROLL-02 | From `/#contact`: the sheet link to `#mandate` lands with the step of the caption at the 78 % trigger line (± 1); a direct jump to mandate caption 4 shows step 4; headings in view are revealed | Figures stuck at step 0 after a jump. |
 | MSCROLL-03 | Wheel steps of a tenth of a screen through `#mandate` never leave `scrollY` unchanged for more than one step | No scroll-jacking (ADR-017). |
 | MSCROLL-04 | ≤ 32 screens at 390x844; no section over 4.5 screens (note lists every section) | V2-PLAN §2.1 hard target. |
-| MSCROLL-05 | *Isolate*, 4x CPU: `longtask` entries while scrolling `#mandate`, `#cases`, `#testimonials`: none over 120 ms, < 1.5 s in total per section | |
+| MSCROLL-05 | *Isolate*, 4x CPU: `longtask` entries while scrolling `#mandate`, `#cases`, `#testimonials`: none over **100 ms** (V4-PERF-01's limit; was 120), < 1.5 s in total per section | |
+
+## V4 (mobile hero, mandate figure and phone speed; `docs/V4-AUDIT.md` § 5)
+
+Mobile emulation is `{ mobile: true, touch: true }` at DPR 1 (every viewport under 1280). "Desktop-site" is the 980x2178 layout of Chrome Android with "Desktop site" on: `t.open({ width: 980, height: 2178, deviceScaleFactor: 360 / 980, mobile: false, touch: true })`, wrapped by `v4Open(t, V4_DESKTOP_SITE)`. The ten viewports are 320x568, 360x800, 390x844, 412x915, 768x1024, 1024x768, 844x390, 1280x800, 1440x900 and 1920x1080. Cases carry a part tag so `--section=hero|mandate|fab|cases-page|alliances|marquee|dock|sheet` selects them (`hero` is the hero inside `#home`). The timing cases take the better of two runs where noise matters and skip under `--no-perf`. Some cases cover work in other streams and fail until it lands: WS-A (mandate figure and `#model`: MAND-*, PERF-03, the RM-01 additions), WS-B (hero, header, dock, sheet, FAB, marquee, images: HERO-*, FAB-01, PERF-02, -05, -06, RESP-02); WS-C owns CASE-01, ALLY-01, PERF-01, -04, -07 and RESP-01, -03.
+
+| ID | Checks | Edge cases |
+|---|---|---|
+| V4-HERO-01 | 320x568, 360x800, 390x844, 412x915: `.hero__title` top ≤ 45 % of the window height and `.hero__tagline` top ≤ header height + 48 px, while `html.enter` runs (12 px entrance slack) and after it | Reduced motion; JavaScript off |
+| V4-HERO-02 | 768x1024, 1280x800, 1920x1080, 2560x1440, desktop-site, 844x390: the empty band from the header to the tagline top ≤ 25 % of the hero height; when the content is shorter than 56rem the hero is ≤ 56rem + header tall | Landscape 844x390 (the `min-height: 0` path) |
+| V4-HERO-03 | 360 and 1440: the `.hero__star` box intersects the vertical span of `.hero__copy` | |
+| V4-HERO-04 | 360 on Slow 4G: the LCP element is the `.hero__title` or `.hero__lead` (no regression of HERO-LCP-01) | Slow 4G |
+| V4-MAND-01 | 320, 360, 390, 412, 768x1024: `.bezel__inner` ≥ 90 % of the `.story` content width; the figure (`.iso-svg`, or the lazy `img` before the swap) ≥ 85 % of the card | Before the lazy SVG swap and after it |
+| V4-MAND-02 | Same viewports: every `.story__step` left within 2 px of the stage left; no step to the right of the stage | 768x1024 takes the phone layout |
+| V4-MAND-03 | Same: (top of the next `.story__num`) − (bottom of this step's `p`) ≤ 240 px for consecutive steps | The last step's bottom padding is not counted |
+| V4-MAND-04 | All 10 viewports and desktop-site: stage height ≤ 1.25 × its width; while sticky also ≤ window height − header − dock | 844x390: the stage is not sticky |
+| V4-MAND-05 | 320 to 412: `.progress-ring` not rendered; the readout, the dots and the "Fig 2" label boxes do not intersect | 320x568 |
+| V4-MAND-06 | 360: scrolling the steps in 25 % steps, and by a 2-viewport fling, the strip between the header bottom and the stage top is a flat colour (pixel spread ≤ 8): no caption shows through | Fast fling |
+| V4-MAND-07 | 360: step 0's `.story__num` has opacity 1 before the first step change | Load on `#mandate` |
+| V4-PERF-01 | 360 at 4x CPU on Slow 4G, home, a full-page wheel scroll at 1,200 px/s: no long task > 100 ms, ≤ 5 frames > 50 ms, main thread busy ≤ 45 % of the scroll time | Two fresh runs, the better one counts; *isolate*; `--no-perf` |
+| V4-PERF-02 | 360, 4x: idle 4 s with `.ticker` in view ≤ 120 ms/s of main-thread task time (`Performance.getMetrics` `TaskDuration`) | Marquee paused by the toggle: ≤ 60 |
+| V4-PERF-03 | 360, 4x: idle 4 s with the `#mandate` steps in view ≤ 120 ms/s; no running `iso-flow` animation under 48rem | Desktop: every `iso-flow` iteration count is finite |
+| V4-PERF-04 | cases.html, 360, 4x: tap Signature, Results, Current, All: Event Timing worst duration ≤ 200 ms (target 150), the count text updates | Rapid double tap settles on the last filter; reduced motion; best of up to 3 taps per filter |
+| V4-PERF-05 | 360, 4x: dock More: the sheet open event ≤ 150 ms; no `backdrop-filter` on `.sheet` or its backdrop under 64rem | Escape closes; focus returns to More |
+| V4-PERF-06 | 360, home: image bytes before scroll ≤ 120 KB gzip, `compass-star-720.webp` ≤ 40 KB, every `assets/img/brand/*.webp` used on the page ≤ 40 KB | DPR 1, 2 and 3 |
+| V4-PERF-07 | 360 and 1440, home: `ScrollTrigger.getAll().length` ≤ 50 at `data-ready` and 3 s later; 0 scrubbed triggers, no `liquid.js` and no SplitText request on a phone | Resize 1440 to 360 and back (matchMedia revert) |
+| V4-FAB-01 | 360: after scrolling down 2 viewports the FAB is hidden (opacity 0 or off-screen); after 1.5 s idle or a scroll up it is visible, at least 48 px and hit-testable | Inside `#contact` it stays hidden; reduced motion: no transform, opacity only |
+| V4-CASE-01 | 360, home block and cases.html: every `.case__maquette` box is inside its `.case__visual` box (±1 px, parallax transform cleared); a tile without a maquette has no empty band above or below its plate > 120 px | The Results and Current filters |
+| V4-ALLY-01 | 320, 360, 390: no word of an `#alliances` wordmark, offer figure or offer label spans two line boxes (per-word `Range` rects) and no text box leaves its cell; 12 wordmarks | Web fonts blocked (fallback metrics) |
+| V4-RESP-01 | 10 viewports and desktop-site, all 3 pages, walked in 85 % steps: `scrollWidth === innerWidth`; no visible text under 13 px; no image with `naturalWidth` 0 in view | Desktop-site (home only) |
+| V4-RESP-02 | 844x390 and 667x375: header + dock ≤ 25 % of the window height once scrolled; at the top the hero lead is not partly under the dock | 667x375 |
+| V4-RESP-03 | 10 viewports and desktop-site, after a full scroll-through: no visible text in the window with effective opacity < 0.5 | The last FAQ question; the footer |
+
 
 ## RM (reduced motion parity) and MI (micro-interactions)
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| RM-01-390 / -1440 | After a scroll: stuckScan clean; the mandate figure finished; `data-active-step` `all`; no running marquee animation; no clipped tile; no `position: sticky` on `.stack > *`; the viewer is fully open 200 ms after a click with no stage tween; a FAQ toggle is final within 200 ms | |
+| RM-01-390 / -1440 | After a scroll: stuckScan clean; **no `iso-flow` animation, and under 48rem no sticky mandate stage (V4)**; the mandate figure finished; `data-active-step` `all`; no running marquee animation; no clipped tile; no `position: sticky` on `.stack > *`; the viewer is fully open 200 ms after a click with no stage tween; a FAQ toggle is final within 200 ms | |
 | RM-02 | Pressing the hero `.btn` does not change its transform; no control has an overshoot timing function (`cubic-bezier(0.175, 0.885, 0.32, 1.275)` or the soft variant) | ADR-022 guard. |
 | MI-01 | 1440: during mousedown the hero primary scales to 0.96..0.98; 250 ms after mouseup it is back at 1 | Press state. |
 | MI-02 | 1440: after clicking `#tab-international` the `#nri` indicator is centred on it (± 2 px) within 450 ms | |
@@ -533,6 +566,11 @@ Builds, serves `stories-realty/` Pages-like (gzip, `Cache-Control: max-age=600`)
 | LH-04 | SEO | 90 / 95 |
 | LH-05 | Mobile: LCP ≤ 2.5 s, TBT ≤ 200 ms, CLS ≤ 0.05, FCP ≤ 1.8 s; desktop: LCP ≤ 1.2 s, TBT ≤ 100 ms, CLS ≤ 0.05 | WARN |
 | LH-06 | `color-contrast`, `aria-prohibited-attr`, `label-content-name-mismatch`, `lcp-discovery-insight`, `font-display-insight` pass; the LCP element on home is in `.hero__copy` (never the star), on cases/gallery the first tile | FAIL (WARN for the first-tile selector) |
+
+## Changes from v3 (V4 audit; WS-C)
+
+**Added:** V4-HERO-01 to -04, V4-MAND-01 to -07, V4-PERF-01 to -07, V4-FAB-01, V4-CASE-01, V4-ALLY-01, V4-RESP-01 to -03 (section "V4"); the `--no-perf` flag; the `hero` part alias; `deviceScaleFactor` on `openPage`.
+**Updated:** MAND-03 (stage-top tolerance also accepts the stage flush under the header), MSCROLL-05 (long-task limit 120 to 100 ms), PERF-04 (home image budget 200 to 120 KB), RM-01 (no `iso-flow`, no sticky stage under 48rem).
 
 ## Changes from v3 (SEO, AEO, GEO and performance pass; WS-C)
 

@@ -15,6 +15,7 @@ export function initMotion() {
   let mm;
   const api = {};
   let refreshTimer = 0;
+  let refreshIdle = 0;
 
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
   // No re-layout when a phone's address bar moves; no automatic refresh on resize/orientation storms (we refresh once, debounced).
@@ -92,34 +93,65 @@ export function initMotion() {
   function hold() { held = true; }
   // The collected refresh runs at once (not debounced), before data-ready is set: a refresh resets the scroll position and would cancel a smooth scroll that starts right after ready.
   function release() { held = false; if (pending && ScrollTrigger) { pending = false; ScrollTrigger.refresh(); } }
-  function refresh() {
+  // refresh({ idle: true }) waits for an idle slice (300 ms at the latest) so a tap or a filter change is not charged for it.
+  function refresh({ idle = false } = {}) {
     if (!ScrollTrigger) return;
     if (held) { pending = true; return; }
     clearTimeout(refreshTimer);
+    if (idle && window.requestIdleCallback) {
+      cancelIdleCallback(refreshIdle);
+      refreshIdle = requestIdleCallback(() => ScrollTrigger.refresh(), { timeout: 300 });
+      return;
+    }
     refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
   }
 
   const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
   const inactive = () => !enabled || !ScrollTrigger;
 
+  // One ScrollTrigger per group (not per element): it watches the group's pending elements and, as each reaches the
+  // start line (a fraction of the viewport height, 'top 88%' = 0.88; elements already above it count as entered),
+  // hands the ones that arrived together to fire(batch). Positions are live rects, so a section that is still skipped by
+  // content-visibility (no boxes yet) simply stays pending. Returns [trigger] so callers can kill it. Call inside motion.media().
+  const lineOf = (start) => {
+    const m = /(\d+(?:\.\d+)?)\s*%/.exec(String(start));
+    return m ? Number(m[1]) / 100 : /bottom/.test(String(start)) ? 1 : /center/.test(String(start)) ? 0.5 : 0.88;
+  };
+  function enter(els, fire, { start = 'top 88%', batchMax = 8 } = {}) {
+    if (inactive() || !els.length) return [];
+    const pending = new Set(els);
+    const frac = lineOf(start);
+    const check = () => {
+      const limit = window.innerHeight * frac;
+      const ready = [];
+      for (const el of pending) if (el.getClientRects().length && el.getBoundingClientRect().top <= limit) ready.push(el);
+      if (!ready.length) return;
+      ready.forEach((el) => pending.delete(el));
+      for (let i = 0; i < ready.length; i += batchMax) fire(ready.slice(i, i + batchMax));
+      if (!pending.size && st) st.kill();
+    };
+    let st = null;
+    st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: check, onRefresh: check });
+    check();
+    return [st];
+  }
+
   // P2 rise batch: targets fade and rise once as they enter. Call inside motion.media(). Returns the ScrollTriggers.
-  // Phones get 16 px and a tighter stagger. Leaves no inline style behind.
-  function rise(targets, { y, stagger, start = 'top 88%', batchMax = 8 } = {}) {
+  // Phones get 16 px and a tighter stagger. Leaves no inline style behind. also(batch) runs for each batch as it enters.
+  function rise(targets, { y, stagger, start = 'top 88%', batchMax = 8, also } = {}) {
     const els = inactive() ? [] : toArray(targets);
     if (!els.length) return [];
     const phone = env.mob();
     const dist = y ?? (phone ? 16 : 24);
     const gap = stagger ?? (phone ? 0.05 : 0.06);
     gsap.set(els, { autoAlpha: 0, y: dist });
-    return ScrollTrigger.batch(els, {
-      start,
-      once: true,
-      batchMax,
-      onEnter: (batch) => gsap.to(batch, {
+    return enter(els, (batch) => {
+      gsap.to(batch, {
         autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: gap, overwrite: true,
         clearProps: 'opacity,visibility,transform',
-      }),
-    });
+      });
+      if (also) also(batch);   // extra work for the same group, on the same trigger
+    }, { start, batchMax });
   }
 
   // P3 mask reveal: clip-path inset opens once as the element enters; [data-unmask-media] inside settles 1.12 to 1.
@@ -138,18 +170,13 @@ export function initMotion() {
       gsap.set(el, { clipPath: clip(el, inset) });
       gsap.set(media.get(el), { scale: 1.12 });
     });
-    return ScrollTrigger.batch(els, {
-      start,
-      once: true,
-      batchMax: 6,
-      onEnter: (batch) => {
-        gsap.to(batch, {
-          clipPath: (i, el) => clip(el, '0% 0% 0% 0%'), duration: phone ? 0.7 : 0.9, ease: 'expo.out',
-          stagger: 0.08, overwrite: true, clearProps: 'clipPath',
-        });
-        gsap.to(batch.flatMap((el) => media.get(el)), { scale: 1, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' });
-      },
-    });
+    return enter(els, (batch) => {
+      gsap.to(batch, {
+        clipPath: (i, el) => clip(el, '0% 0% 0% 0%'), duration: phone ? 0.7 : 0.9, ease: 'expo.out',
+        stagger: 0.08, overwrite: true, clearProps: 'clipPath',
+      });
+      gsap.to(batch.flatMap((el) => media.get(el)), { scale: 1, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' });
+    }, { start, batchMax: 6 });
   }
 
   // P4 parallax: pictures and blooms only, never text. yPercent -amount to +amount scrubbed over the element's transit.
@@ -174,29 +201,56 @@ export function initMotion() {
     });
   }
 
-  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, rise, unmask, parallax, draw });
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, enter, rise, unmask, parallax, draw });
 
   // Automatic: every [data-reveal="heading"] below the fold rises line by line once, plus the lead that follows it.
   // Headings already on screen at start are left as authored (they may be the LCP text), and SplitText is fetched only
   // when at least one heading is still below the fold, after the page is idle.
   // Each heading is split only when it is within 60 % of a viewport of the fold, so the page pays nothing up front.
+  const leadOf = (heading) => {
+    const head = heading.closest('.section-head');
+    return (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
+  };
   const revealHeadings = () => {
     const below = qsa('[data-reveal="heading"]').filter((h) => h.getBoundingClientRect().top > window.innerHeight * 0.9);
     if (!below.length) return;
-    load('SplitText').then((Split) => {
-      if (!Split) return;
-      below.forEach((heading) => inView(heading, () => media(() => {
-        const trigger = { trigger: heading, start: 'top 85%', once: true };
-        Split.create(heading, {
-          type: 'lines',
-          mask: 'lines',
-          autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
+    // Phones: no SplitText and no line masks (283 split lines on home). The heading and its lead rise as one batch.
+    media('mob', () => {
+      const els = below.flatMap((heading) => [heading, leadOf(heading)]).filter(Boolean);
+      rise([...new Set(els)], { y: 12, stagger: 0.08, start: 'top 85%' });
+    });
+    // Tablet and desktop: SplitText line masks, each heading split when it is within 60 % of a viewport of the fold,
+    // and ONE trigger plays every heading and lead as it enters.
+    media('wide', (ctx) => {
+      let alive = true;
+      const stops = [];
+      load('SplitText').then((Split) => {
+        if (!Split || !alive) return;
+        const players = new Map();
+        const done = new Set();
+        const leads = new Map();
+        ctx.add(() => {
+          below.forEach((heading) => {
+            const lead = leadOf(heading);
+            if (lead) leads.set(heading, gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', paused: true }));
+          });
+          enter(below, (batch) => batch.forEach((heading) => { done.add(heading); players.get(heading)?.(); leads.get(heading)?.play(); }), { start: 'top 85%' });
         });
-        const head = heading.closest('.section-head');
-        const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
-        if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
-      }), { rootMargin: '0px 0px 60% 0px' }));
+        below.forEach((heading) => stops.push(inView(heading, () => ctx.add(() => {
+          if (!alive) return;
+          Split.create(heading, {
+            type: 'lines',
+            mask: 'lines',
+            autoSplit: true,
+            onSplit: (self) => {
+              const tween = gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, paused: true });
+              if (done.has(heading)) tween.progress(1); else players.set(heading, () => tween.play());
+              return tween;
+            },
+          });
+        }), { rootMargin: '0px 0px 60% 0px' })));
+      });
+      return () => { alive = false; stops.forEach((stop) => stop()); };
     });
   };
   if (gsap && ScrollTrigger && !reduced) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(revealHeadings, { timeout: 1500 });

@@ -27,6 +27,17 @@ const registry = {
 const motion = initMotion();
 const ctx = { env, motion, ui: initUi(motion) };
 
+// #team, #faq, #contact and the footer are content-visibility:auto (layout.css, ADR-011 amendment): the first time one of
+// them renders it takes its real height, so the page length changes once. One idle ScrollTrigger refresh follows (the
+// page-long progress scrub ends at the real maximum). `auto` remembers the size afterwards, so this fires once each.
+for (const el of qsa('#team, #faq, #contact, .site-footer')) {
+  el.addEventListener('contentvisibilityautostatechange', (e) => {
+    if (e.skipped || el.dataset.cvSized) return;
+    el.dataset.cvSized = '';
+    motion.refresh({ idle: true });
+  });
+}
+
 async function start(name, root) {
   try {
     if (!registry[name]) throw new Error('no such module');
@@ -103,6 +114,13 @@ function boot() {
 }
 
 async function liquid() {
+  // Phones and touch screens never run the liquid-glass path (liquid.js would only bail out): no request, state "off"
+  // (V4 audit F8). ?liquid=on still forces it for testing.
+  if (!env.desk() && env.params.get('liquid') !== 'on') {
+    document.documentElement.dataset.liquidState = 'off';
+    document.dispatchEvent(new CustomEvent('stories:liquid-state', { detail: 'off' }));
+    return;
+  }
   try {
     const mod = await import('./core/liquid.js');
     await mod.default(ctx);

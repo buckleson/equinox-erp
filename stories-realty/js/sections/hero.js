@@ -59,12 +59,13 @@ function paintStar(img) {
 }
 
 // After the entrance, as the hero leaves: the star sinks 14 % of its height and the skyline settles 20 % of its own
-// (phones 0.6 of that). Decoration only, never text.
+// (not on phones). Decoration only, never text.
 function scrollOut(root, env, motion) {
   if (!motion.enabled || !motion.ScrollTrigger) return;
-  motion.media(() => {
+  // Phones: no scrub at all (decoration only, and every scrub costs style work while scrolling).
+  motion.media('(min-width: 48rem)', () => {
     const { gsap } = motion;
-    const k = env.mob() ? 0.6 : 1;
+    const k = 1;
     const star = qs('.hero__star', root);
     const sky = qs('.hero__sky', root);
     const tl = gsap.timeline({

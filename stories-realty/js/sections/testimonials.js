@@ -11,11 +11,11 @@ export default function init(root, { motion, ui }) {
   motion.media(() => {
     const { gsap } = motion;
     // Row 1 arrives from the right, row 2 from the left (x 60 to 0, fade).
-    const tweens = rows.map((row, i) => gsap.from(row, {
-      x: i % 2 === 0 ? 60 : -60, autoAlpha: 0, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity,visibility',
-      scrollTrigger: { trigger: row, start: 'top 90%', once: true },
-    }));
-    return () => tweens.forEach((t) => t.revert());
+    const tweens = new Map(rows.map((row, i) => [row, gsap.from(row, {
+      x: i % 2 === 0 ? 60 : -60, autoAlpha: 0, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity,visibility', paused: true,
+    })]));
+    const st = motion.enter(rows, (batch) => batch.forEach((row) => tweens.get(row).play()), { start: 'top 90%' });
+    return () => { tweens.forEach((t) => t.revert()); st.forEach((t) => t.kill()); };
   });
 
   // Static rails: keyboard scroll and buttons. Nothing runs, so each row is a region that can be scrolled by key.
