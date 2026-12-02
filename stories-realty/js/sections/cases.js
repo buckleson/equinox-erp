@@ -1,5 +1,5 @@
-// js/sections/cases.js  owner: WS-C
-// The project gallery (V2-PLAN 7.9): filters with the shared indicator and a Flip re-layout, tile reveals
+// js/sections/cases.js  owner: WS-C, v3 WS-3
+// The project tiles on the home block, cases.html and gallery.html (V2-PLAN 7.9, V3-PLAN 3.4 to 3.6): filters with the shared indicator and a Flip re-layout, tile reveals
 // and maquette parallax, and one dialog viewer (Flip-style morph from the tile, keyboard, swipe, focus return).
 import { qs, qsa, on } from '../core/dom.js';
 import { indicator } from '../core/ui.js';
@@ -44,10 +44,10 @@ export default function init(root, { env, motion }) {
   function updateLead(filter) {
     tiles.forEach((tile) => tile.removeAttribute('data-lead'));
     if (filter === 'all') return;
-    const list = shownTiles();
-    const first = list[0];
-    // Under 64rem the filtered grid has two columns: an odd count of one-wide tiles gets a 2 x 2 lead, so no cell is empty.
-    if (first && list.length % 2 === 1 && getComputedStyle(first).getPropertyValue('--cm').trim() === '1') first.setAttribute('data-lead', '');
+    // Under 64rem the filtered grid has two columns. Only the one-wide tiles (--cm 1) can leave a cell empty: when
+    // their count is odd, the first of them becomes a 2 x 2 lead. Two-wide tiles (Elements, strips) are ignored.
+    const narrow = shownTiles().filter((tile) => getComputedStyle(tile).getPropertyValue('--cm').trim() === '1');
+    if (narrow.length % 2 === 1) narrow[0].setAttribute('data-lead', '');
   }
 
   function finishFlip() {
@@ -139,14 +139,15 @@ export default function init(root, { env, motion }) {
     const st = ScrollTrigger.create({ trigger: grid, start: 'top bottom', end: 'bottom top', onUpdate: paint, onRefresh: paint });
     return () => { st.kill(); io.disconnect(); items.forEach((item) => gsap.set(item.img, { clearProps: 'transform' })); };
   }
+  const ctas = qsa('.cases__cta, .page-cta', root);
   motion.media('wide', () => {
-    const triggers = motion.unmask(tiles);
+    const triggers = [...motion.unmask(tiles), ...motion.rise(ctas, { y: 24 })];
     const off = parallaxAll(6);
     motion.refresh();
     return () => { off(); triggers.forEach((st) => st.kill()); };
   });
   motion.media('mob', () => {
-    const triggers = motion.unmask(tiles);
+    const triggers = [...motion.unmask(tiles), ...motion.rise(ctas, { y: 16 })];
     const off = parallaxAll(3.6);
     motion.refresh();
     return () => { off(); triggers.forEach((st) => st.kill()); };

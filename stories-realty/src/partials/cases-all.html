@@ -1,6 +1,49 @@
-<!-- STUB from WS-1, owner WS-3: replace with the full cases.html section (V3-PLAN § 3.5). Keep one h1#cases-title. -->
 <section id="cases" class="section cases cases--page" aria-labelledby="cases-title" data-ground="paper" data-module="cases">
   <div class="container">
-    <h1 id="cases-title" class="section-head__title">Signature case studies &amp; mandates.</h1>
+    <header class="section-head">
+      <p class="kicker">Cases</p>
+      <h1 id="cases-title" class="section-head__title" data-reveal="heading">Signature case studies <em class="accent">&amp; mandates.</em></h1>
+      <p class="section-head__lead">Proven sales results across ultra-luxury, villas, plotted developments, branded residences and hospitality.</p>
+    </header>
+    <div class="cases__bar">
+      <div class="cases__filters" role="group" aria-label="Filter projects">
+        <button class="filter chip" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter chip" type="button" data-filter="current" aria-pressed="false">Current mandates</button>
+        <button class="filter chip" type="button" data-filter="signature" aria-pressed="false">Signature cases</button>
+        <button class="filter chip" type="button" data-filter="results" aria-pressed="false">Sales results</button>
+      </div>
+      <p class="cases__count" data-testid="cases-count" aria-live="polite">Showing 19 projects</p>
+    </div>
+    <div class="cases__grid" data-filter="all">
+      <!-- @include tiles/amberstone.html -->
+      <!-- @include tiles/taj-skyview.html -->
+      <!-- @include tiles/lamborghini-residences.html -->
+      <!-- @include tiles/geethanjali-urban-x.html -->
+      <!-- @include tiles/natura.html -->
+      <!-- @include tiles/makuta.html -->
+      <!-- @include tiles/sterlitee-regal-park.html -->
+      <!-- @include tiles/cradle-of-life.html -->
+      <!-- @include tiles/endeavour-groups.html -->
+      <!-- @include tiles/earth-aroma.html -->
+      <!-- @include tiles/swasya-living.html -->
+      <!-- @include tiles/sanghavi-eshan.html -->
+      <!-- @include tiles/pura-vida-villas.html -->
+      <!-- @include tiles/vibez-estates.html -->
+      <!-- @include tiles/lifestyle-housing.html -->
+      <!-- @include tiles/homebee-stays.html -->
+      <!-- @include tiles/elements.html -->
+      <!-- @include tiles/olympia-group.html -->
+      <!-- @include tiles/artha-axiom.html -->
+    </div>
+    <p class="cases__empty" hidden>No projects match this filter.</p>
+    <div class="page-cta">
+      <p class="page-cta__line">Let’s write your project’s next story.</p>
+      <div class="page-cta__actions">
+        <a class="btn btn--primary" href="#contact" data-testid="page-cta-work">Work with us<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+        <a class="link" href="gallery.html" data-testid="page-cta-link" data-draft>Open the project gallery</a>
+      </div>
+    </div>
   </div>
+
+  <!-- @include shared/case-viewer.html -->
 </section>

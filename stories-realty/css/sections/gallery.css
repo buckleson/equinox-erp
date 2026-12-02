@@ -1,3 +1,40 @@
-/* STUB from WS-1, owner WS-3: gallery collage styles (V3-PLAN § 3.6). */
+/* gallery: the collage on gallery.html (V3-PLAN 3.6). Same tiles, same viewer, same module as the cases page, with
+   no filter group. Visual first: the glass plate shrinks to the name, the facts live in the viewer. Spans come from
+   the tile partials (--gc/--gr on 12 columns, --cm/--rm on 2 columns under 64rem). */
 @layer sections {
+  .gallery .gallery__grid { gap: var(--space-xs); }
+
+  @media (min-width: 64rem) {
+    .cases.gallery .gallery__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .cases.gallery .gallery__grid .case { grid-column: span var(--gc); grid-row: span var(--gr); }
+  }
+
+  /* Plate: the name only (status and outcome come back in the viewer, cloned from the tile). */
+  html.js .gallery .case__status,
+  html.js .gallery .case__outcome,
+  html.js .gallery .case__more { display: none; }
+  .gallery .case__plate { padding: var(--space-xs) var(--space-sm); }
+  .gallery .case--strip .case__plate { padding: var(--space-xs) var(--space-sm); }
+  @media (min-width: 48rem) {
+    .gallery .case { padding: var(--space-sm); }
+    .gallery .case__plate { padding: var(--space-sm) var(--space-md); }
+    .gallery .case--strip .case__plate { padding: var(--space-xs) var(--space-md); }
+  }
+
+  /* Wordmarks at 1.25 times their size on the cases page. */
+  .gallery .case__word { font-size: clamp(2.1rem, min(26cqw, calc(170cqw / var(--n, 8))), 8.125rem); }
+  .gallery .case__word--strip { font-size: clamp(2.5rem, min(22.5cqw, calc(137cqw / var(--n, 8))), 6.25rem); }
+
+  /* The model gets the room the plate gave back. */
+  .gallery .case { --model-bottom: 3.5rem; }
+  @media (min-width: 48rem) { .gallery .case { --model-bottom: 4.5rem; } }
+
+  /* Hover (fine pointer): the maquette settles up and grows a little, the plate lifts 2 px. */
+  @media (hover: hover) and (pointer: fine) {
+    .gallery .case__plate { transition: transform 300ms var(--ease-out); }
+    .gallery .case:hover .case__plate { transform: translateY(-2px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gallery .case__plate, .gallery .case:hover .case__plate { transform: none; transition: none; }
+  }
 }

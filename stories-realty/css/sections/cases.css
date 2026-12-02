@@ -1,11 +1,24 @@
-/* cases: the project gallery (bento of designed tiles) and its viewer (lightbox). WS-C, V2-PLAN 7.9 and 8.7.
-   Spans per tile live in the partial (--c/--r for All, --c-f/--r-f under a filter, --cm/--rm under 64rem),
-   so the CSS never encodes a layout of its own. */
+/* cases: the project tiles (bento of designed tiles) and the viewer (lightbox). V2-PLAN 7.9 and 8.7, V3-PLAN 3.4 to 3.6, 3.9.
+   Used by the home block (3 tiles), cases.html (19 tiles, filters) and gallery.html (collage, gallery.css).
+   Spans per tile live in the tile partial (--c/--r for All, --c-f/--r-f under a filter, --cm/--rm under 64rem,
+   --gc/--gr for the gallery collage), so the CSS never encodes a layout of its own. */
 @layer sections {
   .cases {
     --plinth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 360'%3E%3Cg fill='%23fcfbf8' stroke='%238b8f93' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M240 170L390 245L240 320L90 245Z'/%3E%3Cpath fill='%23e3dfd5' d='M90 245L240 320V334L90 259ZM390 245L240 320V334L390 259Z'/%3E%3Cpath d='M200 175L240 195L200 215L160 195Z'/%3E%3Cpath fill='%23e3dfd5' d='M160 195L200 215V265L160 245ZM240 195L200 215V265L240 245Z'/%3E%3Cpath d='M290 208L324 225L290 242L256 225Z'/%3E%3Cpath fill='%23e3dfd5' d='M256 225L290 242V272L256 255ZM324 225L290 242V272L324 255Z'/%3E%3Cpath d='M262 262L284 273L262 284L240 273Z'/%3E%3C/g%3E%3C/svg%3E");
     --plinth-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 360'%3E%3Cg fill='%231b3650' stroke='%237f8e9c' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M240 170L390 245L240 320L90 245Z'/%3E%3Cpath fill='%2313293e' d='M90 245L240 320V334L90 259ZM390 245L240 320V334L390 259Z'/%3E%3Cpath d='M200 175L240 195L200 215L160 195Z'/%3E%3Cpath fill='%2313293e' d='M160 195L200 215V265L160 245ZM240 195L200 215V265L240 245Z'/%3E%3Cpath d='M290 208L324 225L290 242L256 225Z'/%3E%3Cpath fill='%2313293e' d='M256 225L290 242V272L256 255ZM324 225L290 242V272L324 255Z'/%3E%3Cpath d='M262 262L284 273L262 284L240 273Z'/%3E%3C/g%3E%3C/svg%3E");
   }
+
+  /* ---- Head (home block and cases.html): kicker, heading with the accent half, lead ---- */
+  .cases .kicker { font-family: var(--font-body); font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-muted); }
+  .cases .accent, .gallery .accent { font-style: normal; color: var(--color-champagne-deep); }
+  .cases h1.section-head__title, .gallery h1.section-head__title {
+    max-width: 22ch;
+    font-size: var(--text-section);
+    line-height: var(--lh-section);
+    letter-spacing: var(--track-section);
+  }
+  /* Sub-pages: the fixed header sits over the top of the page, so the section starts below it. */
+  .cases--page, .gallery { padding-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + var(--section-pad-tight)); }
 
   /* ---- Bar: filters with the shared indicator, and the live count ---- */
   .cases__bar {
@@ -32,6 +45,7 @@
   @media (min-width: 48rem) { .cases__grid { gap: var(--gap); } }
   .cases__grid { position: relative; }
   .case { grid-column: span var(--cm, 1); grid-row: span var(--rm, 2); }
+  /* The 12-column spans and the filtered 2-column lead only exist where there is a filtered or full grid. */
   .case.is-off { display: none; }
   @media (max-width: 63.99rem) {
     .cases__grid:not([data-filter="all"]) .case[data-lead] { grid-column: span 2; grid-row: span 2; }
@@ -40,6 +54,61 @@
     .cases__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
     .cases__grid[data-filter="all"] .case { grid-column: span var(--c); grid-row: span var(--r); }
     .cases__grid:not([data-filter="all"]) .case { grid-column: span var(--c-f); grid-row: span var(--r-f); }
+  }
+
+  /* ---- Home block (V3-PLAN 3.4): three tiles, 3 columns on desktop, Earth Aroma 2 x 2 on tablet, one column on phones ---- */
+  .cases.cases--home .cases__grid { grid-template-columns: minmax(0, 1fr); }
+  .cases.cases--home .cases__grid .case { grid-column: 1; grid-row: span 2; }
+  @media (min-width: 48rem) {
+    .cases.cases--home .cases__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cases.cases--home .cases__grid .case { grid-column: span 1; }
+    .cases.cases--home .cases__grid .case:first-child { grid-column: span 2; grid-row: span 2; }
+  }
+  @media (min-width: 64rem) {
+    .cases.cases--home .cases__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .cases.cases--home .cases__grid .case,
+    .cases.cases--home .cases__grid .case:first-child { grid-column: span 4; grid-row: span 3; }
+  }
+  .cases__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md) var(--space-xl);
+    margin-top: var(--space-xl);
+  }
+  @media (max-width: 47.99rem) {
+    .cases__cta { flex-direction: column; align-items: stretch; text-align: center; }
+    .cases__cta .btn { justify-content: center; }
+    .cases__cta .link { align-self: center; }
+  }
+  .cases__cta .link, .page-cta__actions .link { display: inline-flex; align-items: center; min-height: var(--tap-min); }
+
+  /* ---- Page CTA (cases.html and gallery.html, V3-PLAN 3.9) ---- */
+  .page-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg) var(--space-xl);
+    margin-top: var(--space-3xl);
+    padding-top: var(--space-xl);
+    border-top: 1px solid var(--color-rule);
+  }
+  .page-cta__line {
+    max-width: 22ch;
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    font-size: var(--text-figure-s);
+    line-height: var(--lh-section);
+    letter-spacing: var(--track-section);
+    text-wrap: balance;
+  }
+  .page-cta__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-xl); }
+  @media (max-width: 47.99rem) {
+    .page-cta { flex-direction: column; align-items: stretch; }
+    .page-cta__actions { flex-direction: column; align-items: stretch; text-align: center; }
+    .page-cta__actions .btn { justify-content: center; }
+    .page-cta__actions .link { align-self: center; }
   }
 
   /* ---- Tile: a mesh, a maquette on its plinth, a glass plate (one stretched button opens the viewer) ---- */
@@ -258,7 +327,8 @@
 
   /* ---- JS off: a plain responsive list, every fact visible ---- */
   html:not(.js) .cases__grid { grid-auto-rows: auto; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
-  html:not(.js) .case { grid-column: auto; grid-row: auto; display: grid; padding: 0; }
+  html:not(.js) .cases__grid .case { grid-column: auto; grid-row: auto; }
+  html:not(.js) .case { display: grid; padding: 0; }
   html:not(.js) .case__visual { position: relative; z-index: 0; aspect-ratio: 4 / 3; }
   html:not(.js) .case__model { inset: var(--space-md); }
   html:not(.js) .case__plate { position: relative; align-self: stretch; margin: var(--space-sm); }
