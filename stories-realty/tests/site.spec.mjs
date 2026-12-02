@@ -1630,7 +1630,7 @@ test('SEC-HOME-02', 'both hero CTAs are above the fold at 320x568, 390x844, 768x
 });
 // ───── HERO BAND, TICKER, SKYLINE, COUNTER (client's own hero design) ─────
 
-const TICKER_STATS = [['₹1000+ Cr', 'Every year · 2023 | 2024 | 2025'], ['₹100 Cr', 'Monthly streak × 4 months'], ['10+', 'Geographies'], ['1/60', 'Selective hiring'], ['5000+', 'Channel partners'], ['₹250 Cr', 'NRI revenues · 2 years'], ['300+', 'Hospitality brands'], ['20+ Yrs', 'Leadership experience']];
+const TICKER_STATS = [['₹1,000+ Cr', 'Every year, 2023 to 2025'], ['₹100 Cr', 'Monthly streak, 4 months'], ['10+', 'Geographies'], ['1/60', 'Selective hiring'], ['5,000+', 'Channel partners'], ['₹250 Cr', 'NRI revenues, 2 years'], ['300+', 'Hospitality brands'], ['20+ Yrs', 'Leadership experience']];
 const tickerState = (P) => ev(P, () => {
   const root = document.querySelector('[data-testid="hero-ticker"]'); if (!root) return null;
   const m = root.querySelector('[data-marquee]');
