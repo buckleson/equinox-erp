@@ -27,15 +27,27 @@ const registry = {
 const motion = initMotion();
 const ctx = { env, motion, ui: initUi(motion) };
 
-// #team, #faq, #contact and the footer are content-visibility:auto (layout.css, ADR-011 amendment): the first time one of
-// them renders it takes its real height, so the page length changes once. One idle ScrollTrigger refresh follows (the
-// page-long progress scrub ends at the real maximum). `auto` remembers the size afterwards, so this fires once each.
-for (const el of qsa('#team, #faq, #contact, .site-footer')) {
-  el.addEventListener('contentvisibilityautostatechange', (e) => {
-    if (e.skipped || el.dataset.cvSized) return;
-    el.dataset.cvSized = '';
-    motion.refresh({ idle: true });
-  });
+// #team, #faq, #contact and the footer are content-visibility:auto (layout.css, ADR-011 amendment). A skipped section is
+// laid out at its 1,000 px estimate until it renders, so a jump to it (nav, hash, dock) would land on that estimate and the
+// page length would change as the visitor scrolls. After boot the four sections are laid out once with content-visibility:
+// visible (no paint, one forced layout) and each real height is written back as its `contain-intrinsic-size`: the page
+// length is final and nothing moves when a section later scrolls into view. Re-run when the width changes (heights are
+// per width).
+const CV_SECTIONS = '#team, #faq, #contact, .site-footer';
+function measureSections() {
+  const { ScrollTrigger } = motion;
+  if (ScrollTrigger && ScrollTrigger.isScrolling()) { setTimeout(measureSections, 300); return; }   // a refresh would cancel a running smooth scroll
+  const els = qsa(CV_SECTIONS);
+  els.forEach((el) => { el.style.contentVisibility = 'visible'; el.style.containIntrinsicBlockSize = ''; });
+  if (ScrollTrigger) ScrollTrigger.refresh();   // every trigger and reveal reads its real position while the four sections are rendered
+  const heights = els.map((el) => { const cs = getComputedStyle(el); return el.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); });
+  els.forEach((el, i) => { el.style.contentVisibility = ''; el.style.containIntrinsicBlockSize = `auto ${heights[i]}px`; });
+}
+function watchSections() {
+  const run = () => (window.requestIdleCallback || setTimeout)(measureSections);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(run);
+  let width = window.innerWidth;
+  new ResizeObserver(() => { if (window.innerWidth !== width) { width = window.innerWidth; run(); } }).observe(document.documentElement);
 }
 
 async function start(name, root) {
@@ -118,7 +130,6 @@ async function liquid() {
   // (V4 audit F8). ?liquid=on still forces it for testing.
   if (!env.desk() && env.params.get('liquid') !== 'on') {
     document.documentElement.dataset.liquidState = 'off';
-    document.dispatchEvent(new CustomEvent('stories:liquid-state', { detail: 'off' }));
     return;
   }
   try {
@@ -130,5 +141,6 @@ async function liquid() {
 }
 
 boot();
+watchSections();
 if (document.readyState === 'complete') liquid();
 else window.addEventListener('load', liquid, { once: true });

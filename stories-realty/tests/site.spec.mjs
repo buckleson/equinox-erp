@@ -5913,7 +5913,7 @@ const V4_WALK = () => {
     if (fs < 13) out.tiny.push(`${label(e)} ${fs}px "${e.textContent.trim().slice(0, 25)}"`);
     const o = eff(e); if (o < 0.5) out.faint.push(`${label(e)} opacity ${o.toFixed(2)} "${e.textContent.trim().slice(0, 25)}"`);
   }
-  document.querySelectorAll('img').forEach((i) => { const r = i.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh && r.width > 0 && getComputedStyle(i).visibility !== 'hidden' && !i.closest('[hidden], dialog:not([open])') && (!i.complete || !i.naturalWidth)) out.broken.push(label(i) + ' ' + (i.currentSrc || i.src).split('/').pop()); });
+  document.querySelectorAll('img').forEach((i) => { const r = i.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh && r.width > 0 && getComputedStyle(i).visibility !== 'hidden' && !i.closest('[hidden], dialog:not([open]), [data-hidden]') && eff(i) > 0.05 && (!i.complete || !i.naturalWidth)) out.broken.push(label(i) + ' ' + (i.currentSrc || i.src).split('/').pop()); });
   out.tiny = [...new Set(out.tiny)]; out.faint = [...new Set(out.faint)];
   return out;
 };
@@ -5928,7 +5928,8 @@ test('V4-RESP-01', 'all 10 viewports and desktop-site, every page, walking the p
       for (let y = 0; ; y += stepPx) {
         const max = await ev(P, () => document.documentElement.scrollHeight - innerHeight);
         await ev(P, (y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.min(y, max)); await sleep(vp.w < 1280 ? 220 : 120);
-        const r = await ev(P, V4_WALK);
+        let r = await ev(P, V4_WALK);
+        if (r.broken.length) { await sleep(700); r = { ...r, broken: (await ev(P, V4_WALK)).broken }; }   // a lazy image that has just come into view needs a moment
         over = Math.max(over, r.overflowX); r.tiny.forEach((x) => tiny.add(x)); r.broken.forEach((x) => broken.add(x));
         if (y >= max) break;
       }

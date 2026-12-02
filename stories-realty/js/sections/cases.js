@@ -59,37 +59,27 @@ export default function init(root, { env, motion }) {
   // 350 to 490 ms at 4x CPU). A fine pointer on a wide screen still gets Flip, but only for the tiles that stay (the
   // leaving ones are hidden at once, the entering ones fade in), so the measured set is the tiles that really move.
   // The ScrollTrigger refresh waits for idle time either way.
-  const flipOk = () => anim() && Boolean(Flip) && env.finePointer && !env.mob();
-
   function apply(filter, animate) {
     finishFlip();
-    const play = animate && flipOk();
+    const fine = animate && anim() && Flip && env.finePointer && !env.mob();
     const matches = (tile) => filter === 'all' || tile.dataset.category === filter;
     const entering = tiles.filter((tile) => matches(tile) && !isShown(tile));
-    const staying = play ? tiles.filter((tile) => matches(tile) && isShown(tile)) : [];
-    const state = play && staying.length ? Flip.getState(staying) : null;
-    let shown = 0;
+    const staying = fine ? tiles.filter((tile) => matches(tile) && isShown(tile)) : [];
+    const state = staying.length ? Flip.getState(staying) : null;
     for (const tile of tiles) {
       const match = matches(tile);
-      if (match) { shown += 1; tile.hidden = false; }
+      tile.hidden = !match;
       tile.classList.toggle('is-off', !match);
-      if (!match) tile.hidden = true;
     }
+    const shown = tiles.filter(matches).length;
     grid.dataset.filter = filter;
     updateLead(filter);
     if (count) count.textContent = `Showing ${shown} ${shown === 1 ? 'project' : 'projects'}`;
     if (empty) empty.hidden = shown !== 0;
-
-    if (entering.length && animate && anim()) {
-      gsap.fromTo(entering, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out', clearProps: 'opacity' });
-    }
-    const finish = () => {
-      flip = null;
-      motion.refresh({ idle: true });
-    };
-    if (!play || !state) { finish(); return; }
-
-    flip = Flip.from(state, { duration: 0.45, ease: 'power3.inOut', onComplete: finish });
+    if (entering.length && animate && anim()) gsap.fromTo(entering, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out', clearProps: 'opacity' });
+    const finish = () => { flip = null; motion.refresh({ idle: true }); };
+    if (state) flip = Flip.from(state, { duration: 0.45, ease: 'power3.inOut', onComplete: finish });
+    else finish();
   }
 
   for (const button of buttons) {

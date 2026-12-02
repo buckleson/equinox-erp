@@ -130,26 +130,28 @@ function initMotion() {
   const toArray = (targets) => (typeof targets === 'string' ? qsa(targets) : gsap.utils.toArray(targets));
   const inactive = () => !enabled || !ScrollTrigger;
 
-  const lineOf = (start) => {
-    const m = /(\d+(?:\.\d+)?)\s*%/.exec(String(start));
-    return m ? Number(m[1]) / 100 : /bottom/.test(String(start)) ? 1 : /center/.test(String(start)) ? 0.5 : 0.88;
-  };
+  const lineOf = (start) => (/(\d+)\s*%/.exec(start)?.[1] ?? (/bottom/.test(start) ? 100 : 88)) / 100;
   function enter(els, fire, { start = 'top 88%', batchMax = 8 } = {}) {
     if (inactive() || !els.length) return [];
     const pending = new Set(els);
     const frac = lineOf(start);
+    const top = new Map();
     const check = () => {
-      const limit = window.innerHeight * frac;
+      const limit = window.scrollY + window.innerHeight * frac;
       const ready = [];
-      for (const el of pending) if (el.getClientRects().length && el.getBoundingClientRect().top <= limit) ready.push(el);
+      for (const el of pending) {
+        if (!top.has(el)) top.set(el, el.getClientRects().length ? el.getBoundingClientRect().top + window.scrollY : NaN);
+        if (top.get(el) <= limit) ready.push(el);
+      }
       if (!ready.length) return;
       ready.forEach((el) => pending.delete(el));
       for (let i = 0; i < ready.length; i += batchMax) fire(ready.slice(i, i + batchMax));
       if (!pending.size && st) st.kill();
     };
+    const remeasure = () => { top.clear(); check(); };
     let st = null;
-    st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: check, onRefresh: check });
-    check();
+    st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: check, onRefresh: remeasure });
+    remeasure();
     return [st];
   }
 
@@ -200,17 +202,7 @@ function initMotion() {
     });
   }
 
-  function draw(paths, { trigger, duration = 1.2, stagger = 0.1, start = 'top 85%', ease = 'power2.inOut' } = {}) {
-    const els = inactive() || !DrawSVGPlugin ? [] : toArray(paths);
-    if (!els.length) return null;
-    return gsap.fromTo(els, { drawSVG: '0% 0%' }, {
-      drawSVG: '0% 100%', duration, ease, stagger,
-      scrollTrigger: { trigger: trigger || els[0], start, once: true },
-      onComplete: () => gsap.set(els, { clearProps: 'strokeDasharray,strokeDashoffset' }),
-    });
-  }
-
-  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, enter, rise, unmask, parallax, draw });
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, enter, rise, unmask, parallax });
 
   const leadOf = (heading) => {
     const head = heading.closest('.section-head');
@@ -228,15 +220,14 @@ function initMotion() {
       const stops = [];
       load('SplitText').then((Split) => {
         if (!Split || !alive) return;
-        const players = new Map();
-        const done = new Set();
+        const plays = new Map();   // heading -> its line tween, or true once it has entered before it was split
         const leads = new Map();
         ctx.add(() => {
           below.forEach((heading) => {
             const lead = leadOf(heading);
             if (lead) leads.set(heading, gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', paused: true }));
           });
-          enter(below, (batch) => batch.forEach((heading) => { done.add(heading); players.get(heading)?.(); leads.get(heading)?.play(); }), { start: 'top 85%' });
+          enter(below, (batch) => batch.forEach((heading) => { const tween = plays.get(heading); if (tween) tween.play(); else plays.set(heading, true); leads.get(heading)?.play(); }), { start: 'top 85%' });
         });
         below.forEach((heading) => stops.push(inView(heading, () => ctx.add(() => {
           if (!alive) return;
@@ -246,7 +237,8 @@ function initMotion() {
             autoSplit: true,
             onSplit: (self) => {
               const tween = gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, paused: true });
-              if (done.has(heading)) tween.progress(1); else players.set(heading, () => tween.play());
+              if (plays.get(heading) === true) tween.progress(1);
+              plays.set(heading, tween);
               return tween;
             },
           });
@@ -1279,37 +1271,27 @@ function init(root, { env, motion }) {
     if (flip) { flip.progress(1); flip = null; }
   }
 
-  const flipOk = () => anim() && Boolean(Flip) && env.finePointer && !env.mob();
-
   function apply(filter, animate) {
     finishFlip();
-    const play = animate && flipOk();
+    const fine = animate && anim() && Flip && env.finePointer && !env.mob();
     const matches = (tile) => filter === 'all' || tile.dataset.category === filter;
     const entering = tiles.filter((tile) => matches(tile) && !isShown(tile));
-    const staying = play ? tiles.filter((tile) => matches(tile) && isShown(tile)) : [];
-    const state = play && staying.length ? Flip.getState(staying) : null;
-    let shown = 0;
+    const staying = fine ? tiles.filter((tile) => matches(tile) && isShown(tile)) : [];
+    const state = staying.length ? Flip.getState(staying) : null;
     for (const tile of tiles) {
       const match = matches(tile);
-      if (match) { shown += 1; tile.hidden = false; }
+      tile.hidden = !match;
       tile.classList.toggle('is-off', !match);
-      if (!match) tile.hidden = true;
     }
+    const shown = tiles.filter(matches).length;
     grid.dataset.filter = filter;
     updateLead(filter);
     if (count) count.textContent = `Showing ${shown} ${shown === 1 ? 'project' : 'projects'}`;
     if (empty) empty.hidden = shown !== 0;
-
-    if (entering.length && animate && anim()) {
-      gsap.fromTo(entering, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out', clearProps: 'opacity' });
-    }
-    const finish = () => {
-      flip = null;
-      motion.refresh({ idle: true });
-    };
-    if (!play || !state) { finish(); return; }
-
-    flip = Flip.from(state, { duration: 0.45, ease: 'power3.inOut', onComplete: finish });
+    if (entering.length && animate && anim()) gsap.fromTo(entering, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out', clearProps: 'opacity' });
+    const finish = () => { flip = null; motion.refresh({ idle: true }); };
+    if (state) flip = Flip.from(state, { duration: 0.45, ease: 'power3.inOut', onComplete: finish });
+    else finish();
   }
 
   for (const button of buttons) {
@@ -2263,12 +2245,21 @@ const registry = {
 const motion = initMotion();
 const ctx = { env, motion, ui: initUi(motion) };
 
-for (const el of qsa('#team, #faq, #contact, .site-footer')) {
-  el.addEventListener('contentvisibilityautostatechange', (e) => {
-    if (e.skipped || el.dataset.cvSized) return;
-    el.dataset.cvSized = '';
-    motion.refresh({ idle: true });
-  });
+const CV_SECTIONS = '#team, #faq, #contact, .site-footer';
+function measureSections() {
+  const { ScrollTrigger } = motion;
+  if (ScrollTrigger && ScrollTrigger.isScrolling()) { setTimeout(measureSections, 300); return; }   // a refresh would cancel a running smooth scroll
+  const els = qsa(CV_SECTIONS);
+  els.forEach((el) => { el.style.contentVisibility = 'visible'; el.style.containIntrinsicBlockSize = ''; });
+  if (ScrollTrigger) ScrollTrigger.refresh();   // every trigger and reveal reads its real position while the four sections are rendered
+  const heights = els.map((el) => { const cs = getComputedStyle(el); return el.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); });
+  els.forEach((el, i) => { el.style.contentVisibility = ''; el.style.containIntrinsicBlockSize = `auto ${heights[i]}px`; });
+}
+function watchSections() {
+  const run = () => (window.requestIdleCallback || setTimeout)(measureSections);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(run);
+  let width = window.innerWidth;
+  new ResizeObserver(() => { if (window.innerWidth !== width) { width = window.innerWidth; run(); } }).observe(document.documentElement);
 }
 
 async function start(name, root) {
@@ -2343,7 +2334,6 @@ function boot() {
 async function liquid() {
   if (!env.desk() && env.params.get('liquid') !== 'on') {
     document.documentElement.dataset.liquidState = 'off';
-    document.dispatchEvent(new CustomEvent('stories:liquid-state', { detail: 'off' }));
     return;
   }
   try {
@@ -2355,5 +2345,6 @@ async function liquid() {
 }
 
 boot();
+watchSections();
 if (document.readyState === 'complete') liquid();
 else window.addEventListener('load', liquid, { once: true });
