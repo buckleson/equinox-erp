@@ -1,5 +1,5 @@
-/* footer (V2-PLAN 7.18): navy mast. Brand row with the star mark and a live-text wordmark, three link columns,
-   locations, legal and credits, then the giant champagne sign-off (Watermelon footer-22). */
+/* footer (V2-PLAN 7.18): navy mast. Brand row with the dark-colourway logo artwork, three link columns,
+   locations, legal and credits. The giant typed sign-off is gone (it retyped the wordmark; brand book 01). */
 @layer sections {
   .site-footer {
     --footer-clear: calc(var(--dock-h) + var(--space-xs) + env(safe-area-inset-bottom) + var(--space-lg));
@@ -27,16 +27,8 @@
     color: var(--color-on-navy);
     text-decoration: none;
   }
-  .footer__mark { width: 3rem; height: 3rem; }
-  .footer__word { display: inline-flex; align-items: baseline; gap: var(--space-xs); }
-  .footer__home .wordmark { color: var(--color-on-navy); font-size: 1.5rem; }
-  .footer__realty {
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: 1.5rem;
-    letter-spacing: -0.01em;
-    color: var(--color-champagne);
-  }
+  /* Dark colourway artwork on navy; clear space 1x is the footer's own padding and the gap below. Minimum 160px. */
+  .footer__logo { display: block; width: clamp(11rem, 14vw, 15rem); height: auto; max-width: none; filter: none; }
   .footer__tagline {
     max-width: 28ch;
     font-family: var(--font-display);
@@ -74,24 +66,6 @@
   .footer__legal { display: grid; gap: var(--space-2xs); }
   .footer__legal p { max-width: none; font-size: var(--text-xs); color: var(--color-on-navy-muted); }
 
-  /* The sign-off: font size scales with the viewport (never a 100vw width); the sheet clips what is below the baseline. */
-  .footer__sign {
-    max-width: none;
-    margin: var(--space-md) 0 0;
-    font-family: var(--font-display);
-    font-weight: var(--weight-strong);
-    font-size: clamp(4rem, 26vw, 24rem);
-    line-height: 0.8;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    text-align: center;
-    color: var(--color-champagne-a35);
-    -webkit-mask-image: linear-gradient(180deg, var(--color-mask) 35%, transparent 100%);
-    mask-image: linear-gradient(180deg, var(--color-mask) 35%, transparent 100%);
-    user-select: none;
-    pointer-events: none;
-  }
-
   @media (min-width: 48rem) {
     .footer__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .footer__legal { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
@@ -100,6 +74,6 @@
     .site-footer .container { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: var(--space-2xl); }
     .footer__brand { grid-column: 1 / 6; align-content: start; }
     .footer__cols { grid-column: 6 / -1; }
-    .footer__locations, .footer__legal, .footer__sign { grid-column: 1 / -1; }
+    .footer__locations, .footer__legal { grid-column: 1 / -1; }
   }
 }

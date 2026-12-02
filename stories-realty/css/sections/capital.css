@@ -55,7 +55,7 @@
     font-family: var(--font-display);
     font-weight: var(--weight-strong);
     font-size: var(--text-title);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     text-align: right;
     white-space: nowrap;
   }

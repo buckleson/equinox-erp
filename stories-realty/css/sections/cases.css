@@ -9,7 +9,7 @@
   }
 
   /* ---- Head (home block and cases.html): kicker, heading with the accent half, lead ---- */
-  .cases .kicker { font-family: var(--font-body); font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-muted); }
+  .cases .kicker { font-family: var(--font-label); letter-spacing: 0.06em; font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-muted); }
   .cases .accent, .gallery .accent { font-style: normal; color: var(--color-champagne-deep); }
   .cases h1.section-head__title, .gallery h1.section-head__title {
     max-width: 22ch;
@@ -32,7 +32,7 @@
   .cases__filters { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   html:not(.js) .cases__filters { display: none; }
   .filter { flex: 0 0 auto; white-space: nowrap; font-size: var(--text-md); padding-inline: var(--space-lg); }
-  .cases__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+  .cases__count { font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: lining-nums tabular-nums; color: var(--color-muted); }
   .cases__empty { padding: var(--space-xl); text-align: center; color: var(--color-ink-2); }
 
   /* ---- Grid: 2 columns under 64rem (DOM order, no dense), 12 columns from 64rem ---- */
@@ -218,7 +218,7 @@
     margin-bottom: var(--space-2xs);
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     line-height: var(--lh-tight);
     color: var(--color-ink-2);
   }
@@ -258,7 +258,7 @@
     font-size: 1.375rem;
     line-height: var(--lh-display);
     letter-spacing: var(--track-section);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-steel-strong);
   }
   .case[data-mesh="dark"] .case__outcome { color: var(--color-champagne); }
@@ -474,7 +474,7 @@
     font-weight: var(--weight-strong);
     font-size: var(--text-figure-s);
     line-height: var(--lh-display);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-steel-strong);
   }
   .viewer__outcome:empty { display: none; }
@@ -505,7 +505,7 @@
     backdrop-filter: var(--blur-chrome);
     box-shadow: var(--shadow-chrome);
   }
-  .viewer__count { min-width: 4.5rem; text-align: center; font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+  .viewer__count { min-width: 4.5rem; text-align: center; font-size: var(--text-sm); font-weight: var(--weight-strong); font-variant-numeric: lining-nums tabular-nums; color: var(--color-ink); }
   .viewer__nav, .viewer__close {
     display: inline-grid;
     place-items: center;

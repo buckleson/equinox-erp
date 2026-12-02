@@ -3,6 +3,8 @@
    Tablet: two columns of horizontal cards; phones: one column. Hover: champagne border, a champagne wash, a 1px lift. */
 @layer sections {
   .team .kicker {
+    font-family: var(--font-label);
+    letter-spacing: 0.06em;
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: var(--lh-tight);
@@ -82,7 +84,7 @@
     font-weight: var(--weight-display);
     font-size: var(--text-md);
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-on-navy);
     white-space: nowrap;
   }

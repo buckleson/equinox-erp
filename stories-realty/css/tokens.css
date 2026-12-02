@@ -1,4 +1,4 @@
-/* Hallmark · v2.0.0 · theme: custom (by request) · redesign: full · idea: "the model room: a developer's sales gallery where the work is shown as architect's models" · vibe: "warm porcelain, star-steel and champagne; architect's maquettes under glass" · paper: warm porcelain · display: Anek Latin 500 · body: Figtree · accent: star-steel · posture: full palette (field navy, signal steel, seal champagne) · hero: stage, text left, glass stage with the finished STORIES building right · nav: floating glass pill with progress hairline; top bar plus bottom dock on mobile · footer: navy mast with wordmark sign-off · job: hire · signature: the STORIES Model building assembling storey by storey (Anatomy figure) · imagery: Anatomy isometric figures and maquettes from real facts, diagrams of real data, no photographs (optional slots injected at build) · copy: verbatim (client copy from CONTENT.md, drafts marked) */
+/* Hallmark · v2.0.0 · theme: custom (by request) · redesign: full · idea: "the model room: a developer's sales gallery where the work is shown as architect's models" · vibe: "warm porcelain, star-steel and champagne; architect's maquettes under glass" · paper: warm porcelain · display: Playfair Display 500 · labels: Montserrat · body: Roboto · accent: star-steel · posture: full palette (field navy, signal steel, seal champagne) · hero: stage, text left, glass stage with the finished STORIES building right · nav: floating glass pill with progress hairline; top bar plus bottom dock on mobile · footer: navy mast with wordmark sign-off · job: hire · signature: the STORIES Model building assembling storey by storey (Anatomy figure) · imagery: Anatomy isometric figures and maquettes from real facts, diagrams of real data, no photographs (optional slots injected at build) · copy: verbatim (client copy from CONTENT.md, drafts marked) */
 /* Hallmark · pre-emit critique: P4 H4 E5 S5 R4 V5 · weakest: P, a long client IA; every section has its own composition and a picture or motion */
 /* Hallmark · waive 29 · glass recipes G1 to G5 always over a mesh, figure or navy ground; blooms static, never under running text · the client asks for glassmorphism on this page */
 /* Hallmark · waive 80 · isometric Anatomy figures and maquettes: every part maps to a real stage, desk or typology from CONTENT.md · the client asked for Anatomy figures and decided against photographs */
@@ -8,38 +8,16 @@
 /* Layer order, declared once. Every other stylesheet wraps its rules in one of these. */
 @layer reset, tokens, base, layout, components, figure, chrome, sections, liquid, utilities;
 
-/* Fonts: self-hosted, ADR-004. url() is relative to css/site.css. */
-@font-face {
-  font-family: "Anek Latin";
-  src: url("../assets/fonts/anek-latin-wdth87-wght500-600-latin.woff2") format("woff2");
-  font-weight: 500 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Figtree";
-  src: url("../assets/fonts/figtree-wght400-600-latin.woff2") format("woff2");
-  font-weight: 400 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Figtree";
-  src: url("../assets/fonts/figtree-wght400-600-latin-ext.woff2") format("woff2");
-  font-weight: 400 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-/* Hero serif: Cormorant Garamond latin, OFL; 500 and 500 italic are preloaded. */
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+/* Fonts: self-hosted from npm @fontsource (SIL OFL), latin woff2. url() is relative to css/site.css.
+   Playfair Display = display and headings; Montserrat = labels, eyebrows, buttons, caps; Roboto = body.
+   Five files in all (Playfair 500 and 400 italic, Montserrat 600 also serving 500, Roboto 400 and 500), all preloaded except Roboto 500.
+   The two Roboto files carry U+20B9 (rupee): the glyph was merged in from @fontsource/roboto's latin-ext subset with fontTools,
+   so no sixth file is needed. Display and label stacks fall back to Roboto for the rupee sign. */
+@font-face { font-family: "Playfair Display"; src: url("../assets/fonts/playfair-display-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url("../assets/fonts/playfair-display-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("../assets/fonts/montserrat-latin-600-normal.woff2") format("woff2"); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Roboto"; src: url("../assets/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Roboto"; src: url("../assets/fonts/roboto-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
 
 @layer tokens {
   :root {
@@ -57,15 +35,15 @@
     --color-steel: #2b5677;          /* signal: hover, focus, active indicator, lit figure part: 7.1 */
     --color-steel-strong: #1f4561;   /* text on steel-soft: 8.0 */
     --color-steel-soft: #dde7ee;     /* soft fills, mesh bloom */
-    --color-champagne: #c8a464;      /* seal: star, rules and figures on navy, marquee separators: 7.0 on navy */
+    --color-champagne: #e8c88a;      /* brand champagne: wordmark, star, rules and figures on navy; never text on light */
     --color-champagne-deep: #7f5f24; /* champagne as text on light grounds: 5.4 */
     --color-champagne-soft: #f4ecdb; /* champagne sheet ground, bloom */
-    --color-navy: #0d2133;           /* field: model, testimonials, footer */
-    --color-navy-2: #17324a;         /* raised surfaces on navy */
+    --color-navy: #12233f;           /* brand navy: field for model, testimonials, footer */
+    --color-navy-2: #1b3150;         /* raised surfaces on navy */
     --color-on-navy: #f1efe8;        /* text on navy: 14.2 (11.5 on navy-2) */
     --color-on-navy-muted: #b9c2cb;  /* secondary text on navy: 9.1 */
     --color-focus: #2b5677;          /* focus ring on light grounds */
-    --color-focus-on-navy: #e2c48a;  /* focus ring on navy grounds */
+    --color-focus-on-navy: #e8c88a;  /* focus ring on navy grounds */
     --color-error: #a8322c;
     --color-success: #2f6f4e;
 
@@ -90,12 +68,12 @@
     --color-steel-a12: rgba(43, 86, 119, 0.12);
     --color-steel-a35: rgba(43, 86, 119, 0.35);
     --color-steel-a45: rgba(43, 86, 119, 0.45);
-    --color-champagne-a12: rgba(200, 164, 100, 0.12);
-    --color-champagne-a18: rgba(200, 164, 100, 0.18);
-    --color-champagne-a35: rgba(200, 164, 100, 0.35);
-    --color-champagne-a0: rgba(200, 164, 100, 0);
+    --color-champagne-a12: rgba(232, 200, 138, 0.12);
+    --color-champagne-a18: rgba(232, 200, 138, 0.18);
+    --color-champagne-a35: rgba(232, 200, 138, 0.35);
+    --color-champagne-a0: rgba(232, 200, 138, 0);
     --color-steel-a0: rgba(43, 86, 119, 0);
-    --color-scrim: rgba(13, 33, 51, 0.55);             /* sheet and dialog backdrop */
+    --color-scrim: rgba(18, 35, 63, 0.55);             /* sheet and dialog backdrop */
     --color-selection: var(--color-steel-soft);
 
     /* Bloom pairs: each fades to its own colour at alpha 0 */
@@ -111,17 +89,17 @@
     --color-bloom-sage-0: rgba(226, 233, 225, 0);
     --color-bloom-navy-steel: rgba(43, 86, 119, 0.45);
     --color-bloom-navy-steel-0: rgba(43, 86, 119, 0);
-    --color-bloom-navy-champagne: rgba(200, 164, 100, 0.18);
-    --color-bloom-navy-champagne-0: rgba(200, 164, 100, 0);
+    --color-bloom-navy-champagne: rgba(232, 200, 138, 0.18);
+    --color-bloom-navy-champagne-0: rgba(232, 200, 138, 0);
 
     /* Glass recipes G1 to G5 (components.css). Fallback alpha .94 without backdrop-filter. */
     --glass-chrome-bg: rgba(252, 251, 248, 0.72);
     --glass-chrome-bg-strong: rgba(252, 251, 248, 0.9);
     --glass-panel-bg: rgba(252, 251, 248, 0.58);
     --glass-plate-bg: rgba(252, 251, 248, 0.68);
-    --glass-navy-bg: rgba(23, 50, 74, 0.55);
+    --glass-navy-bg: rgba(27, 49, 80, 0.55);
     --glass-fallback: rgba(252, 251, 248, 0.94);
-    --glass-navy-fallback: rgba(23, 50, 74, 0.94);
+    --glass-navy-fallback: rgba(27, 49, 80, 0.94);
     --blur-chrome: blur(18px) saturate(1.6);
     --blur-panel: blur(24px) saturate(1.5);
     --blur-plate: blur(14px) saturate(1.4);
@@ -143,7 +121,7 @@
     --anatomy-lo: #b6b5ae;
     --anatomy-faint: #d7d3c9;
     --anatomy-lit: #2b5677;          /* the one watched part (steel) */
-    --anatomy-seal: #c8a464;         /* the crown star only */
+    --anatomy-seal: #c9a24b;         /* the crown star only */
     --anatomy-halo: #8a8576;
     --anatomy-halo-opacity: 0.28;
     --anatomy-dot: #3a3f45;
@@ -162,7 +140,7 @@
     --anatomy-navy-mid: #7f8e9c;
     --anatomy-navy-lo: #4a5d70;
     --anatomy-navy-faint: #2c4459;
-    --anatomy-navy-lit: #e2c48a;
+    --anatomy-navy-lit: #e8c88a;
     --anatomy-navy-halo: #050d16;
     --anatomy-navy-halo-opacity: 0.8;
     --anatomy-navy-dot: #e9e6dd;
@@ -172,7 +150,7 @@
     --hero-navy-glow: #1e3762;
     --hero-navy-d: #0b1628;
     --hero-gold: #c9a24b;
-    --hero-gold-l: #e6c77e;
+    --hero-gold-l: #e8c88a;
     --hero-gold-d: #9c7a2e;
     --hero-ivory: #f7f6f2;
     --hero-ivory-a82: rgba(247, 246, 242, 0.82);
@@ -188,13 +166,14 @@
     --hero-navy-d-a50: rgba(11, 22, 40, 0.5);
     --hero-navy-d-a88: rgba(11, 22, 40, 0.88);
     --hero-navy-d-a25: rgba(11, 22, 40, 0.25);
-    --font-serif-hero: "Cormorant Garamond", Cambria, Georgia, serif;
+    --font-serif-hero: var(--font-display);
+    --font-label: "Montserrat", "Roboto", ui-sans-serif, system-ui, sans-serif;
 
     --color-mask: #0e1c2b;           /* opaque stop of mask-image gradients (alpha is all that matters) */
 
-    /* Type (§ 3.2). Faces unchanged: Anek Latin 500/600, Figtree 400/600. */
-    --font-display: "Anek Latin", "Figtree", ui-sans-serif, system-ui, sans-serif;
-    --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
+    /* Type (brand pass): Playfair Display for display, Montserrat for labels, Roboto for body. */
+    --font-display: "Playfair Display", "Roboto", Georgia, "Times New Roman", serif;
+    --font-body: "Roboto", ui-sans-serif, system-ui, sans-serif;
     --weight-body: 400;
     --weight-display: 500;
     --weight-strong: 600;

@@ -9,7 +9,7 @@
   .faq__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
   .faq em.accent { font-style: normal; color: var(--color-champagne-deep); }
-  .faq .kicker { font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); color: var(--color-muted); }
+  .faq .kicker { font-family: var(--font-label); letter-spacing: 0.06em; font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--lh-tight); color: var(--color-muted); }
   /* Phones: the two actions are full-width buttons. */
   .faq__actions .btn { flex: 1 1 100%; justify-content: center; }
   .faq__list { --bezel-pad: 0; padding: 0 var(--space-md); }
@@ -33,7 +33,7 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-strong);
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--color-muted);
   }
   .faq__q-text {

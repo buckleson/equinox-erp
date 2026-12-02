@@ -9,7 +9,7 @@
   /* Two by two on phones: reset the stacked hairlines from .stat + .stat. */
   .nri__stats .stat,
   .nri__stats .stat + .stat { padding: 0; border: 0; }
-  .nri__stats .stat__value { font-size: var(--text-section); font-variant-numeric: tabular-nums; }
+  .nri__stats .stat__value { font-size: var(--text-section); font-variant-numeric: lining-nums tabular-nums; }
   @media (min-width: 64rem) {
     .nri__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
     .nri__stats .stat + .stat { padding-left: var(--gap); border-left: 1px solid var(--color-rule); }

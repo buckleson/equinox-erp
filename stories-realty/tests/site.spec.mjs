@@ -195,7 +195,7 @@ const DOCK = [['dock-services', '#services'], ['dock-model', '#model'], ['dock-c
 const DOCK_LABELS = 'Services|Model|Projects|NRI|More';
 const SHEET_LINKS = ['#about', '#mandate', 'cases.html', '#capital', '#alliances', '#testimonials', 'gallery.html', '#team', '#faq', '#contact'];   // post-F set (V3-PLAN § 9.5)
 const FOOTER_LOCATIONS = ['Bengaluru', 'Chennai', 'Pune', 'Hyderabad', 'Dubai', 'Kuala Lumpur'];
-const LEGAL = ['© 2026 STORIES Realty · Mandala Academia Pvt Ltd. All rights reserved.', 'Hotel and brand names are trademarks of their owners.', 'Icons: Lucide (ISC). Type: Anek Latin and Figtree (SIL OFL).'];
+const LEGAL = ['© 2026 STORIES Realty · Mandala Academia Pvt Ltd. All rights reserved.', 'Hotel and brand names are trademarks of their owners.', 'Icons: Lucide (ISC). Type: Playfair Display, Montserrat and Roboto (SIL OFL).'];
 
 // v2 content (V2-PLAN § 8).
 const MANDATE_COMPONENTS = ['positioning, pricing and the sales roadmap', 'brand GTM and lead generation', 'salesforce hiring and coaching', 'channel partner and NRI activation', 'CRM and stage-wise collections'];
@@ -1150,7 +1150,7 @@ test('PAGE-13', 'title, meta description, theme-color #f6f5f1, page-type/site-ki
   s.eq(m.type, 'service', 'meta page-type'); s.eq(m.kind, 'other', 'meta site-kind'); s.eq(m.dataType, 'service', 'html data-type');
   for (const k of ['ogt', 'ogd', 'ogtype', 'ogu', 'ogi', 'tw']) s.ok(m[k], `missing ${k}`);
   s.ok(!m.ogu || /^https:\/\//.test(m.ogu), 'og:url must be absolute');
-  s.eq(m.icon, 'assets/img/stories-mark.png', 'link rel=icon'); s.eq(m.apple, 'assets/img/stories-mark.png', 'apple-touch-icon');
+  s.eq(m.icon, 'assets/img/brand/favicon-32.png', 'link rel=icon'); s.eq(m.apple, 'assets/img/brand/apple-touch-icon.png', 'apple-touch-icon');
   s.done();
 });
 test('PAGE-14', 'skip link is the first focusable element, becomes visible on focus and moves focus/scroll to #main', { parts: ['header'] }, async (t) => {
@@ -1680,7 +1680,7 @@ test('SEC-HOME-01', 'hero (navy band): h1 with gold "legacy.", tagline, lead, go
   s.ok(stat && stat.includes('Annual growth & revenues enabled') && stat.includes('each year since 2023'), `hero-stat caption "${stat}"`);
   s.eq((await txts(P, '[data-testid="hero-stages"] li')).join('|'), 'Strategy & Pricing|Brand & LeadGen|Sales Velocity|CRM & Collections', 'four stages');
   const d = await ev(P, () => ({ star: document.querySelector('.hero__star-img')?.getAttribute('src'), starHidden: !!document.querySelector('.hero__bg[aria-hidden="true"] .hero__star-img[alt=""]'), sky: !!document.querySelector('.hero__bg[aria-hidden="true"] svg.hero__sky path'), cta: getComputedStyle(document.querySelector('[data-testid="cta-primary"]')).borderRadius }));
-  s.ok(/assets\/img\/source-2\.webp$/.test(d.star || ''), `star watermark src ${d.star}`); s.ok(d.starHidden, 'star not aria-hidden with empty alt'); s.ok(d.sky, 'skyline svg missing or not aria-hidden');
+  s.ok(/assets\/img\/brand\/compass-star-720\.webp$/.test(d.star || ''), `star watermark src ${d.star}`); s.ok(d.starHidden, 'star not aria-hidden with empty alt'); s.ok(d.sky, 'skyline svg missing or not aria-hidden');
   s.eq(d.cta, '2px', 'CTA radius (square-ish)');
   s.eq(await count(P, '[data-testid="hero-tower"], #home svg.tower, [data-testid="hero-stage"], #home img.hero__figure, #home [data-liquid], #home .hero__panel'), 0, 'v1 hero stage / figure / glass panel still present');
   s.eq(await count(P, '#home h1'), 1, 'h1 count in #home');
@@ -1728,7 +1728,7 @@ test('TICK-01', 'gold stats ticker (1440): right after #home, gold ground with n
   s.ok(k.copies.length >= 2 && k.copies.slice(1).every((c) => c.hidden && c.inert), 'clones must be aria-hidden and inert'); s.ok(!k.copies[0].hidden, 'the first copy must be exposed');
   s.eq(k.label, 'Performance highlights', 'aria-label');
   s.ok(k.bg && Math.abs(k.bg[0] - 201) < 3 && Math.abs(k.bg[1] - 162) < 3 && Math.abs(k.bg[2] - 75) < 3, `ticker ground should be gold (${k.bg})`);
-  s.ok(k.fg && k.fg[0] < 40 && k.fg[2] < 60, `ticker text should be navy (${k.fg})`); s.ok(/Cormorant/.test(k.font), `figures should be serif Cormorant (${k.font})`);
+  s.ok(k.fg && k.fg[0] < 40 && k.fg[2] < 60, `ticker text should be navy (${k.fg})`); s.ok(/Playfair/.test(k.font), `figures should be serif Playfair (${k.font})`);
   s.ok(k.sw <= k.iw, `horizontal overflow ${k.sw} > ${k.iw}`);
   const hero = await ev(P, () => { const h = document.querySelector('#home'); const t = document.querySelector('[data-testid="hero-ticker"]'); return h.nextElementSibling === t && Math.abs(h.getBoundingClientRect().bottom - t.getBoundingClientRect().top) <= 1; });
   s.ok(hero, 'the ticker must sit directly under the hero section');
@@ -1770,16 +1770,16 @@ for (const [id, label, opts] of [
 }
 test('HERO-BAND-01', 'header over the hero: html[data-hero-band="dark"] at the top (transparent bar, gold logo, light links), light glass after the hero, dark again at the top; the 390 dock keeps working', { parts: ['header', 'home'] }, async (t) => {
   const s = soft();
-  const read = (P) => ev(P, () => { const h = document.querySelector('#site-header'); const bar = h.querySelector('.site-header__bar'); const dockEl = document.querySelector('#dock'); const vis = (e) => e && getComputedStyle(e).display !== 'none'; const bg = (e) => (window.__t.parseColor(getComputedStyle(e).backgroundColor) || [0, 0, 0, 0])[3]; const link = h.querySelector('.nav__link'); return { band: document.documentElement.dataset.heroBand || null, barA: Math.max(bg(bar), bg(h)), band_logo: vis(h.querySelector('.brand__band')), mark: vis(h.querySelector('.brand__mark')), linkC: link && window.__t.parseColor(getComputedStyle(link).color), cta: getComputedStyle(h.querySelector('[data-testid="header-cta"]')).backgroundImage, dock: dockEl && vis(dockEl) ? dockEl.getBoundingClientRect().toJSON() : null, ih: innerHeight }; });
+  const read = (P) => ev(P, () => { const h = document.querySelector('#site-header'); const bar = h.querySelector('.site-header__bar'); const dockEl = document.querySelector('#dock'); const vis = (e) => e && getComputedStyle(e).display !== 'none'; const bg = (e) => (window.__t.parseColor(getComputedStyle(e).backgroundColor) || [0, 0, 0, 0])[3]; const link = h.querySelector('.nav__link'); return { band: document.documentElement.dataset.heroBand || null, barA: Math.max(bg(bar), bg(h)), band_logo: vis(h.querySelector('.brand__logo--dark')), mark: vis(h.querySelector('.brand__logo--light')), linkC: link && window.__t.parseColor(getComputedStyle(link).color), cta: getComputedStyle(h.querySelector('[data-testid="header-cta"]')).backgroundImage, dock: dockEl && vis(dockEl) ? dockEl.getBoundingClientRect().toJSON() : null, ih: innerHeight }; });
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const P = await t.open({ width: w, height: h, query: '?liquid=off' });
     await waitHero(P); await sleep(500);
     let r = await read(P);
-    s.eq(r.band, 'dark', `${w}: band at the top`); s.ok(r.barA < 0.05, `${w}: header not transparent over the hero (alpha ${r.barA})`); s.ok(r.band_logo && !r.mark, `${w}: the horizontal gold logo should replace the mark and wordmark over the hero`); s.ok(/gradient/.test(r.cta), `${w}: header CTA should be the gold gradient over the hero`);
+    s.eq(r.band, 'dark', `${w}: band at the top`); s.ok(r.barA < 0.05, `${w}: header not transparent over the hero (alpha ${r.barA})`); s.ok(r.band_logo && !r.mark, `${w}: the dark-colourway logo should replace the light one over the hero`); s.ok(/gradient/.test(r.cta), `${w}: header CTA should be the gold gradient over the hero`);
     if (w >= 1024) s.ok(r.linkC && r.linkC[0] > 200, `${w}: nav links should be light over the hero (${r.linkC})`);
     await ev(P, () => document.querySelector('#about').scrollIntoView()); await sleep(900);
     r = await read(P);
-    s.eq(r.band, null, `${w}: band after the hero`); s.ok(r.barA > 0.5, `${w}: header should be light glass after the hero (alpha ${r.barA})`); s.ok(!r.band_logo && r.mark, `${w}: mark and wordmark after the hero`);
+    s.eq(r.band, null, `${w}: band after the hero`); s.ok(r.barA > 0.5, `${w}: header should be light glass after the hero (alpha ${r.barA})`); s.ok(!r.band_logo && r.mark, `${w}: light-colourway logo after the hero`);
     if (w >= 1024) s.ok(r.linkC && r.linkC[0] < 80, `${w}: nav links should be dark after the hero (${r.linkC})`);
     if (w < 1024) { s.ok(r.dock && r.dock.bottom <= r.ih + 1 && r.dock.top > r.ih - 120, `${w}: dock not at the bottom edge (${JSON.stringify(r.dock)})`); await P.page.click('[data-testid="dock-more"]'); await sleep(500); s.ok(await ev(P, () => document.querySelector('#more-sheet').open), `${w}: the More sheet did not open`); await P.page.keyboard.press('Escape'); await sleep(500); }
     await ev(P, () => window.scrollTo(0, 0)); await sleep(1200);
@@ -1788,21 +1788,21 @@ test('HERO-BAND-01', 'header over the hero: html[data-hero-band="dark"] at the t
   }
   s.done();
 });
-test('HERO-SKY-01', 'skyline: drawn in over ~6 s with motion (stroke-dashoffset 1 to 0), fully drawn and still under reduced motion and without JS; the star spins only with motion', { parts: ['home'] }, async (t) => {
+test('HERO-SKY-01', 'skyline: drawn in over ~6 s with motion (stroke-dashoffset 1 to 0), fully drawn and still under reduced motion and without JS; the star never spins (brand book)', { parts: ['home'] }, async (t) => {
   const s = soft();
   const sky = (P) => ev(P, () => { const ps = [...document.querySelectorAll('.hero__sky path')].map((p) => { const c = getComputedStyle(p); return { dash: c.strokeDasharray, off: c.strokeDashoffset, anim: c.animationName, state: p.getAnimations().map((a) => a.playState).join(','), stroke: c.stroke }; }); const img = document.querySelector('.hero__star-img'); return { ps, spin: getComputedStyle(img).animationName, op: getComputedStyle(img.parentElement).opacity, hidden: !!img.closest('[aria-hidden="true"]') }; });
   let P = await t.open({ width: 1440, height: 900 });
   await sleep(1500);
   let r = await sky(P);
   s.eq(r.ps.length, 2, 'skyline paths'); s.ok(r.ps.every((p) => p.anim === 'hero-draw' && /running/.test(p.state)), `with motion the paths should be drawing (${JSON.stringify(r.ps[0])})`); s.ok(r.ps.every((p) => parseFloat(p.off) > 0), 'paths should be partly undrawn 1.5 s in');
-  s.eq(r.spin, 'hero-spin', 'star spin'); s.ok(r.hidden, 'star must be aria-hidden'); s.ok(Math.abs(parseFloat(r.op) - 0.08) < 0.005, `star opacity ${r.op}`);
+  s.eq(r.spin, 'none', 'star must not spin'); s.ok(r.hidden, 'star must be aria-hidden'); s.ok(Math.abs(parseFloat(r.op) - 0.08) < 0.005, `star opacity ${r.op}`);
   await sleep(6000); r = await sky(P);
   s.ok(r.ps.every((p) => parseFloat(p.off) === 0), `paths should be fully drawn after 6.4 s (${r.ps.map((p) => p.off)})`);
   await t.closeAll();
   for (const [label, o] of [['reduced motion', { reducedMotion: 'reduce' }], ['no JS', { js: false }]]) {
     P = await t.open({ width: 1440, height: 900, ...o }); await sleep(400); r = await sky(P);
     s.ok(r.ps.every((p) => (p.dash === 'none' || p.dash === '' ) && parseFloat(p.off) === 0 && p.anim === 'none'), `${label}: skyline must be fully drawn and static (${JSON.stringify(r.ps[0])})`);
-    if (o.reducedMotion) s.eq(r.spin, 'none', `${label}: star must hold still`);
+    s.eq(r.spin, 'none', `${label}: star must hold still`);
     await t.closeAll();
   }
   s.done();
@@ -2235,14 +2235,14 @@ test('SEC-CONT-01', 'contact: h2, lead, direct card (tel, WhatsApp prefill, mail
   s.ok(await ev(P, () => ['quick-call', 'quick-whatsapp', 'quick-email'].every((id) => { const a = document.querySelector(`[data-testid="${id}"]`); return !a || !window.__t.shown(a); })), 'quick actions visible at 1440 (hidden from 64rem)');
   s.done();
 });
-test('SEC-FOOT-01', 'footer: star mark img + live text "STORIES" "Realty", tagline, 3 nav columns (Company adds Our mandate, Projects), Careers→#contact, locations, legal + credits lines, sign-off aria-hidden, no social links', { parts: ['footer@v2'], shared: 'content' }, async (t) => {
+test('SEC-FOOT-01', 'footer: logo artwork img (dark colourway, alt STORIES Realty), tagline, 3 nav columns (Company adds Our mandate, Projects), Careers→#contact, locations, legal + credits lines, no typed sign-off, no social links', { parts: ['footer@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   const f = await ev(P, () => { const f = document.querySelector('footer.site-footer'); const img = f.querySelector('img'); return { tid: f.dataset.testid, ground: f.dataset.ground, text: window.__t.norm(f.textContent), img: img && { src: img.getAttribute('src'), w: img.getAttribute('width'), h: img.getAttribute('height') }, imgs: [...f.querySelectorAll('img')].map((i) => i.getAttribute('src')), h3: [...f.querySelectorAll('h3')].map((h) => window.__t.norm(h.textContent)), links: [...f.querySelectorAll('a')].map((a) => ({ h: a.getAttribute('href'), t: window.__t.norm(a.textContent) })), loc: [...f.querySelectorAll('.footer__locations li')].map((l) => window.__t.norm(l.textContent)), sign: (() => { const x = f.querySelector('.footer__sign'); return x && { hidden: x.getAttribute('aria-hidden') || x.closest('[aria-hidden]')?.getAttribute('aria-hidden'), t: window.__t.norm(x.textContent) }; })() }; });
   s.eq(f.tid, 'site-footer', 'footer data-testid'); s.eq(f.ground, 'navy', 'footer data-ground');
-  s.ok(f.imgs.some((x) => /(^|\/)stories-mark\.png$/.test(x || '')), `footer brand img[src$="stories-mark.png"] missing (imgs: ${f.imgs.join(', ')})`);
+  s.ok(f.imgs.some((x) => /(^|\/)stories-horizontal-compact-dark-480\.webp$/.test(x || '')), `footer brand logo artwork missing (imgs: ${f.imgs.join(', ')})`);
   s.ok(!f.imgs.some((x) => /source-1\.webp$/.test(x || '')), 'the v1 raster logo (source-1.webp on a white tile) is still in the footer');
-  s.ok(/\bSTORIES\b/.test(f.text) && /\bRealty\b/.test(f.text), 'live-text wordmark "STORIES" "Realty" missing');
+  s.ok(!/^\s*STORIES\s*Realty/.test(f.text) && !f.sign, 'the wordmark must not be retyped in the footer (logo is artwork; no giant sign-off)');
   s.ok(f.text.includes("India's premium real estate professional services firm for developers."), 'footer tagline');
   s.eq(f.h3.join('|'), 'Company|Services|Connect', 'footer column heads');
   const careers = f.links.find((l) => l.t === 'Careers'); s.ok(careers && careers.h === '#contact', `Careers link ${careers && careers.h}`);
@@ -2251,7 +2251,6 @@ test('SEC-FOOT-01', 'footer: star mark img + live text "STORIES" "Realty", tagli
   LEGAL.forEach((l) => s.ok(f.text.includes(l), `legal line "${l}"`));
   s.ok(/Anatomy/.test(f.text) && /Watermelon UI/.test(f.text), 'credits line (Anatomy kit, Watermelon UI) missing');
   for (const [h, tx] of [['#about', 'About'], ['#mandate', 'Our mandate'], ['#team', 'Team'], ['#cases', 'Projects'], ['#nri', 'NRI desk'], ['#alliances', 'Brand alliances'], ['#capital', 'Funding & M&A']]) s.ok(f.links.some((l) => l.h === h && l.t === tx), `footer link ${tx} → ${h}`);
-  s.ok(f.sign && f.sign.hidden === 'true', `sign-off .footer__sign ${f.sign ? 'not aria-hidden' : 'missing'}`);
   s.done();
 });
 test('SEC-SLOT-01', 'build-time photo slots: without photo files there is no [data-slot] element at all (no hidden empty frames)', { parts: ['home', 'cases@v2'], shared: 'content' }, async (t) => {
@@ -2821,12 +2820,12 @@ test('PERF-02', 'CSS: exactly one stylesheet (css/site.css), ≤ 40 KB gzipped (
   if (exists('css/site.css')) { const g = gz(fs.readFileSync(path.join(ROOT, 'css/site.css'))); t.note(`site.css ${(g / 1024).toFixed(1)} KB gz`); s.ok(g <= 40 * 1024, `site.css ${(g / 1024).toFixed(1)} KB gz > 40 KB`); }
   s.done();
 });
-test('PERF-03', 'fonts: Anek, Figtree and the hero serif (Cormorant Garamond 500 and 500 italic) latin preloaded (as=font, type=font/woff2, crossorigin), ≤ 5 files ≤ 130 KB (Anek, Figtree, Figtree latin-ext for ₹, the two Cormorant files), preloads actually used', {}, async (t) => {
+test('PERF-03', 'fonts: Playfair Display, Montserrat and Roboto latin preloaded (as=font, type=font/woff2, crossorigin), ≤ 5 files ≤ 130 KB on first load, preloads actually used', {}, async (t) => {
   const P = await t.open({ width: 390, height: 844 });
   await scrollThrough(P, { step: 1, pause: 20 });
   const pre = await ev(P, () => [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => ({ h: l.getAttribute('href'), type: l.getAttribute('type'), co: l.hasAttribute('crossorigin') })));
   const s = soft();
-  for (const f of ['assets/fonts/anek-latin-wdth87-wght500-600-latin.woff2', 'assets/fonts/figtree-wght400-600-latin.woff2', 'assets/fonts/cormorant-garamond-latin-500-normal.woff2', 'assets/fonts/cormorant-garamond-latin-500-italic.woff2']) {
+  for (const f of ['assets/fonts/playfair-display-latin-500-normal.woff2', 'assets/fonts/playfair-display-latin-400-italic.woff2', 'assets/fonts/montserrat-latin-600-normal.woff2', 'assets/fonts/roboto-latin-400-normal.woff2']) {
     const p = pre.find((x) => x.h === f); s.ok(p, `no preload for ${f}`); if (p) { s.eq(p.type, 'font/woff2', `${f} type`); s.ok(p.co, `${f} preload lacks crossorigin (it would be fetched twice)`); }
   }
   const fonts = [...new Set(P.responses.filter((r) => r.type === 'font' || /\.woff2?(\?|$)/.test(r.url)).map((r) => r.url))];
@@ -4101,10 +4100,90 @@ test('ERGO-03', '320 px: no horizontal overflow with the viewer or the sheet ope
 
 // ───── DOCS and build-time records (V2-PLAN § 10 F0.9, § 11) ─────
 
-test('DOC-01', 'ATTRIBUTIONS.md exists and credits Watermelon (MIT), Anatomy, GSAP, Lucide, liquid-glass, html2canvas, Anek Latin, Figtree, Cormorant Garamond', { browser: false }, async () => {
+test('BRAND-01', 'brand: the header logo is an <img> with alt "STORIES Realty" (light colourway, dark colourway over the hero band) at ≥ 160 px wide, never squashed, and there is no typed wordmark or separate star in the header', { parts: ['header', 'home'] }, async (t) => {
+  const s = soft();
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    const P = await t.open({ width: w, height: h, query: '?liquid=off' });
+    await waitHero(P); await sleep(400);
+    const r = await ev(P, () => {
+      const hd = document.querySelector('#site-header'); const a = hd.querySelector('a.brand');
+      const imgs = [...a.querySelectorAll('img')].map((i) => { const b = i.getBoundingClientRect(); return { src: i.getAttribute('src'), alt: i.getAttribute('alt'), w: i.getAttribute('width'), h: i.getAttribute('height'), shown: getComputedStyle(i).display !== 'none', bw: b.width, bh: b.height, nw: i.naturalWidth, nh: i.naturalHeight, cls: i.className }; });
+      return { imgs, text: window.__t.norm(a.textContent), typed: [...hd.querySelectorAll('.brand__name, .brand__suffix, .brand__mark, .brand__band')].length, band: document.documentElement.dataset.heroBand || null };
+    });
+    s.eq(r.text, '', `${w}: the header brand link contains typed text "${r.text}"`); s.eq(r.typed, 0, `${w}: typed wordmark / separate star elements remain in the header`);
+    const light = r.imgs.find((i) => /horizontal-compact-light/.test(i.src)); const dark = r.imgs.find((i) => /horizontal-compact-dark/.test(i.src));
+    s.ok(light && dark, `${w}: both horizontal-compact colourways must be present (${JSON.stringify(r.imgs.map((i) => i.src))})`);
+    s.eq(r.band, 'dark', `${w}: band at the top`);
+    if (light && dark) {
+      s.eq(light.alt, 'STORIES Realty', 'light logo alt'); s.ok(light.w && light.h, 'logo width/height attributes');
+      s.ok(dark.shown && !light.shown, `${w}: over the hero band only the dark colourway shows`);
+      const v = dark; s.ok(v.bw >= 159.5, `${w}: logo ${v.bw}px < 160px (brand minimum for horizontal compact)`);
+      s.ok(Math.abs(v.bw / v.bh - v.nw / v.nh) < 0.02, `${w}: logo is squashed (${v.bw}x${v.bh} vs natural ${v.nw}x${v.nh})`);
+    }
+    await ev(P, () => document.querySelector('#about').scrollIntoView()); await sleep(900);
+    const r2 = await ev(P, () => [...document.querySelectorAll('#site-header a.brand img')].map((i) => { const b = i.getBoundingClientRect(); return { src: i.getAttribute('src'), shown: getComputedStyle(i).display !== 'none', bw: b.width, bh: b.height, nw: i.naturalWidth, nh: i.naturalHeight }; }));
+    const l2 = r2.find((i) => i.shown); s.ok(l2 && /horizontal-compact-light/.test(l2.src), `${w}: after the hero the light colourway must show (${JSON.stringify(r2)})`);
+    if (l2) { s.ok(l2.bw >= 159.5, `${w}: light logo ${l2.bw}px < 160px`); s.ok(Math.abs(l2.bw / l2.bh - l2.nw / l2.nh) < 0.02, `${w}: light logo squashed`); }
+    await t.closeAll();
+  }
+  s.done();
+});
+test('BRAND-02', 'brand: the hero star does not rotate (computed animation-name none, transform without rotation after 2 s, no hero-spin keyframes) and uses compass-star-720.webp', { parts: ['home'] }, async (t) => {
+  const s = soft();
+  const P = await t.open({ width: 1440, height: 900 });
+  await waitHero(P); await sleep(2000);
+  const r = await ev(P, () => {
+    const img = document.querySelector('.hero__star-img'); const out = [];
+    for (let e = img; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); const m = c.transform === 'none' ? [1, 0, 0, 1] : c.transform.match(/-?[\d.e-]+/g).map(Number); out.push({ d: window.__t.desc(e), anim: c.animationName, rot: Math.abs(m[1]) + Math.abs(m[2]) }); }
+    return { out, src: img.getAttribute('src'), natural: [img.naturalWidth, img.naturalHeight], css: [...document.styleSheets].some((ss) => { try { return [...ss.cssRules].some((x) => x.name === 'hero-spin'); } catch { return false; } }) };
+  });
+  s.ok(/brand\/compass-star-720\.webp$/.test(r.src || ''), `star src ${r.src}`); s.ok(r.natural[0] >= 700, `star natural width ${r.natural[0]}`);
+  for (const e of r.out) { s.eq(e.anim, 'none', `${e.d} animation-name`); s.ok(e.rot < 0.001, `${e.d} is rotated (${e.rot})`); }
+  s.ok(!r.css, 'the hero-spin keyframes still exist');
+  s.done();
+});
+test('BRAND-03', 'brand: favicon, 16/32/192 icons and the apple-touch-icon links resolve to the navy-tile PNGs on every page', { browser: false }, async () => {
+  const s = soft();
+  for (const f of ['index.html', 'cases.html', 'gallery.html']) {
+    const h = read(f);
+    for (const [rel, sizes, href] of [['icon', '32x32', 'assets/img/brand/favicon-32.png'], ['icon', '16x16', 'assets/img/brand/favicon-16.png'], ['icon', '192x192', 'assets/img/brand/icon-192.png'], ['apple-touch-icon', '180x180', 'assets/img/brand/apple-touch-icon.png']]) {
+      s.ok(new RegExp(`<link rel="${rel}"[^>]*sizes="${sizes}"[^>]*href="${href}"`).test(h), `${f}: <link rel="${rel}" sizes="${sizes}" href="${href}"> missing`);
+      s.ok(exists(href), `${f}: ${href} does not exist`);
+    }
+    s.ok(!/stories-mark\.png/.test(h), `${f}: the old icon is still linked`);
+  }
+  s.done();
+});
+test('BRAND-04', 'brand: no filter, drop-shadow, glow or box-shadow on any logo or star image or its wrapper (computed), and no drop-shadow() anywhere in the CSS', { parts: ['header', 'home', 'footer'] }, async (t) => {
+  const s = soft();
+  s.ok(!/drop-shadow\(/.test(read('css/site.css').replace(/\/\*[\s\S]*?\*\//g, '')), 'drop-shadow() in css/site.css');
+  const P = await t.open({ width: 1440, height: 900 });
+  await scrollThrough(P, { step: 1, pause: 20 });
+  const r = await ev(P, () => [...document.querySelectorAll('img[src*="brand/"], .hero__star-img')].flatMap((i) => [i, i.parentElement].map((e) => { const c = getComputedStyle(e); return { d: window.__t.desc(e), f: c.filter, bf: c.boxShadow, sh: c.textShadow }; })));
+  s.ok(r.length >= 5, `only ${r.length} logo/star elements found`);
+  for (const e of r) { s.eq(e.f, 'none', `${e.d} filter`); s.eq(e.bf, 'none', `${e.d} box-shadow`); }
+  s.done();
+});
+test('BRAND-05', 'brand: Playfair Display, Montserrat and Roboto load (document.fonts.check true), the ₹ glyph resolves, and tokens name them', { parts: ['home'] }, async (t) => {
+  const s = soft();
+  const P = await t.open({ width: 1440, height: 900 });
+  await waitHero(P);
+  const r = await ev(P, async () => {
+    await Promise.all([document.fonts.load('500 16px "Playfair Display"'), document.fonts.load('italic 400 16px "Playfair Display"'), document.fonts.load('600 16px "Montserrat"'), document.fonts.load('400 16px "Roboto"'), document.fonts.load('400 16px "Roboto"', '₹')]);
+    const cs = (sel) => getComputedStyle(document.querySelector(sel)).fontFamily;
+    return { pf: document.fonts.check('500 16px "Playfair Display"'), mo: document.fonts.check('600 16px "Montserrat"'), ro: document.fonts.check('400 16px "Roboto"'), rupee: document.fonts.check('400 16px "Roboto"', '₹'), h1: cs('#home-title'), body: cs('body'), cta: cs('[data-testid="cta-primary"]'), kicker: cs('.hero__tagline'), anek: /Anek|Figtree|Cormorant/.test(document.documentElement.outerHTML) };
+  });
+  s.ok(r.pf && r.mo && r.ro, `fonts not loaded (Playfair ${r.pf}, Montserrat ${r.mo}, Roboto ${r.ro})`); s.ok(r.rupee, 'the ₹ glyph (U+20B9) is not covered');
+  s.ok(/^"?Playfair Display/.test(r.h1), `hero h1 font ${r.h1}`); s.ok(/^"?Roboto/.test(r.body), `body font ${r.body}`); s.ok(/^"?Montserrat/.test(r.cta) && /^"?Montserrat/.test(r.kicker), `labels/buttons font (${r.cta} | ${r.kicker})`);
+  s.ok(!r.anek, 'markup still mentions Anek, Figtree or Cormorant');
+  const css = read('css/site.css'); s.ok(!/Anek|Figtree|Cormorant/.test(css), 'css still mentions Anek, Figtree or Cormorant');
+  for (const [v, hex] of [['--color-navy', '#12233f'], ['--hero-navy', '#12233f'], ['--hero-gold', '#c9a24b'], ['--color-champagne', '#e8c88a']]) s.ok(new RegExp(`${v}:\\s*${hex}`, 'i').test(css), `${v} is not ${hex}`);
+  s.done();
+});
+test('DOC-01', 'ATTRIBUTIONS.md exists and credits Watermelon (MIT), Anatomy, GSAP, Lucide, liquid-glass, html2canvas, Playfair Display, Montserrat, Roboto', { browser: false }, async () => {
   if (!exists('ATTRIBUTIONS.md')) assert(false, 'ATTRIBUTIONS.md missing (F0.9)');
   const a = read('ATTRIBUTIONS.md'); const s = soft();
-  for (const k of ['Watermelon', 'MIT', 'Anatomy', 'GSAP', 'Lucide', 'liquid-glass', 'html2canvas', 'Anek Latin', 'Figtree', 'Cormorant Garamond']) s.ok(a.includes(k), `ATTRIBUTIONS.md does not mention "${k}"`);
+  for (const k of ['Watermelon', 'MIT', 'Anatomy', 'GSAP', 'Lucide', 'liquid-glass', 'html2canvas', 'Playfair Display', 'Montserrat', 'Roboto']) s.ok(a.includes(k), `ATTRIBUTIONS.md does not mention "${k}"`);
   s.done();
 });
 test('DOC-02', 'tools/figures/kit/LICENSE exists and is the MIT licence', { browser: false }, async () => {
@@ -4273,7 +4352,7 @@ test('ABOUT3-01', 'about (Who we are): kicker, h2, curly-quoted blockquote + cit
   if (s.ok(r.fig, 'no figure in #about')) {
     s.ok(/about__portrait/.test(r.fig.cls), `figure class "${r.fig.cls}"`); s.ok(r.fig.host, 'figure lacks [data-slot-host]'); s.ok(r.fig.caption, 'no figcaption');
     s.eq(r.fig.role, ABOUT3.role, 'tag role'); s.eq(r.fig.name, ABOUT3.name, 'tag name');
-    s.eq(r.fig.starAlt, '', 'star img alt=""'); s.ok(/source-2\.webp$/.test(r.fig.starSrc || ''), `star img src ${r.fig.starSrc}`);
+    s.eq(r.fig.starAlt, '', 'star img alt=""'); s.ok(/compass-star-256\.webp$/.test(r.fig.starSrc || ''), `star img src ${r.fig.starSrc}`);
   }
   s.ok(!r.bracket, 'a "[" placeholder in #about'); s.eq(r.fn, 0, 'numbers ([data-count]) left in #about');
   s.eq(await count(P, '#about [role="img"], #about .stack, #about .about__card'), 0, 'v2 about leftovers (cards, stack)');
