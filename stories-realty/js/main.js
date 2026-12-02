@@ -52,18 +52,20 @@ const yieldToMain = () => (window.scheduler && scheduler.yield ? scheduler.yield
 const idle = (fn, timeout) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 50));
 
 function boot() {
+  motion.hold();
   const items = qsa('[data-module]').map((root) => ({ name: root.dataset.module, root, state: 0 }));   // 0 waiting, 1 queued, 2 done
   const eager = items.filter((it) => EAGER.has(it.name));
   const rest = items.filter((it) => !EAGER.has(it.name));
   let chain = Promise.resolve();
   let left = items.length;
-  let refreshed = false;
 
   const run = async (it) => {
+    const t0 = performance.now();
     await start(it.name, it.root);
+    try { performance.measure(`stories:${it.name}`, { start: t0, end: performance.now() }); } catch { /* old browsers */ }
     it.state = 2;
     if (--left === 0) {
-      if (!refreshed) { refreshed = true; motion.refresh(); }
+      motion.release();
       document.documentElement.dataset.ready = '1';
     }
   };

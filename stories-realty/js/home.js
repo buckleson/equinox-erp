@@ -48,7 +48,7 @@ function initMotion() {
   let refreshTimer = 0;
 
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
-  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load' });
+  if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded' });
   if (enabled) root.classList.add('motion-ok');
 
   const loading = {};
@@ -110,8 +110,13 @@ function initMotion() {
     });
   }
 
+  let held = false;
+  let pending = false;
+  function hold() { held = true; }
+  function release() { held = false; if (pending && ScrollTrigger) { pending = false; ScrollTrigger.refresh(); } }
   function refresh() {
     if (!ScrollTrigger) return;
+    if (held) { pending = true; return; }
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
   }
@@ -183,29 +188,26 @@ function initMotion() {
     });
   }
 
-  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, inView, countUp, refresh, rise, unmask, parallax, draw });
+  Object.assign(api, { enabled, gsap, ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin, media, load, hold, release, inView, countUp, refresh, rise, unmask, parallax, draw });
 
   const revealHeadings = () => {
     const below = qsa('[data-reveal="heading"]').filter((h) => h.getBoundingClientRect().top > window.innerHeight * 0.9);
-    if (below.length) {
-      load('SplitText').then((Split) => {
-        if (!Split) return;
-        media(() => {
-          below.forEach((heading) => {
-            const trigger = { trigger: heading, start: 'top 85%', once: true };
-            Split.create(heading, {
-              type: 'lines',
-              mask: 'lines',
-              autoSplit: true,
-              onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
-            });
-            const head = heading.closest('.section-head');
-            const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
-            if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
-          });
+    if (!below.length) return;
+    load('SplitText').then((Split) => {
+      if (!Split) return;
+      below.forEach((heading) => inView(heading, () => media(() => {
+        const trigger = { trigger: heading, start: 'top 85%', once: true };
+        Split.create(heading, {
+          type: 'lines',
+          mask: 'lines',
+          autoSplit: true,
+          onSplit: (self) => gsap.from(self.lines, { yPercent: 100, duration: 0.7, ease: 'expo.out', stagger: 0.08, scrollTrigger: trigger }),
         });
-      });
-    }
+        const head = heading.closest('.section-head');
+        const lead = (head && head.querySelector('.section-head__lead')) || (heading.nextElementSibling?.matches('.section-head__lead') ? heading.nextElementSibling : null);
+        if (lead) gsap.from(lead, { y: 12, autoAlpha: 0, duration: 0.5, delay: 0.15, ease: 'power3.out', scrollTrigger: trigger });
+      }), { rootMargin: '0px 0px 60% 0px' }));
+    });
   };
   if (gsap && ScrollTrigger && !reduced) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(revealHeadings, { timeout: 1500 });
 
@@ -214,7 +216,7 @@ function initMotion() {
   }
 
   if (ScrollTrigger) {
-    document.fonts?.ready.then(refresh);   // ScrollTrigger itself refreshes on load (autoRefreshEvents)
+    document.fonts?.ready.then(refresh);   // the one refresh after boot is released by main.js
   }
 
   return api;
@@ -461,26 +463,33 @@ function figure(root, ctx) {
   if (!root) return api;
   const motion = ctx && ctx.motion;
   const lazy = qs('img[data-lazy-figure]', root);
-  if (!lazy || qs('svg.iso-svg', root)) return mount(root, ctx, api);
-  if (!motion || !motion.enabled || !motion.gsap || !motion.ScrollTrigger) return api;
+  const live = motion && motion.enabled && motion.gsap && motion.ScrollTrigger;
+  if (!live) return api;
   let dead = false;
-  fetch(lazy.currentSrc || lazy.src)
-    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-    .then((text) => {
-      if (dead) return;
-      const holder = document.createElement('div');
-      holder.innerHTML = text;
-      const svg = qs('svg', holder);
-      if (!svg) return;
-      qsa('style', svg).forEach((n) => n.remove());   // the page's figure.css styles it; the file's own rules are for <img> use
-      svg.removeAttribute('xmlns');
-      svg.setAttribute('class', 'iso-svg');
-      svg.setAttribute('aria-label', lazy.alt);
-      lazy.replaceWith(svg);
-      mount(root, ctx, api);
-    })
-    .catch((err) => console.error('[stories] figure svg failed', err));
-  api.destroy = () => { dead = true; };
+  let off = () => {};
+  off = motion.inView(root, async () => {
+    if (lazy && !qs('svg.iso-svg', root)) {
+      try {
+        const res = await fetch(lazy.currentSrc || lazy.src);
+        if (!res.ok) throw new Error(String(res.status));
+        const text = await res.text();
+        await new Promise((r) => setTimeout(r, 0));   // parse, swap and mount in separate tasks
+        if (dead) return;
+        const holder = document.createElement('div');
+        holder.innerHTML = text;
+        const svg = qs('svg', holder);
+        if (!svg) return;
+        qsa('style', svg).forEach((n) => n.remove());   // the page's figure.css styles it; the file's own rules are for <img> use
+        svg.removeAttribute('xmlns');
+        svg.setAttribute('class', 'iso-svg');
+        svg.setAttribute('aria-label', lazy.alt);
+        lazy.replaceWith(svg);
+        await new Promise((r) => setTimeout(r, 0));
+      } catch (err) { console.error('[stories] figure svg failed', err); return; }
+    }
+    if (!dead) mount(root, ctx, api);
+  }, { rootMargin: '100% 0px' });
+  api.destroy = () => { dead = true; off(); };
   return api;
 }
 
@@ -516,6 +525,12 @@ function mount(root, ctx, api) {
 
   // ---- one setup per tier: the trigger line differs (62 % of the viewport; 78 % on phones, below the stage)
   const setup = (line) => () => {
+    let dead = false;
+    let off = null;
+    build(line, () => dead).then((td) => { if (dead) { if (td) td(); } else off = td; });
+    return () => { dead = true; if (off) off(); off = null; };
+  };
+  const build = async (line, isDead) => {
     const parts = qsa('[data-step]', svg);
     const byStep = Array.from({ length: max + 1 }, () => []);
     parts.forEach((el) => { const n = Number(el.dataset.step); if (n >= 0 && n <= max) byStep[n].push(el); });
@@ -524,10 +539,13 @@ function mount(root, ctx, api) {
     for (let i = 0; i <= max; i++) { tl.addLabel(`s${i}`, i * 1.6); tl.addLabel(`e${i}`, i * 1.6 + 1.55); }
     const landing = (i) => (i ? `e${i}` : 's0');
     const place = (i, j) => `s${i}+=${(j * 0.03).toFixed(2)}`;
-    byStep.forEach((list, i) => {
-      list.forEach((el, j) => {
+    let last = performance.now();
+    for (let i = 0; i <= max; i++) {
+      for (let j = 0; j < byStep[i].length; j++) {
+        const el = byStep[i][j];
+        if (performance.now() - last > 10) { await new Promise((r) => setTimeout(r, 0)); if (isDead()) return null; last = performance.now(); }
         const enter = el.dataset.enter;
-        if (!enter) return;
+        if (!enter) continue;
         const [mx, my] = figNum(el.dataset.m);
         const at = place(i, j);
         if (enter === 'drop') tl.fromTo(el, { x: mx || 0, y: my || 0, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 0.5, ease: 'power3.out' }, at);
@@ -538,8 +556,8 @@ function mount(root, ctx, api) {
           tl.fromTo(paths, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, at);
           if (rest.length) tl.fromTo(rest, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, at);
         } else tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: enter === 'light' ? 0.6 : 0.5, ease: 'power2.out' }, at);
-      });
-    });
+      }
+    }
     qsa('[data-exit]', svg).forEach((el) => {
       const n = Number(el.dataset.exit);
       if (!el.dataset.enter) gsap.set(el, { autoAlpha: 1 });   // parts with an enter are already hidden until their step
@@ -596,7 +614,17 @@ function mount(root, ctx, api) {
     window.addEventListener('scroll', onScroll, { passive: true });
     const onRefresh = () => sync(true);
     ScrollTrigger.addEventListener('refresh', onRefresh);
-    sync(true);
+    {
+      const y0 = window.innerHeight * line;
+      let k0 = 0;
+      caps.forEach((c, n) => { if (c.getBoundingClientRect().top <= y0) k0 = n; });
+      for (let i = 0; i < k0; i++) {
+        tl.seek(landing(i));
+        await new Promise((r) => setTimeout(r, 0));
+        if (isDead()) return null;
+      }
+      sync(true);
+    }
 
     let lastP = -1;
     let ringTrigger = null;
@@ -652,8 +680,9 @@ function mount(root, ctx, api) {
 
   motion.media('wide', setup(0.62));
   motion.media('mob', setup(0.78));
-  if (motion.refresh) motion.refresh();
-  api.destroy = () => { if (teardown) teardown(); teardown = null; };
+  const destroyMount = () => { if (teardown) teardown(); teardown = null; };
+  const prev = api.destroy;
+  api.destroy = () => { prev(); destroyMount(); };
   return api;
 }
 
@@ -1355,7 +1384,8 @@ function init(root, { env, motion }) {
     title.textContent = nameOf(tile);
     outcome.textContent = qs('.case__outcome', tile)?.textContent || '';
     facts.replaceChildren(...qsa('.case__list li', tile).map((li) => li.cloneNode(true)));
-    facts.style.display = facts.children.length ? '' : 'none';   // the gallery tiles carry no outcome or facts: the viewer shows the picture, name and status
+    if (!facts.children.length && art && art.alt) { const li = document.createElement('li'); li.textContent = art.alt; facts.append(li); }
+    facts.style.display = facts.children.length ? '' : 'none';
     if (caseLink) {
       caseLink.hidden = !isGallery;
       if (isGallery && tile.dataset.slug) caseLink.setAttribute('href', `cases.html#case-${tile.dataset.slug}`);
@@ -1786,7 +1816,7 @@ function init(root, { motion, ui }) {
   if (statement && motion.ScrollTrigger && motion.enabled) {
     motion.load('SplitText').then((SplitText) => {
       if (!SplitText) return;
-      motion.media(() => {
+      motion.inView(statement, () => motion.media(() => {
         const { gsap } = motion;
         const muted = getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim() || '#5b6672';
         SplitText.create(statement, {
@@ -1801,7 +1831,7 @@ function init(root, { motion, ui }) {
             });
           },
         });
-      });
+      }), { rootMargin: '0px 0px 60% 0px' });
     });
   }
 
@@ -2222,18 +2252,20 @@ const yieldToMain = () => (window.scheduler && scheduler.yield ? scheduler.yield
 const idle = (fn, timeout) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 50));
 
 function boot() {
+  motion.hold();
   const items = qsa('[data-module]').map((root) => ({ name: root.dataset.module, root, state: 0 }));   // 0 waiting, 1 queued, 2 done
   const eager = items.filter((it) => EAGER.has(it.name));
   const rest = items.filter((it) => !EAGER.has(it.name));
   let chain = Promise.resolve();
   let left = items.length;
-  let refreshed = false;
 
   const run = async (it) => {
+    const t0 = performance.now();
     await start(it.name, it.root);
+    try { performance.measure(`stories:${it.name}`, { start: t0, end: performance.now() }); } catch { /* old browsers */ }
     it.state = 2;
     if (--left === 0) {
-      if (!refreshed) { refreshed = true; motion.refresh(); }
+      motion.release();
       document.documentElement.dataset.ready = '1';
     }
   };

@@ -220,7 +220,10 @@ export default function init(root, { env, motion }) {
     title.textContent = nameOf(tile);
     outcome.textContent = qs('.case__outcome', tile)?.textContent || '';
     facts.replaceChildren(...qsa('.case__list li', tile).map((li) => li.cloneNode(true)));
-    facts.style.display = facts.children.length ? '' : 'none';   // the gallery tiles carry no outcome or facts: the viewer shows the picture, name and status
+    // The gallery tiles carry no outcome or facts (they live on cases.html): the viewer shows the picture, name and status,
+    // with the maquette's description as its one line of text.
+    if (!facts.children.length && art && art.alt) { const li = document.createElement('li'); li.textContent = art.alt; facts.append(li); }
+    facts.style.display = facts.children.length ? '' : 'none';
     // The gallery's way to the story behind a tile: a link to the full case on cases.html (SEO-PLAN 3, § 10 viewer link).
     if (caseLink) {
       caseLink.hidden = !isGallery;

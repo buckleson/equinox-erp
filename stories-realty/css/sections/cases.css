@@ -78,7 +78,7 @@
   }
   @media (max-width: 47.99rem) {
     .cases__cta { flex-direction: column; align-items: stretch; text-align: center; }
-    .cases__cta .btn { justify-content: center; }
+    .cases__cta .btn { justify-content: center; white-space: normal; text-align: center; }
     .cases__cta .link { align-self: center; }
   }
   .cases__cta .link, .page-cta__actions .link { display: inline-flex; align-items: center; min-height: var(--tap-min); }

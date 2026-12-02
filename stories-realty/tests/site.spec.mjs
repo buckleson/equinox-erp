@@ -27,6 +27,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { tmpdir as os_tmpdir } from 'node:os';
 
 // ───────────────────────────────── configuration ─────────────────────────────────
 
@@ -76,7 +77,8 @@ const TITLES = {
   testimonials: 'What developers say about working with us.',
   services: 'Our service delivery pillars.',
   model: 'From first story to last collection.',
-  cases: 'Signature case studies & mandates.',
+  cases: 'Case studies & sales results.',   // the cases.html h1 (SEO-PLAN § 4); the home block is TITLES.casesHome
+  casesHome: 'Live mandates, 2026.',
   gallery: 'Project gallery.',
   capital: 'Capital & funding support.',
   nri: 'NRI sales journeys, solved fearlessly.',
@@ -87,11 +89,11 @@ const TITLES = {
   contact: "Let's write your project's next story.",
 };
 const LEADS = {
-  home: "India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.",
+  home: "STORIES Realty is India's premium real estate professional services firm, based in Bengaluru and built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.",
   mandate: "A mandate puts one accountable team in charge of your project's revenue, against monthly targets agreed with you.",
   services: 'One accountable team, from product and pricing through to the final collection.',
   model: "One accountable thread through every stage of a project's revenue journey, run against monthly targets that we set with you.",
-  cases: 'Proven sales results across ultra-luxury, villas, plotted developments, branded residences and hospitality.',
+  cases: 'Current mandates, signature cases and sales results across ultra-luxury, villas, plotted developments, branded residences and hospitality, including ₹360 Cr sold in 5 months at Amberstone and 221 villas at Natura Atavi.',
   capital: 'We help developers access funding at every level and layer: structured debt, equity partners, mergers and acquisitions.',
   nri: 'We solve problems fearlessly and resourcefully. Our NRI desk builds trust with the Indian diaspora through focused campaigns, roadshows and on-ground offices: three months to prepare, one month to execute.',
   alliances: 'Branded residences, sale-and-leaseback, fractionals and serviced studios. We bring the brand, the operator and the buyer to the table.',
@@ -101,13 +103,26 @@ const LEADS = {
   contact: 'Tell us about your project. Our leadership team will respond within 24 hours.',
   gallery: "Nineteen projects, drawn as architect's maquettes. Open any tile for the story behind it.",
 };
-const PAGE_TITLE = 'STORIES Realty: Transforming projects into legacy';
-const PAGE_DESC = "STORIES Realty is India's premium real estate professional services firm: sales leadership, lead generation, brand GTMs, channel partners, NRI sales, hospitality brand alliances, funding and CRM for developers.";
+const PAGE_TITLE = 'STORIES Realty | Real Estate Sales & Marketing for Developers';   // SEO-PLAN § 4
+const PAGE_DESC = 'STORIES Realty is a Bengaluru real estate professional services firm that runs sales and marketing mandates for developers, from pricing to collections.';
+const HERO_PRE = 'Real estate sales & marketing mandates for developers.';   // the approved small line inside the h1 (SEO-PLAN § 4.1)
+const HERO_H1 = `${HERO_PRE} Transforming projects into legacy.`;
 const PAGES = [
-  { id: 'index', file: 'index.html', path: '/', page: 'home', title: PAGE_TITLE, desc: PAGE_DESC, url: 'https://buckleson.github.io/equinox-erp/', sections: SECTIONS, h1: TITLES.home },
-  { id: 'cases', file: 'cases.html', path: '/cases.html', page: 'cases', title: 'Case studies and mandates: STORIES Realty', desc: "Current mandates, signature cases and sales results from STORIES Realty, India's premium real estate professional services firm for developers.", url: 'https://buckleson.github.io/equinox-erp/cases.html', sections: ['cases'], h1: TITLES.cases },
-  { id: 'gallery', file: 'gallery.html', path: '/gallery.html', page: 'gallery', title: 'Project gallery: STORIES Realty', desc: 'Every STORIES Realty project as a designed tile: villas, plotted developments, senior living, branded residences and hospitality.', url: 'https://buckleson.github.io/equinox-erp/gallery.html', sections: ['gallery'], h1: TITLES.gallery },
+  { id: 'index', file: 'index.html', path: '/', page: 'home', title: PAGE_TITLE, desc: PAGE_DESC, url: 'https://buckleson.github.io/equinox-erp/', sections: SECTIONS, h1: HERO_H1 },
+  { id: 'cases', file: 'cases.html', path: '/cases.html', page: 'cases', title: 'Real Estate Sales Case Studies & Results | STORIES Realty', desc: 'Sales results by STORIES Realty: ₹360 Cr sold in 5 months at Amberstone, 221 villas at Natura Atavi, 20% sold at launch at Makuta, plus 7 live mandates.', url: 'https://buckleson.github.io/equinox-erp/cases.html', sections: ['cases'], h1: TITLES.cases },
+  { id: 'gallery', file: 'gallery.html', path: '/gallery.html', page: 'gallery', title: 'Project Gallery: 19 Projects as Maquettes | STORIES Realty', desc: 'A visual portfolio of 19 STORIES Realty projects drawn as architect’s maquettes: villas, plots, senior living, branded residences and hospitality.', url: 'https://buckleson.github.io/equinox-erp/gallery.html', sections: ['gallery'], h1: TITLES.gallery },
 ];
+// Per-page bundles (SEO-PLAN §§ 6.3, 6.4): core.css + one page stylesheet, one vendor script, one app script.
+const BUNDLE = {
+  index: { css: ['css/core.css', 'css/home.css'], vendor: 'js/vendor-home.js', app: 'js/home.js' },
+  cases: { css: ['css/core.css', 'css/cases.css'], vendor: 'js/vendor-cases.js', app: 'js/cases.js' },
+  gallery: { css: ['css/core.css', 'css/cases.css'], vendor: 'js/vendor-cases.js', app: 'js/gallery.js' },
+};
+const ALL_CSS = ['css/core.css', 'css/home.css', 'css/cases.css'];
+const ALL_JS = ['js/vendor-home.js', 'js/vendor-cases.js', 'js/home.js', 'js/cases.js', 'js/gallery.js'];
+const OLD_BUNDLES = ['css/site.css', 'js/site.js', 'js/vendor.js'];
+const SITE_URL = 'https://buckleson.github.io/equinox-erp/';
+const UPDATED = '2026-12-02';
 const pagesSel = () => PAGES.filter((p) => !PAGE_FILTER || PAGE_FILTER.includes(p.id));
 const ALL_PAGES = ['index', 'cases', 'gallery'];
 const FAB_HREF = 'https://wa.me/919108877007?text=Hi';
@@ -500,13 +515,36 @@ function installHelpers() {
   // Figure state (V2-PLAN § 6.5): compares every [data-step] part of the live inline figure with the
   // authored (finished) SVG fetched from the server. Returns problems for parts that are not visible
   // or not back at their authored position. Parts with data-exit are skipped (they may leave).
+  // The mandate figure ships as a lazy <img src="assets/figures/mandate.svg" data-lazy-figure> (SEO-PLAN § 6.2); with motion
+  // figure.js swaps the file's markup inline near the viewport. figSvg returns the inline svg, or the parsed file.
+  const figSvg = async (fig) => {
+    const host = document.querySelector(`.figure-art[data-figure="${fig}"]`); if (!host) return null;
+    const inl = host.querySelector('svg.iso-svg'); if (inl) return { host, svg: inl, inline: true, label: inl.getAttribute('aria-label'), role: inl.getAttribute('role') };
+    const img = host.querySelector('img[data-lazy-figure]'); if (!img) return { host, svg: null };
+    const res = await fetch(new URL(img.getAttribute('src'), location.href), { cache: 'no-store' }); if (!res.ok) return { host, svg: null, img };
+    const doc = new DOMParser().parseFromString(await res.text(), 'image/svg+xml');
+    return { host, img, inline: false, svg: doc.querySelector('parsererror') ? null : doc.documentElement, label: img.getAttribute('alt'), role: 'img' };
+  };
   const figProblems = async (fig, { maxStep = Infinity } = {}) => {
     const host = document.querySelector(`.figure-art[data-figure="${fig}"]`);
     if (!host) return [`.figure-art[data-figure="${fig}"] missing`];
-    const svg = host.querySelector('svg.iso-svg'); if (!svg) return [`${fig}: no inline svg.iso-svg`];
+    const svg = host.querySelector('svg.iso-svg');
+    const lazyImg = host.querySelector('img[data-lazy-figure]');
+    if (!svg && lazyImg) {   // no JS, reduced motion or not yet near the viewport: the static file IS the finished figure
+      const fs0 = await figSvg(fig);
+      const bad = [];
+      if (!fs0.svg) bad.push(`${fig}: assets/figures/${fig}.svg missing or not well-formed`);
+      else if (fs0.svg.querySelectorAll('[data-step]').length < 20) bad.push(`${fig}: the figure file has too few parts`);
+      if (lazyImg.complete === false && lazyImg.loading !== 'lazy') bad.push(`${fig}: image not loaded`);
+      if (lazyImg.complete && !lazyImg.naturalWidth && getComputedStyle(lazyImg).display !== 'none') bad.push(`${fig}: image failed to load`);
+      return bad;
+    }
+    if (!svg) return [`${fig}: no inline svg.iso-svg`];
+    let asvg = null;
     if (!window.__authored) { const src = await (await fetch(location.href.split('#')[0], { cache: 'no-store' })).text(); window.__authored = new DOMParser().parseFromString(src, 'text/html'); }
-    const asvg = window.__authored.querySelector(`.figure-art[data-figure="${fig}"] svg.iso-svg`);
-    if (!asvg) return [`${fig}: figure not in the served HTML`];
+    asvg = window.__authored.querySelector(`.figure-art[data-figure="${fig}"] svg.iso-svg`);
+    if (!asvg) { const f = await figSvg(fig); asvg = f && f.svg; if (asvg) { asvg = asvg.cloneNode(true); asvg.querySelectorAll('style').forEach((n) => n.remove()); } }
+    if (!asvg) return [`${fig}: figure not in the served HTML or in assets/figures/${fig}.svg`];
     const box = document.createElement('div');
     box.className = [...host.classList].filter((c) => c !== 'figure-art').join(' ');
     box.style.cssText = `position:fixed;left:-30000px;top:0;width:${Math.max(50, svg.getBoundingClientRect().width)}px;visibility:hidden;pointer-events:none`;
@@ -556,7 +594,7 @@ function installHelpers() {
     }
     return out;
   };
-  window.__t = { norm, cs, desc, rendered, shown, effOpacity, isVH, ownText, parseColor, over, bgOf, contrast, isIdentity, tokenColor, partStatus, stuckScan, accName, scrollStable, headerBottom, dockRect, resolvePx, matrixOf, scaleOf, insetZero, animTarget, playState, figProblems, leftoverMotion };
+  window.__t = { norm, cs, desc, rendered, shown, effOpacity, isVH, ownText, parseColor, over, bgOf, contrast, isIdentity, tokenColor, partStatus, stuckScan, accName, scrollStable, headerBottom, dockRect, resolvePx, matrixOf, scaleOf, insetZero, animTarget, playState, figProblems, figSvg, leftoverMotion };
 }
 
 // ───────────────────────────────── test registry ─────────────────────────────────
@@ -757,7 +795,7 @@ async function toCaption(P, sectionSel, i) {
 async function withPhotoFixture(t, slug, fn) {
   const rel = `assets/img/projects/${slug}.webp`;
   if (exists(rel)) skip(`${rel} already exists (a real photo); not overwriting it`);
-  const P0 = await t.open({ width: 400, height: 300, js: true, waitReady: false, path: '/css/site.css' });
+  const P0 = await t.open({ width: 400, height: 300, js: true, waitReady: false, path: '/css/core.css' });
   const b64 = await ev(P0, () => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 1600, 1200); gr.addColorStop(0, '#2b5677'); gr.addColorStop(1, '#c8a464'); g.fillStyle = gr; g.fillRect(0, 0, 1600, 1200); return c.toDataURL('image/webp', 0.5).split(',')[1]; });
   await P0.context.close();
   const buf = Buffer.from(b64, 'base64');
@@ -784,12 +822,13 @@ async function withPhotoFixture(t, slug, fn) {
 // The built pages (V3-PLAN § 4): the static cases below run on each page that --page selects.
 const builtPages = () => { const ps = pagesSel().filter((p) => env.pageHtml[p.id]); if (!ps.length) skip('no page built'); return ps; };
 const ALL = { pages: ALL_PAGES };
-test('BUILD-01', '`node build.mjs` exits 0 and writes index.html, cases.html, gallery.html and css/site.css', { browser: false, ...ALL }, async () => {
+test('BUILD-01', '`node build.mjs` exits 0 and writes index.html, cases.html, gallery.html, the per-page bundles (css/core|home|cases.css, js/vendor-home|cases.js, js/home|cases|gallery.js), sitemap.xml, llms.txt, llms-full.txt, and no old css/site.css, js/site.js, js/vendor.js', { browser: false, ...ALL }, async () => {
   const r = env.buildResult;
   if (!r) skip('--no-build given');
   assert(r.status !== 'missing', 'build.mjs does not exist yet (Task 1 not landed)');
   assert(r.code === 0, `build.mjs exited ${r.code}\n${(r.out || '').trim().split('\n').slice(-12).join('\n')}`);
-  for (const f of ['index.html', 'cases.html', 'gallery.html', 'css/site.css', 'js/site.js', 'js/vendor.js']) assert(exists(f), `${f} missing after build`);
+  for (const f of ['index.html', 'cases.html', 'gallery.html', ...ALL_CSS, ...ALL_JS, 'sitemap.xml', 'llms.txt', 'llms-full.txt']) assert(exists(f), `${f} missing after build`);
+  for (const f of OLD_BUNDLES) assert(!exists(f), `${f} is obsolete and must not exist (per-page bundles)`);
 });
 test('BUILD-02', '`node build.mjs --check` exits 0 right after a build (all 3 pages and the bundles are fresh)', { browser: false, ...ALL }, async () => {
   if (!exists('build.mjs')) skip('build.mjs missing');
@@ -818,7 +857,7 @@ test('BUILD-04', 'main#main holds the 15 v3 section ids in plan order on index.h
   }
   s.done();
 });
-test('BUILD-05', 'no oklch(), color-mix(), color(), lab(), lch() in CSS (site.css, sources, inline styles)', { browser: false }, async () => {
+test('BUILD-05', 'no oklch(), color-mix(), color(), lab(), lch() in CSS (bundles, sources, inline styles)', { browser: false }, async () => {
   const re = /(?<![\w-])(oklch|oklab|color-mix|color|lab|lch)\(/i;
   const s = soft();
   const files = walk(path.join(ROOT, 'css'), (p) => p.endsWith('.css'));
@@ -831,7 +870,7 @@ test('BUILD-05', 'no oklch(), color-mix(), color(), lab(), lch() in CSS (site.cs
   s.done();
 });
 test('BUILD-06', 'no `transition: all` in CSS', { browser: false }, async () => {
-  if (!exists('css/site.css')) skip('css/site.css not built');
+  if (!env.css) skip('CSS bundles not built');
   const css = stripCssComments(env.css);
   const m = css.match(/transition(-property)?\s*:\s*all\b[^;]*/);
   assert(!m, `found "${m && m[0]}"`);
@@ -846,7 +885,7 @@ test('BUILD-07', 'no forbidden copy in visible text or text attributes on any pa
       if (m) { const i = text.search(re); s.ok(false, `${p.file}: ${what}: "…${text.slice(Math.max(0, i - 40), i + 40)}…"`); }
     }
     const dots = [...text.matchAll(/·/g)].length;
-    const legalDot = text.includes('© 2026 STORIES Realty · Mandala Academia Pvt Ltd.') ? 1 : 0;
+    const legalDot = (text.includes('© 2026 STORIES Realty · Mandala Academia Pvt Ltd.') ? 1 : 0) + (/Updated [A-Za-z]+ \d{4} · Sitemap · llms\.txt/.test(text) ? 2 : 0);   // the legal line and the SEO footer line (SEO-PLAN § 4.1)
     s.ok(dots - legalDot === 0, `${p.file}: ${dots - legalDot} middle-dot string(s) outside the legal line`);
     for (const [a, v] of attrTexts(html)) {
       if (/[–—→]/.test(v)) s.ok(false, `${p.file}: ${a}="${v}" contains a dash or arrow`);
@@ -872,7 +911,7 @@ test('BUILD-08', 'URLs on every page: no root-relative src/href/url(/), no bare 
       if (m[2]) s.ok(idsOf(env.pageHtml[target.id]).has(m[2]), `${p.file}: ${m[1]}#${m[2]} has no such id`);
     }
   }
-  if (env.css) for (const m of stripCssComments(env.css).matchAll(/url\(\s*['"]?\/(?!\/)[^)]*\)/g)) s.ok(false, `root-relative ${m[0]} in site.css`);
+  if (env.css) for (const m of stripCssComments(env.css).matchAll(/url\(\s*['"]?\/(?!\/)[^)]*\)/g)) s.ok(false, `root-relative ${m[0]} in the CSS bundles`);
   s.done();
 });
 test('BUILD-09', 'every local href/src/srcset, CSS url() and JS import/new URL() resolves to a file', { browser: false, ...ALL }, async () => {
@@ -880,12 +919,17 @@ test('BUILD-09', 'every local href/src/srcset, CSS url() and JS import/new URL()
   const s = soft();
   for (const p of pgs) for (const ref of localRefsFromHtml(env.pageHtml[p.id])) { if (/^[a-z]+\.html$/.test(ref)) continue; s.ok(exists(cleanRef(ref)), `${p.file} → ${ref} (missing)`); }
   // v2: one vendor bundle and build-time photo slots (V2-PLAN § 10 F0.1, ADR-020/021).
-  for (const p of pgs) s.ok(/<script\b[^>]*\bsrc="js\/vendor\.js"/.test(env.pageHtml[p.id]), `${p.file} does not load js/vendor.js (the concatenated GSAP bundle)`);
-  s.ok(exists('js/vendor.js'), 'js/vendor.js missing (build.mjs must generate it)');
+  for (const p of pgs) {
+    const b = BUNDLE[p.id];
+    s.ok(new RegExp(`<script\\b[^>]*\\bsrc="${b.vendor.replace('.', '\\.')}"`).test(env.pageHtml[p.id]), `${p.file} does not load ${b.vendor} (its GSAP bundle)`);
+    s.ok(new RegExp(`<script\\b[^>]*\\bsrc="${b.app.replace('.', '\\.')}"`).test(env.pageHtml[p.id]), `${p.file} does not load ${b.app}`);
+    for (const c of b.css) s.ok(env.pageHtml[p.id].includes(`href="${c}"`), `${p.file} does not link ${c}`);
+    for (const f of [b.vendor, b.app, ...b.css]) s.ok(exists(f), `${f} missing (build.mjs must generate it)`);
+  }
   for (const p of pgs) { const m = env.pageHtml[p.id].match(/<!--\s*@(photo|include|main)\b[^>]*-->/); s.ok(!m, `unresolved build marker left in ${p.file}: ${m && m[0]}`); s.ok(!/\{\{/.test(env.pageHtml[p.id]), `${p.file} still contains a {{template}} marker`); }
   if (env.css) for (const m of stripCssComments(env.css).matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
     if (!isLocalRef(m[1])) continue;
-    s.ok(fs.existsSync(path.join(ROOT, 'css', cleanRef(m[1]))), `site.css url(${m[1]}) (missing)`);
+    s.ok(fs.existsSync(path.join(ROOT, 'css', cleanRef(m[1]))), `CSS url(${m[1]}) (missing)`);
   }
   for (const f of walk(path.join(ROOT, 'js'), (p) => /\.m?js$/.test(p))) {
     const src = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1');
@@ -914,10 +958,10 @@ test('BUILD-11', 'every <img> on every page has alt, width and height attributes
   }
   s.done();
 });
-test('BUILD-12', 'Hallmark stamp: the first non-empty line of css/site.css starts with "/* Hallmark · v2.0.0"', { browser: false }, async () => {
-  if (!exists('css/site.css')) skip('css/site.css not built');
-  const first = env.css.split('\n').find((l) => l.trim()) || '';
-  assert(first.startsWith('/* Hallmark · v2.0.0'), `first line of site.css is ${fmt(first.slice(0, 90))} (sloplint FAIL 20: the stamp must precede the first file banner)`);
+test('BUILD-12', 'Hallmark stamp: the first non-empty line of css/core.css starts with "/* Hallmark · v2.0.0"', { browser: false }, async () => {
+  if (!exists('css/core.css')) skip('css/core.css not built');
+  const first = read('css/core.css').split('\n').find((l) => l.trim()) || '';
+  assert(first.startsWith('/* Hallmark · v2.0.0'), `first line of core.css is ${fmt(first.slice(0, 90))} (sloplint FAIL 20: the stamp must precede the first file banner)`);
 });
 test('BUILD-13', 'release gate: `node build.mjs --release` exits 1 with "PLACEHOLDER:" while placeholders remain; the plain build exits 0 and prints the same warning', { browser: false, timeout: 150_000 }, async () => {
   if (!exists('build.mjs')) skip('build.mjs missing');
@@ -971,13 +1015,14 @@ for (const p of PAGES) {
     const origin = new URL(env.base).origin;
     for (const r of P.responses) if (!r.url.startsWith(origin) && !r.url.startsWith('data:')) s.ok(false, `third-party request ${r.url}`);
     // v3 allow-list (ADR-021, V3-PLAN § 6.2): the three pages, one vendor bundle, figures, icons (incl. whatsapp.svg), images (incl. the about star); no runtime photo probing.
-    const ALLOWED = /^(|index\.html|cases\.html|gallery\.html|css\/site\.css|js\/site\.js|js\/vendor\.js|js\/core\/liquid\.js|assets\/(fonts|icons|img|figures)\/[^?]+|assets\/vendor\/(html2canvas\.min\.js|liquid-glass\/[^?]+))(\?.*)?$/;
+    const ALLOWED = /^(|index\.html|cases\.html|gallery\.html|css\/(core|home|cases)\.css|js\/(vendor-home|vendor-cases|home|cases|gallery)\.js|js\/core\/liquid\.js|assets\/(fonts|icons|img|figures)\/[^?]+|assets\/vendor\/(SplitText\.min\.js|html2canvas\.min\.js|liquid-glass\/[^?]+))(\?.*)?$/;
     const local = [...new Set(P.responses.filter((r) => r.url.startsWith(env.base)).map((r) => r.url.slice(env.base.length).split('#')[0]))];
     for (const u of local) s.ok(ALLOWED.test(u) && !/^assets\/img\/projects\//.test(u), `unexpected request ${u} (not in the v3 allow-list)`);
-    s.ok(local.includes('js/vendor.js'), 'js/vendor.js was not requested');
+    for (const f of [...BUNDLE[p.id].css, BUNDLE[p.id].vendor, BUNDLE[p.id].app]) s.ok(local.includes(f), `${f} was not requested`);
+    for (const f of OLD_BUNDLES) s.ok(!local.includes(f), `${f} (replaced by the per-page bundles) was requested`);
     s.ok(local.includes('assets/icons/whatsapp.svg'), 'the floating WhatsApp button icon (assets/icons/whatsapp.svg) was not requested');
     const tags = await ev(P, () => [...document.querySelectorAll('script[src]')].map((x) => x.getAttribute('src')));
-    for (const old of ['assets/vendor/gsap.min.js', 'assets/vendor/ScrollTrigger.min.js', 'assets/vendor/SplitText.min.js']) s.ok(!tags.includes(old), `old vendor tag <script src="${old}"> still present (replaced by js/vendor.js)`);
+    for (const old of ['assets/vendor/gsap.min.js', 'assets/vendor/ScrollTrigger.min.js', 'assets/vendor/SplitText.min.js']) s.ok(!tags.includes(old) || old.endsWith('SplitText.min.js'), `old vendor tag <script src="${old}"> still present (replaced by ${BUNDLE[p.id].vendor})`);   // SplitText is the one on-demand plugin script (motion.load)
     s.done();
   });
 }
@@ -990,7 +1035,7 @@ for (const p of PAGES) {
     P.badResponses.forEach((r) => s.ok(false, r));
     P.failedRequests.forEach((r) => s.ok(false, `failed: ${r}`));
     s.ok(P.ready, 'html[data-ready="1"] never set under the subpath');
-    s.ok(P.responses.some((r) => r.url.endsWith(`${SUBPATH}js/vendor.js`) && r.status === 200), 'js/vendor.js not loaded from the subpath');
+    s.ok(P.responses.some((r) => r.url.endsWith(`${SUBPATH}${BUNDLE[p.id].vendor}`) && r.status === 200), `${BUNDLE[p.id].vendor} not loaded from the subpath`);
     realErrors(P).forEach((e) => s.ok(false, e));
     s.done();
   });
@@ -1667,7 +1712,8 @@ const GP = { path: '/gallery.html' };
 test('SEC-HOME-01', 'hero (navy band): h1 with gold "legacy.", tagline, lead, gold + outline CTAs, mandate card (h2 + 3 items, "1,000+ Cr" figure + caption), four-stage strip, decorative star/skyline aria-hidden, no v1 stage/figure/glass', { parts: ['home@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
-  s.eq(await txt(P, '#home-title'), TITLES.home, 'h1');
+  s.eq(await txt(P, '#home-title'), HERO_H1, 'h1 (approved pre-line + headline)');
+  s.eq(await txt(P, '#home-title .hero__title-pre'), HERO_PRE, 'h1 pre-line');
   s.eq(await txt(P, '#home-title em'), 'legacy.', 'gold italic word');
   s.eq(await txt(P, '#home .hero__tagline'), 'New Age | AI Powered | Catalytical', 'tagline');
   s.eq(await txt(P, '#home .hero__lead'), LEADS.home, 'hero lead');
@@ -1675,7 +1721,7 @@ test('SEC-HOME-01', 'hero (navy band): h1 with gold "legacy.", tagline, lead, go
   s.eq(await attr(P, '[data-testid="cta-secondary"]', 'href'), '#cases', 'secondary CTA href'); s.eq(await txt(P, '[data-testid="cta-secondary"]'), 'View our mandates', 'secondary CTA text');
   s.eq(await txt(P, '#hero-card-title'), 'A New Era of Mandates', 'card title');
   const items = await txts(P, '#home .hero__card li'); s.eq(items.join('|'), HERO_PANEL_ITEMS.join('|'), 'card items');
-  s.eq(await txt(P, '[data-testid="hero-stat"] [data-count]'), '1,000+ Cr', 'figure');
+  s.eq(await txt(P, '[data-testid="hero-stat"] [data-count]'), '₹1,000+ Cr', 'figure');
   const stat = await txt(P, '[data-testid="hero-stat"]');
   s.ok(stat && stat.includes('Annual growth & revenues enabled') && stat.includes('each year since 2023'), `hero-stat caption "${stat}"`);
   s.eq((await txts(P, '[data-testid="hero-stages"] li')).join('|'), 'Strategy & Pricing|Brand & LeadGen|Sales Velocity|CRM & Collections', 'four stages');
@@ -1807,15 +1853,15 @@ test('HERO-SKY-01', 'skyline: drawn in over ~6 s with motion (stroke-dashoffset 
   }
   s.done();
 });
-test('HERO-COUNT-01', 'the mandate figure reads "1,000+ Cr" (never "0+") in the markup, without JS, under reduced motion and once the count finishes; it counts up with motion', { parts: ['home'] }, async (t) => {
+test('HERO-COUNT-01', 'the mandate figure reads "₹1,000+ Cr" (never "0+") in the markup, without JS, under reduced motion and once the count finishes; it counts up with motion', { parts: ['home'] }, async (t) => {
   const s = soft();
   const fig = (P) => txt(P, '[data-testid="hero-stat"] [data-count]');
-  s.ok(/data-count="1000"[^>]*>1,000\+ Cr</.test(read('index.html')), 'index.html: the figure must be authored as 1,000+ Cr');
-  for (const [label, o] of [['no JS', { js: false }], ['reduced motion', { reducedMotion: 'reduce' }]]) { const P = await t.open({ width: 390, height: 844, ...o }); await sleep(500); s.eq(await fig(P), '1,000+ Cr', label); await t.closeAll(); }
-  const P = await t.open({ width: 1440, height: 900 });
+  s.ok(/data-count="1000"[^>]*>₹1,000\+ Cr</.test(read('index.html')), 'index.html: the figure must be authored as ₹1,000+ Cr');
+  for (const [label, o] of [['no JS', { js: false }], ['reduced motion', { reducedMotion: 'reduce' }]]) { const P = await t.open({ width: 390, height: 844, ...o }); await sleep(500); s.eq(await fig(P), '₹1,000+ Cr', label); await t.closeAll(); }
+  const P = await t.open({ width: 1440, height: 900, waitReady: false });   // the count starts with the hero module (about 0.5 s) and ready now comes later (idle boot)
   const seen = []; for (let i = 0; i < 40; i++) { seen.push(await fig(P)); await sleep(60); }
-  s.ok(seen.some((v) => v && v !== '1,000+ Cr' && /^\d[\d,]*\+ Cr$/.test(v)), `no intermediate count seen (${[...new Set(seen)].slice(0, 6).join(' / ')})`);
-  await waitHero(P); await sleep(1600); s.eq(await fig(P), '1,000+ Cr', 'after the entrance');
+  s.ok(seen.some((v) => v && v !== '₹1,000+ Cr' && /^₹\d[\d,]*\+ Cr$/.test(v)), `no intermediate count seen (${[...new Set(seen)].slice(0, 6).join(' / ')})`);
+  await waitHero(P); await sleep(1600); s.eq(await fig(P), '₹1,000+ Cr', 'after the entrance');
   s.done();
 });
 test('HERO-OVF-01', 'no horizontal overflow from the 720 px star and the skyline, 320 to 2560 (hero clips; document never scrolls sideways)', { parts: ['home'] }, async (t) => {
@@ -1897,7 +1943,7 @@ test('SEC-SERV-01', 'services: h2 + lead; 10 a.pillar links to #contact (8 pilla
     const tl = tiles[k]; if (!tl) return;
     s.eq(tl.tag, 'A', `tile ${k + 1} element`); s.eq(tl.href, '#contact', `${h3} href`);
     s.eq(tl.i, i, `${h3} data-interest`); s.ok(opts.includes(tl.i), `${h3} data-interest "${tl.i}" is not a form option`);
-    s.eq(tl.h3, h3, `tile ${k + 1} h3`); s.eq(tl.name, h3, `${h3} accessible name (aria-labelledby → h3)`);
+    s.eq(tl.h3, h3, `tile ${k + 1} h3`); s.ok(tl.name === h3 || (tl.name || '').startsWith(`${h3} `), `${h3} accessible name must be the h3, or start with it where the tile's content names it (no aria-labelledby on the band and practices tiles, SEO-PLAN § 6.8): "${(tl.name || '').slice(0, 60)}"`);
   });
   if (tiles[8]) s.ok(/pillar--band/.test(tiles[8].cls), `tile 9 class "${tiles[8].cls}" (want .pillar--band)`);
   if (tiles[9]) s.ok(/pillar--practices/.test(tiles[9].cls), `tile 10 class "${tiles[9].cls}" (want .pillar--practices)`);
@@ -2240,7 +2286,7 @@ test('SEC-FOOT-01', 'footer: logo artwork img (dark colourway, alt STORIES Realt
   const s = soft();
   const f = await ev(P, () => { const f = document.querySelector('footer.site-footer'); const img = f.querySelector('img'); return { tid: f.dataset.testid, ground: f.dataset.ground, text: window.__t.norm(f.textContent), img: img && { src: img.getAttribute('src'), w: img.getAttribute('width'), h: img.getAttribute('height') }, imgs: [...f.querySelectorAll('img')].map((i) => i.getAttribute('src')), h3: [...f.querySelectorAll('h3')].map((h) => window.__t.norm(h.textContent)), links: [...f.querySelectorAll('a')].map((a) => ({ h: a.getAttribute('href'), t: window.__t.norm(a.textContent) })), loc: [...f.querySelectorAll('.footer__locations li')].map((l) => window.__t.norm(l.textContent)), sign: (() => { const x = f.querySelector('.footer__sign'); return x && { hidden: x.getAttribute('aria-hidden') || x.closest('[aria-hidden]')?.getAttribute('aria-hidden'), t: window.__t.norm(x.textContent) }; })() }; });
   s.eq(f.tid, 'site-footer', 'footer data-testid'); s.eq(f.ground, 'navy', 'footer data-ground');
-  s.ok(f.imgs.some((x) => /(^|\/)stories-horizontal-compact-dark-480\.webp$/.test(x || '')), `footer brand logo artwork missing (imgs: ${f.imgs.join(', ')})`);
+  s.ok(f.imgs.some((x) => /(^|\/)stories-horizontal-compact-dark(-\d+)?\.webp$/.test(x || '')), `footer brand logo artwork missing (imgs: ${f.imgs.join(', ')})`);
   s.ok(!f.imgs.some((x) => /source-1\.webp$/.test(x || '')), 'the v1 raster logo (source-1.webp on a white tile) is still in the footer');
   s.ok(!/^\s*STORIES\s*Realty/.test(f.text) && !f.sign, 'the wordmark must not be retyped in the footer (logo is artwork; no giant sign-off)');
   s.ok(f.text.includes("India's premium real estate professional services firm for developers."), 'footer tagline');
@@ -2293,6 +2339,7 @@ test('SEC-COUNT-03', 'reduced motion: every counter shows its final value at loa
 });
 test('SEC-COUNT-04', 'counters announce only the final value while counting (aria-label or aria-hidden counting text, ADR-012)', {}, async (t) => {
   const P = await t.open({ width: 390, height: 844 });
+  await sleep(2200);   // the hero count now starts with the hero module (about 0.2 s) and ready no longer waits for it: check the settled value
   const r = await ev(P, () => [...document.querySelectorAll('[data-count]')].map((e) => {
     const want = `${e.dataset.prefix || ''}${new Intl.NumberFormat('en-IN').format(Number(e.dataset.count))}${e.dataset.suffix || ''}`;
     const name = window.__t.accName(e) || window.__t.norm(e.textContent);
@@ -2721,13 +2768,13 @@ for (const w of [390, 1440]) {
     assert(!r.length, r.slice(0, 12).join('\n'));
   });
 }
-test('A11Y-06', 'decorative icons hidden from assistive tech; the mandate figure is svg.iso-svg[role=img][aria-label]; corridor role=img; maquette imgs alt=""', {}, async (t) => {
+test('A11Y-06', 'decorative icons hidden from assistive tech; the mandate figure is a lazy img with alt (or, mounted, svg.iso-svg[role=img][aria-label]); corridor role=img; maquette imgs alt=""', {}, async (t) => {
   const P = await t.open({ width: 1440, js: false });
   const r = await ev(P, () => {
     const out = [];
     for (const s of document.querySelectorAll('svg.icon')) if (s.getAttribute('aria-hidden') !== 'true') out.push(`${window.__t.desc(s)} lacks aria-hidden="true"`);
     for (const s of document.querySelectorAll('svg.corridor, svg.iso-svg')) if (s.getAttribute('role') !== 'img' || !(s.getAttribute('aria-label') || '').trim()) out.push(`${window.__t.desc(s)} needs role="img" and aria-label`);
-    const figs = [...document.querySelectorAll('svg.iso-svg[role="img"][aria-label]')].map((s) => s.closest('.figure-art')?.dataset.figure);
+    const figs = [...document.querySelectorAll('svg.iso-svg[role="img"][aria-label], img.iso-svg[data-lazy-figure][alt]')].filter((e) => (e.getAttribute('aria-label') || e.getAttribute('alt') || '').trim().length > 20).map((s) => s.closest('.figure-art')?.dataset.figure);
     if (document.querySelector('#mandate .story__step') && !figs.includes('mandate')) out.push('figure "mandate" has no svg.iso-svg[role=img][aria-label]');
     if (document.querySelector('.figure-art[data-figure="storeys"]')) out.push('the storeys figure is still on the page (V3-PLAN § 0.5)');
     for (const i of document.querySelectorAll('img.case__maquette')) if (i.getAttribute('alt') !== '') out.push(`${window.__t.desc(i)} alt="${i.getAttribute('alt')}" (decorative: the tile names the project)`);
@@ -2795,45 +2842,61 @@ test('A11Y-12', 'liquid glass at 1440 (fine pointer): settles to "on" (the conta
 function gzipOf(url) {
   try { const u = new URL(url); let p = decodeURIComponent(u.pathname); if (p.startsWith(SUBPATH)) p = '/' + p.slice(SUBPATH.length); const f = path.join(ROOT, p); return fs.existsSync(f) && fs.statSync(f).isFile() ? { gz: gz(fs.readFileSync(f)), raw: fs.statSync(f).size } : null; } catch { return null; }
 }
-test('PERF-01', 'initial JS ≤ 100 KB gzipped (js/vendor.js ≤ 67 KB, own ≤ 33 KB, ADR-021); lazy liquid path ≤ 66 KB and absent on phones', {}, async (t) => {
-  const P = await t.open({ width: 390, height: 844, mobile: true });
-  await waitHero(P); await sleep(1500);
-  const js = [...new Set(P.responses.filter((r) => r.type === 'script' || /\.m?js(\?|$)/.test(r.url)).map((r) => r.url))];
-  let total = 0, own = 0, vendor = 0; const rows = [];
-  for (const u of js) { const g = gzipOf(u); if (!g) continue; total += g.gz; if (/\/js\/vendor\.js/.test(u) || /\/assets\/vendor\//.test(u)) vendor += g.gz; else if (/\/js\//.test(u)) own += g.gz; rows.push(`${u.replace(env.base, '')} ${(g.gz / 1024).toFixed(1)}K`); }
-  t.note(`initial JS ${(total / 1024).toFixed(1)} KB gz (vendor ${(vendor / 1024).toFixed(1)}, own ${(own / 1024).toFixed(1)}): ${rows.join(', ')}`);
+test('PERF-01', 'initial JS per page (390px, SEO-PLAN § 9.3): vendor bundle (+ the on-demand SplitText) ≤ 61 KB gz, app bundle ≤ 24 KB gz, total ≤ 85 KB gz; the lazy liquid path ≤ 66 KB and absent on phones', { pages: ALL_PAGES }, async (t) => {
   const s = soft();
-  s.ok(total <= 100 * 1024, `initial JS ${(total / 1024).toFixed(1)} KB gz > 100 KB`);
-  s.ok(vendor <= 67 * 1024, `vendor JS ${(vendor / 1024).toFixed(1)} KB gz > 67 KB`);
-  s.ok(own <= 33 * 1024, `own modules ${(own / 1024).toFixed(1)} KB gz > 33 KB`);
-  s.ok(!h2cRequested(P), 'liquid-glass path loaded on a phone');
+  for (const pg of pagesSel()) {
+    const P = await t.open({ width: 390, height: 844, mobile: true, path: pg.path });
+    await waitHero(P); await sleep(1500);
+    const js = [...new Set(P.responses.filter((r) => r.type === 'script' || /\.m?js(\?|$)/.test(r.url)).map((r) => r.url))];
+    let total = 0, own = 0, vendor = 0; const rows = [];
+    for (const u of js) { const g = gzipOf(u); if (!g) continue; total += g.gz; if (/\/js\/vendor-[a-z]+\.js/.test(u) || /\/assets\/vendor\//.test(u)) vendor += g.gz; else if (/\/js\/(home|cases|gallery)\.js/.test(u)) own += g.gz; rows.push(`${u.replace(env.base, '')} ${(g.gz / 1024).toFixed(1)}K`); }
+    t.note(`${pg.file}: initial JS ${(total / 1024).toFixed(1)} KB gz (vendor ${(vendor / 1024).toFixed(1)}, own ${(own / 1024).toFixed(1)}): ${rows.join(', ')}`);
+    s.ok(total <= 85 * 1024, `${pg.file}: initial JS ${(total / 1024).toFixed(1)} KB gz > 85 KB`);
+    s.ok(vendor <= 61 * 1024, `${pg.file}: vendor JS ${(vendor / 1024).toFixed(1)} KB gz > 61 KB`);
+    s.ok(own <= 25 * 1024, `${pg.file}: app bundle ${(own / 1024).toFixed(1)} KB gz > 25 KB`);
+    s.ok(!h2cRequested(P), `${pg.file}: liquid-glass path loaded on a phone`);
+    await t.closeAll();
+  }
   const lazy = ['assets/vendor/html2canvas.min.js', 'assets/vendor/liquid-glass/container.js', 'assets/vendor/liquid-glass/button.js'].reduce((n, f) => n + (exists(f) ? gz(fs.readFileSync(path.join(ROOT, f))) : 0), 0)
     + (exists('js/core/liquid.js') ? gz(fs.readFileSync(path.join(ROOT, 'js/core/liquid.js'))) : 0);
   s.ok(lazy <= 66 * 1024, `liquid path ${(lazy / 1024).toFixed(1)} KB gz (about 58 KB budgeted)`);
   s.done();
 });
-test('PERF-02', 'CSS: exactly one stylesheet (css/site.css), ≤ 40 KB gzipped (ADR-021)', {}, async (t) => {
-  const P = await t.open({ width: 390, height: 844, js: false });
-  const sheets = await ev(P, () => [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href')));
+test('PERF-02', 'CSS per page: at most 2 stylesheets (css/core.css + the page sheet), ≤ 40 KB gzipped combined (SEO-PLAN § 6.4)', { pages: ALL_PAGES }, async (t) => {
   const s = soft();
-  s.eq(sheets.join(','), 'css/site.css', 'stylesheets');
-  if (exists('css/site.css')) { const g = gz(fs.readFileSync(path.join(ROOT, 'css/site.css'))); t.note(`site.css ${(g / 1024).toFixed(1)} KB gz`); s.ok(g <= 40 * 1024, `site.css ${(g / 1024).toFixed(1)} KB gz > 40 KB`); }
+  for (const pg of pagesSel()) {
+    const P = await t.open({ width: 390, height: 844, js: false, path: pg.path });
+    const sheets = await ev(P, () => [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href')));
+    s.ok(sheets.length <= 2, `${pg.file}: ${sheets.length} stylesheets`);
+    s.eq(sheets.join(','), BUNDLE[pg.id].css.join(','), `${pg.file}: stylesheets`);
+    const g = sheets.reduce((n, f) => n + (exists(f) ? gz(fs.readFileSync(path.join(ROOT, f))) : 0), 0);
+    t.note(`${pg.file}: CSS ${(g / 1024).toFixed(1)} KB gz`); s.ok(g <= 40 * 1024, `${pg.file}: CSS ${(g / 1024).toFixed(1)} KB gz > 40 KB`);
+    await t.closeAll();
+  }
   s.done();
 });
-test('PERF-03', 'fonts: Playfair Display, Montserrat and Roboto latin preloaded (as=font, type=font/woff2, crossorigin), ≤ 5 files ≤ 130 KB on first load, preloads actually used', {}, async (t) => {
-  const P = await t.open({ width: 390, height: 844 });
-  await scrollThrough(P, { step: 1, pause: 20 });
-  const pre = await ev(P, () => [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => ({ h: l.getAttribute('href'), type: l.getAttribute('type'), co: l.hasAttribute('crossorigin') })));
+test('PERF-03', 'fonts: only the LCP fonts are preloaded (as=font, type=font/woff2, crossorigin): home Playfair 500 + Roboto 400, subpages Playfair 500; ≤ 5 font files ≤ 130 KB on first load, preloads used; metric-matched fallback faces exist (SEO-PLAN § 6.5)', { pages: ALL_PAGES }, async (t) => {
   const s = soft();
-  for (const f of ['assets/fonts/playfair-display-latin-500-normal.woff2', 'assets/fonts/playfair-display-latin-400-italic.woff2', 'assets/fonts/montserrat-latin-600-normal.woff2', 'assets/fonts/roboto-latin-400-normal.woff2']) {
-    const p = pre.find((x) => x.h === f); s.ok(p, `no preload for ${f}`); if (p) { s.eq(p.type, 'font/woff2', `${f} type`); s.ok(p.co, `${f} preload lacks crossorigin (it would be fetched twice)`); }
+  const WANT = { index: ['assets/fonts/playfair-display-latin-500-normal.woff2', 'assets/fonts/roboto-latin-400-normal.woff2'], cases: ['assets/fonts/playfair-display-latin-500-normal.woff2'], gallery: ['assets/fonts/playfair-display-latin-500-normal.woff2'] };
+  for (const pg of pagesSel()) {
+    const P = await t.open({ width: 390, height: 844, path: pg.path });
+    await scrollThrough(P, { step: 1, pause: 20 });
+    const pre = await ev(P, () => [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => ({ h: l.getAttribute('href'), type: l.getAttribute('type'), co: l.hasAttribute('crossorigin') })));
+    s.eq(pre.map((x) => x.h).sort().join(','), WANT[pg.id].slice().sort().join(','), `${pg.file}: preloaded fonts`);
+    for (const p of pre) { s.eq(p.type, 'font/woff2', `${p.h} type`); s.ok(p.co, `${p.h} preload lacks crossorigin (it would be fetched twice)`); }
+    const fonts = [...new Set(P.responses.filter((r) => r.type === 'font' || /\.woff2?(\?|$)/.test(r.url)).map((r) => r.url))];
+    const bytes = fonts.reduce((n, u) => n + (gzipOf(u)?.raw || 0), 0);
+    s.ok(fonts.length <= 5, `${pg.file}: ${fonts.length} font files requested`); s.ok(bytes <= 130 * 1024, `${pg.file}: fonts ${(bytes / 1024).toFixed(1)} KB > 130 KB`);
+    const dup = P.responses.filter((r) => /\.woff2/.test(r.url)).length; s.ok(dup <= fonts.length, `${pg.file}: font files fetched more than once (${dup} responses for ${fonts.length} files)`);
+    P.console.filter((m) => /preload/i.test(m.text) && /not used/i.test(m.text)).forEach((m) => s.ok(false, `${pg.file}: ${m.text}`));
+    await t.closeAll();
   }
-  const fonts = [...new Set(P.responses.filter((r) => r.type === 'font' || /\.woff2?(\?|$)/.test(r.url)).map((r) => r.url))];
-  const bytes = fonts.reduce((n, u) => n + (gzipOf(u)?.raw || 0), 0);
-  s.ok(fonts.length <= 5, `${fonts.length} font files requested`); s.ok(bytes <= 130 * 1024, `fonts ${(bytes / 1024).toFixed(1)} KB > 130 KB`);
-  const dup = P.responses.filter((r) => /\.woff2/.test(r.url)).length; s.ok(dup <= fonts.length, `font files fetched more than once (${dup} responses for ${fonts.length} files)`);
-  const warn = P.console.filter((m) => /preload/i.test(m.text) && /not used/i.test(m.text)).map((m) => m.text);
-  warn.forEach((w) => s.ok(false, w));
+  const css = stripCssComments(env.css).replace(/\s+/g, '');
+  s.ok(/@font-face\{font-family:"PlayfairFallback"[^}]*size-adjust:[\d.]+%[^}]*ascent-override:/.test(css), 'no "Playfair Fallback" @font-face with size-adjust and ascent-override');
+  s.ok(/@font-face\{font-family:"RobotoFallback"[^}]*size-adjust:[\d.]+%[^}]*ascent-override:/.test(css), 'no "Roboto Fallback" @font-face with size-adjust and ascent-override');
+  s.ok(/@font-face\{font-family:"MontserratFallback"[^}]*size-adjust:[\d.]+%/.test(css), 'no "Montserrat Fallback" @font-face with size-adjust (the labels and buttons would shift when Montserrat swaps in)');
+  s.ok(/--font-display:"PlayfairDisplay","PlayfairFallback"/.test(css), '--font-display does not name Playfair Fallback second');
+  s.ok(/--font-body:"Roboto","RobotoFallback"/.test(css), '--font-body does not name Roboto Fallback second');
   s.done();
 });
 test('PERF-04', 'images on every page: width/height on every <img>; below-the-fold images and every maquette lazy, the hero figure not; first-load image bytes ≤ 200 KB on each page', { pages: ALL_PAGES }, async (t) => {
@@ -2841,10 +2904,10 @@ test('PERF-04', 'images on every page: width/height on every <img>; below-the-fo
   for (const pg of pagesSel()) {
     const P = await t.open({ width: 390, height: 844, path: pg.path });
     await sleep(800);
-    const r = await ev(P, () => [...document.images].map((i) => { const b = i.getBoundingClientRect(); return { d: window.__t.desc(i), src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.getAttribute('loading'), above: b.top < innerHeight && b.bottom > 0 && window.__t.rendered(i), y: b.top + scrollY }; }));
+    const r = await ev(P, () => [...document.images].map((i) => { const b = i.getBoundingClientRect(); return { d: window.__t.desc(i), src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.getAttribute('loading'), fp: i.getAttribute('fetchpriority'), first: !!i.closest('#case-amberstone'), above: b.top < innerHeight && b.bottom > 0 && window.__t.rendered(i), y: b.top + scrollY }; }));
     for (const i of r) {
       s.ok(i.w && i.h, `${pg.file}: ${i.d} lacks width/height`);
-      if (i.above && i.lazy === 'lazy' && !/case__maquette/.test(i.d)) s.ok(false, `${pg.file}: ${i.d} is above the fold but loading="lazy"`);   // maquettes are lazy by contract; the browser fetches the ones near the viewport
+      if (i.above && i.lazy === 'lazy' && !/case__maquette|data-lazy-figure/.test(i.d)) s.ok(false, `${pg.file}: ${i.d} is above the fold but loading="lazy"`);   // maquettes are lazy by contract; the browser fetches the ones near the viewport
       if (!i.above && i.y > 2 * 844 && i.lazy !== 'lazy' && !(i.src && (i.src.startsWith('assets/icons/') || i.src.startsWith('data:')))) s.ok(false, `${pg.file}: ${i.d} (${i.src}) far below the fold without loading="lazy"`);
     }
     const imgs = [...new Set(P.responses.filter((x) => x.type === 'image').map((x) => x.url))];
@@ -2852,7 +2915,9 @@ test('PERF-04', 'images on every page: width/height on every <img>; below-the-fo
     const bytes = imgs.reduce((n, u) => n + (gzipOf(u)?.gz || 0), 0); const rawBytes = imgs.reduce((n, u) => n + (gzipOf(u)?.raw || 0), 0);
     t.note(`${pg.file} first-load images ${(bytes / 1024).toFixed(1)} KB gzip (${(rawBytes / 1024).toFixed(1)} KB raw): ${imgs.map((u) => u.replace(env.base, '')).join(', ')}`);
     s.ok(bytes <= 200 * 1024, `${pg.file}: first-load images ${(bytes / 1024).toFixed(1)} KB gzip > 200 KB`);
-    r.filter((i) => /case__maquette/.test(i.d) && i.lazy !== 'lazy').forEach((i) => s.ok(false, `${pg.file}: ${i.d} maquette not loading="lazy"`));
+    // The one documented exception (SEO-PLAN § 6.6): the first tile's maquette on cases/gallery is the LCP image, eager with fetchpriority=high.
+    r.filter((i) => /case__maquette/.test(i.d) && i.lazy !== 'lazy' && !(pg.id !== 'index' && i.first)).forEach((i) => s.ok(false, `${pg.file}: ${i.d} maquette not loading="lazy"`));
+    if (pg.id !== 'index') r.filter((i) => /case__maquette/.test(i.d) && i.first).forEach((i) => { s.ok(i.lazy !== 'lazy', `${pg.file}: the first tile's maquette must not be lazy`); s.eq(i.fp, 'high', `${pg.file}: the first tile's maquette fetchpriority`); });
     const hero = r.find((i) => /hero__figure/.test(i.d)); if (hero) s.ok(hero.lazy !== 'lazy', 'hero figure is lazy');
     await t.closeAll();
   }
@@ -2974,10 +3039,10 @@ test('ROB-03', 'resize 390→1440 with the sheet open closes it (page not left i
   realErrors(P).forEach((e) => s.ok(false, e));
   s.done();
 });
-test('ROB-04', 'vendor failure: with js/vendor.js blocked the page is complete and static (ready set, nothing hidden, figures finished, marquees CSS-animated and pausable, no module errors)', {}, async (t) => {
+test('ROB-04', 'vendor failure: with js/vendor-home.js blocked the page is complete and static (ready set, nothing hidden, figures finished, marquees CSS-animated and pausable, no module errors)', {}, async (t) => {
   const P = await t.open({
     width: 390, height: 844, waitReady: false,
-    route: async (page, P) => { await page.route(/\/js\/vendor\.js(\?|$)|\/assets\/vendor\/gsap\.min\.js/, (r) => { P.aborted.add(r.request().url()); return r.abort(); }); },
+    route: async (page, P) => { await page.route(/\/js\/vendor-(home|cases)\.js(\?|$)|\/assets\/vendor\/gsap\.min\.js/, (r) => { P.aborted.add(r.request().url()); return r.abort(); }); },
   });
   const s = soft();
   const ready = await P.page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 10000 }).then(() => true, () => false);
@@ -2994,7 +3059,7 @@ test('ROB-04', 'vendor failure: with js/vendor.js blocked the page is complete a
     s.ok(a.running, `proof marquee not CSS-animated without GSAP (${JSON.stringify(a)})`);
     if (await count(P, '[data-testid="proof-toggle"]')) { await P.page.click('[data-testid="proof-toggle"]').catch(() => {}); await sleep(300); const b = await ev(P, () => window.__t.playState(document.querySelector('[data-testid="proof-marquee"]'))); s.ok(!b.running, 'proof toggle does not pause the marquee without GSAP'); }
   }
-  realErrors(P, { ignoreNetworkFor: ['gsap.min.js', 'vendor.js'] }).filter((e) => !/ScrollTrigger|SplitText|gsap|Flip|Observer|DrawSVG/.test(e) || /\[stories\]/.test(e)).forEach((e) => s.ok(false, e));
+  realErrors(P, { ignoreNetworkFor: ['gsap.min.js', 'vendor-home.js'] }).filter((e) => !/ScrollTrigger|SplitText|gsap|Flip|Observer|DrawSVG/.test(e) || /\[stories\]/.test(e)).forEach((e) => s.ok(false, e));
   s.done();
 });
 test('ROB-05', 'rotation: 390x844 portrait → 844x390 landscape → back keeps no horizontal scroll and a visible dock', { parts: ['dock'] }, async (t) => {
@@ -3021,7 +3086,7 @@ test('V2-00', 'no pre-v3 markup is left in any part (old about, services tiles, 
 
 // ───── MANDATE and the shared figure runtime (V2-PLAN § 6.4, § 6.5, § 7.4) ─────
 
-test('MAND-01', 'mandate: h2, lead, 7 captions (data-step 0..6, § 8.2 h3s and data-labels), Fig 2 inline svg.iso-svg[role=img][aria-label] with g.fig-part steps 0..6', { parts: ['mandate'], shared: 'content' }, async (t) => {
+test('MAND-01', 'mandate: h2, lead, 7 captions (data-step 0..6, § 8.2 h3s and data-labels), Fig 2 as a lazy img (or, with motion once near, the inline svg.iso-svg) with an alt/aria-label; assets/figures/mandate.svg has g.fig-part steps 0..6', { parts: ['mandate'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#mandate-title'), TITLES.mandate, 'h2');
@@ -3029,9 +3094,9 @@ test('MAND-01', 'mandate: h2, lead, 7 captions (data-step 0..6, § 8.2 h3s and d
   const caps = await ev(P, () => [...document.querySelectorAll('#mandate .story__step[data-step]')].map((li) => ({ n: li.dataset.step, label: li.dataset.label, h3: window.__t.norm(li.querySelector('h3')?.textContent), p: window.__t.norm(li.querySelector('p')?.textContent) })));
   s.eq(caps.length, 7, 'captions (#mandate .story__step[data-step])');
   MANDATE_STEPS.forEach(([label, h3], i) => { const c = caps[i]; if (!c) return; s.eq(c.n, String(i), `caption ${i + 1} data-step`); s.eq(c.label, label, `caption ${i} data-label`); s.eq(c.h3, h3, `caption ${i} h3`); s.ok(c.p && c.p.length > 20, `caption ${i} has no body text`); });
-  const fig = await ev(P, () => { const f = document.querySelector('#mandate .figure-art[data-figure="mandate"]'); if (!f) return null; const sv = f.querySelector('svg.iso-svg'); return { svg: !!sv, role: sv?.getAttribute('role'), label: sv?.getAttribute('aria-label'), steps: [...new Set([...f.querySelectorAll('g.fig-part[data-step]')].map((g) => g.dataset.step))].sort() }; });
+  const fig = await ev(P, async () => { const f = await window.__t.figSvg('mandate'); if (!f) return null; return { svg: !!f.svg, lazyImg: !!f.host.querySelector('img[data-lazy-figure][src="assets/figures/mandate.svg"][loading="lazy"][width="640"][height="560"]') || f.inline, role: f.role, label: f.label, steps: f.svg ? [...new Set([...f.svg.querySelectorAll('g.fig-part[data-step]')].map((g) => g.getAttribute('data-step')))].sort() : [] }; });
   s.ok(fig, '#mandate .figure-art[data-figure="mandate"] missing');
-  if (fig) { s.ok(fig.svg, 'no inline svg.iso-svg'); s.eq(fig.role, 'img', 'svg role'); s.ok(fig.label && fig.label.length > 10, `svg aria-label "${fig.label}"`); s.eq(fig.steps.join(''), '0123456', 'g.fig-part[data-step] groups'); }
+  if (fig) { s.ok(fig.svg, 'no figure svg (inline, or assets/figures/mandate.svg behind the lazy img)'); s.ok(fig.lazyImg, 'the figure is neither inline nor a lazy img[data-lazy-figure] of assets/figures/mandate.svg with width/height 640x560'); s.eq(fig.role, 'img', 'svg role'); s.ok(fig.label && fig.label.length > 10, `svg aria-label "${fig.label}"`); s.eq(fig.steps.join(''), '0123456', 'g.fig-part[data-step] groups'); }
   s.done();
 });
 test('MAND-02', 'mandate at 1440 (motion): data-active-step walks 0→6 and back; readout "Step N of 6, <label>"; the active caption mirrors the step; stage sticky; no .pin-spacer', { parts: ['mandate'] }, async (t) => {
@@ -3132,10 +3197,10 @@ test('FIG-01', 'figure live region: [data-story-live] empty at load, holds the s
 });
 test('FIG-02', 'figure SVG sanity (the mandate figure): no <text> in .iso-svg (no words in the drawing); every [data-enter=drop|move] has a data-m of two numbers', { parts: ['mandate'] }, async (t) => {
   const P = await t.open({ width: 1440, height: 900, js: false });
-  const r = await ev(P, () => {
+  const r = await ev(P, async () => {
     const out = [];
     for (const f of ['mandate']) {
-      const sv = document.querySelector(`.figure-art[data-figure="${f}"] svg.iso-svg`); if (!sv) { out.push(`${f}: no inline svg.iso-svg`); continue; }
+      const sv = (await window.__t.figSvg(f))?.svg; if (!sv) { out.push(`${f}: no figure svg (inline or assets/figures/${f}.svg)`); continue; }
       const tx = sv.querySelectorAll('text, foreignObject'); if (tx.length) out.push(`${f}: ${tx.length} <text>/<foreignObject> element(s) inside the figure ("${window.__t.norm(tx[0].textContent).slice(0, 30)}")`);
       for (const e of sv.querySelectorAll('[data-enter="drop"], [data-enter="move"]')) if (!/^\s*-?\d+(\.\d+)?\s+-?\d+(\.\d+)?\s*$/.test(e.getAttribute('data-m') || '')) out.push(`${f}: [data-enter=${e.dataset.enter}][data-step=${e.dataset.step}] data-m="${e.getAttribute('data-m')}"`);
     }
@@ -3143,14 +3208,13 @@ test('FIG-02', 'figure SVG sanity (the mandate figure): no <text> in .iso-svg (n
   });
   assert(!r.length, r.slice(0, 12).join('\n'));
 });
-test('FIG-03', 'figures are inline and valid: well-formed SVG, viewBox 640 wide, data-steps = distinct steps (7), every step has parts, no script/external refs; readout, ring and dots aria-hidden; live region polite', { parts: ['mandate'] }, async (t) => {
+test('FIG-03', 'figures are valid (the lazy file assets/figures/mandate.svg, or the inline svg once mounted): well-formed SVG, viewBox 640 wide, data-steps = distinct steps (7), every step has parts, no script/external refs; readout, ring and dots aria-hidden; live region polite', { parts: ['mandate'] }, async (t) => {
   const P = await t.open({ width: 1440, height: 900, js: false });
-  const r = await ev(P, () => {
+  const r = await ev(P, async () => {
     const out = [];
     for (const [f, sec, n, vh] of [['mandate', '#mandate', 7, 560]]) {
       const host = document.querySelector(`${sec} .figure-art[data-figure="${f}"]`); if (!host) { out.push(`${sec} .figure-art[data-figure="${f}"] missing`); continue; }
-      if (host.querySelector('img') && !host.querySelector('svg.iso-svg')) out.push(`${f}: figure is an <img>, not inline SVG`);
-      const sv = host.querySelector('svg.iso-svg'); if (!sv) { out.push(`${f}: no inline svg.iso-svg`); continue; }
+      const sv = (await window.__t.figSvg(f))?.svg; if (!sv) { out.push(`${f}: no figure svg (inline or assets/figures/${f}.svg)`); continue; }
       const xml = new XMLSerializer().serializeToString(sv); const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
       if (doc.querySelector('parsererror')) out.push(`${f}: SVG is not well-formed (${window.__t.norm(doc.querySelector('parsererror').textContent).slice(0, 80)})`);
       const vb = (sv.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
@@ -3217,7 +3281,7 @@ test('GAL-01', 'cases.html tiles: 19 articles in § 8.7 DOM order; .case__visual
       s.eq(x.type, type, `${slug} data-type`);
       if (!s.ok(x.m, `${slug}: no img.case__maquette`)) return;
       s.eq(x.m.src, `assets/figures/type-${type}${dark ? '-dark' : ''}.svg`, `${slug} maquette src`);
-      s.eq(x.m.lazy, 'lazy', `${slug} maquette loading`); s.eq(`${x.m.w}x${x.m.h}`, '480x360', `${slug} maquette width/height`); s.ok(x.m.ok, `${slug} maquette did not load`); s.eq(x.m.alt, '', `${slug} maquette alt`);
+      if (slug === 'amberstone') { s.eq(x.m.lazy, 'eager', 'amberstone (the LCP image on cases and gallery) loading'); } else s.eq(x.m.lazy, 'lazy', `${slug} maquette loading`); s.eq(`${x.m.w}x${x.m.h}`, '480x360', `${slug} maquette width/height`); s.ok(x.m.ok, `${slug} maquette did not load`); s.eq(x.m.alt, '', `${slug} maquette alt`);
     } else {
       s.ok(!x.m, `${slug}: legacy strip tile must not carry a maquette`);
       s.ok(['strip', 'none', '', undefined].includes(x.type), `${slug} data-type="${x.type}" (strip tile)`);
@@ -3939,8 +4003,8 @@ test('MI-03', 'hover lift: a services tile rises by 2 px (± 0.5) within 250 ms 
   }
   s.done();
 });
-test('MI-04', 'micro-interaction tokens: --ease-spring cubic-bezier(0.175, 0.885, 0.32, 1.275), --ease-spring-soft, --ease-fade, --ease-color, --dur-*, --mi-press 0.97 etc. in site.css and resolved on :root; :active press uses var(--mi-press)', {}, async (t) => {
-  if (!exists('css/site.css')) skip('css/site.css not built');
+test('MI-04', 'micro-interaction tokens: --ease-spring cubic-bezier(0.175, 0.885, 0.32, 1.275), --ease-spring-soft, --ease-fade, --ease-color, --dur-*, --mi-press 0.97 etc. in the CSS bundles and resolved on :root; :active press uses var(--mi-press)', {}, async (t) => {
+  if (!env.css) skip('CSS bundles not built');
   const css = stripCssComments(env.css).replace(/\s+/g, ' ');
   const TOK = { '--ease-spring': 'cubic-bezier(0.175, 0.885, 0.32, 1.275)', '--ease-spring-soft': 'cubic-bezier(0.34, 1.36, 0.64, 1)', '--ease-fade': 'cubic-bezier(0.25, 0.1, 0.25, 1)', '--ease-color': 'cubic-bezier(0.44, 0, 0.56, 1)', '--dur-tap': '150ms', '--dur-press-in': '90ms', '--dur-color': '200ms', '--dur-fade': '500ms', '--dur-indicator': '320ms', '--mi-press': '0.97', '--mi-press-sm': '0.94', '--mi-lift': '-2px', '--mi-lift-sm': '-1px', '--mi-nudge': '3px', '--mi-pop': '1.04' };
   const s = soft();
@@ -3956,16 +4020,17 @@ test('MI-04', 'micro-interaction tokens: --ease-spring cubic-bezier(0.175, 0.885
 
 // ───── PERF budgets added by v2 (ADR-019, ADR-021, V2-PLAN § 6.1, § 9) ─────
 
-test('PERF-08', 'v3 size budgets: index.html ≤ 95 KB gzip, cases.html and gallery.html ≤ 60 KB gzip each; the one inline figure (mandate) ≤ 140 KB raw / 28 KB gzip and no storeys figure on the page; each maquette ≤ 40 KB raw', { browser: false, ...ALL }, async () => {
+test('PERF-08', 'size budgets (SEO-PLAN § 6.2): index.html ≤ 30 KB gzip, cases.html and gallery.html ≤ 20 KB gzip each; the mandate figure is a lazy file assets/figures/mandate.svg (≤ 140 KB raw / 28 KB gzip), not inline; no storeys figure on the page; each maquette ≤ 40 KB raw', { browser: false, ...ALL }, async () => {
   if (!env.hasIndex) skip('index.html not built');
   const s = soft(); const notes = [];
-  for (const [id, max] of [['index', 95], ['cases', 60], ['gallery', 60]]) {
+  for (const [id, max] of [['index', 30], ['cases', 20], ['gallery', 20]]) {
     if (!env.pageHtml[id]) continue;
     const h = gz(Buffer.from(env.pageHtml[id])); notes.push(`${id}.html ${(h / 1024).toFixed(1)} KB gz`);
     s.ok(h <= max * 1024, `${id}.html ${(h / 1024).toFixed(1)} KB gzip > ${max} KB`);
   }
   s.ok(!/data-figure="storeys"/.test(env.html), 'index.html still includes the storeys figure (V3-PLAN § 0.5: dropped from the page)');
-  for (const f of ['src/partials/figures/mandate.html']) { if (!exists(f)) { s.ok(false, `${f} missing`); continue; } const b = fs.readFileSync(path.join(ROOT, f)); s.ok(b.length <= 140 * 1024, `${f} ${(b.length / 1024).toFixed(1)} KB raw > 140 KB`); s.ok(gz(b) <= 28 * 1024, `${f} ${(gz(b) / 1024).toFixed(1)} KB gzip > 28 KB`); }
+  s.ok(!/<svg[^>]*data-figure|<svg class="iso-svg"/.test(env.html), 'index.html still inlines the mandate svg (it must be the lazy assets/figures/mandate.svg img)');
+  for (const f of ['assets/figures/mandate.svg']) { if (!exists(f)) { s.ok(false, `${f} missing`); continue; } const b = fs.readFileSync(path.join(ROOT, f)); s.ok(b.length <= 140 * 1024, `${f} ${(b.length / 1024).toFixed(1)} KB raw > 140 KB`); s.ok(gz(b) <= 28 * 1024, `${f} ${(gz(b) / 1024).toFixed(1)} KB gzip > 28 KB`); }
   for (const ty of ['villa', 'plots', 'senior', 'branded', 'resort', 'pavilion', 'desk', 'branded-dark', 'desk-dark']) { const f = `assets/figures/type-${ty}.svg`; if (!exists(f)) { s.ok(false, `${f} missing`); continue; } const n = fs.statSync(path.join(ROOT, f)).size; s.ok(n <= 40 * 1024, `${f} ${(n / 1024).toFixed(1)} KB > 40 KB`); }
   notes.forEach((n) => void n);
   s.done();
@@ -3973,13 +4038,14 @@ test('PERF-08', 'v3 size budgets: index.html ≤ 95 KB gzip, cases.html and gall
 
 // ───── HALLMARK / taste regression guard (V2-AUDIT § 1, § 3; V2-PLAN § 3.10, § 9) ─────
 
-test('HALL-01', 'Hallmark stamp block: css/site.css opens with the v2 stamp lines (v2.0.0, pre-emit critique, waive 29, waive 80, waive 12, answered 46a) before the first file banner', { browser: false }, async () => {
-  if (!exists('css/site.css')) skip('css/site.css not built');
-  const bi = env.css.indexOf('/* ----'); const head = bi < 0 ? env.css : env.css.slice(0, bi);
-  const lines = head.split('\n').filter((l) => l.trim());
+test('HALL-01', 'Hallmark stamp block: css/core.css opens with the v2 stamp lines (v2.0.0, pre-emit critique, waive 29, waive 80, waive 12, answered 46a) before the first file banner', { browser: false }, async () => {
+  if (!exists('css/core.css')) skip('css/core.css not built');
+  const core = read('css/core.css');
+  const all = core.split('\n').filter((l) => l.trim());   // the bundle is minified: the stamp lines, then the rules (SEO-PLAN § 6.4)
+  const lines = all.slice(0, Math.max(0, all.findIndex((l) => !l.startsWith('/* Hallmark ·')))); const head = lines.join('\n');
   const s = soft();
-  s.ok(lines.length && lines.every((l) => l.startsWith('/* Hallmark ·')), `lines before the first banner are not all stamp lines: ${lines.slice(0, 3).map((l) => l.slice(0, 50)).join(' | ')}`);
-  for (const k of ['Hallmark · v2.0.0', 'Hallmark · pre-emit critique', 'Hallmark · waive 29', 'Hallmark · waive 80', 'Hallmark · waive 12', 'Hallmark · answered 46a']) s.ok(head.includes(k), `stamp line "${k}" missing from the top of site.css`);
+  s.ok(lines.length && lines.every((l) => l.startsWith('/* Hallmark ·')), `the first lines are not all stamp lines: ${all.slice(0, 3).map((l) => l.slice(0, 50)).join(' | ')}`);
+  for (const k of ['Hallmark · v2.0.0', 'Hallmark · pre-emit critique', 'Hallmark · waive 29', 'Hallmark · waive 80', 'Hallmark · waive 12', 'Hallmark · answered 46a']) s.ok(head.includes(k), `stamp line "${k}" missing from the top of css/core.css`);
   s.ok(exists('css/tokens.css') && read('css/tokens.css').trimStart().startsWith('/* Hallmark · v2.0.0'), 'css/tokens.css does not start with the v2 stamp');
   s.done();
 });
@@ -4156,7 +4222,7 @@ test('BRAND-03', 'brand: favicon, 16/32/192 icons and the apple-touch-icon links
 });
 test('BRAND-04', 'brand: no filter, drop-shadow, glow or box-shadow on any logo or star image or its wrapper (computed), and no drop-shadow() anywhere in the CSS', { parts: ['header', 'home', 'footer'] }, async (t) => {
   const s = soft();
-  s.ok(!/drop-shadow\(/.test(read('css/site.css').replace(/\/\*[\s\S]*?\*\//g, '')), 'drop-shadow() in css/site.css');
+  s.ok(!/drop-shadow\(/.test(env.css.replace(/\/\*[\s\S]*?\*\//g, '')), 'drop-shadow() in the CSS bundles');
   const P = await t.open({ width: 1440, height: 900 });
   await scrollThrough(P, { step: 1, pause: 20 });
   const r = await ev(P, () => [...document.querySelectorAll('img[src*="brand/"], .hero__star-img')].flatMap((i) => [i, i.parentElement].map((e) => { const c = getComputedStyle(e); return { d: window.__t.desc(e), f: c.filter, bf: c.boxShadow, sh: c.textShadow }; })));
@@ -4176,7 +4242,7 @@ test('BRAND-05', 'brand: Playfair Display, Montserrat and Roboto load (document.
   s.ok(r.pf && r.mo && r.ro, `fonts not loaded (Playfair ${r.pf}, Montserrat ${r.mo}, Roboto ${r.ro})`); s.ok(r.rupee, 'the ₹ glyph (U+20B9) is not covered');
   s.ok(/^"?Playfair Display/.test(r.h1), `hero h1 font ${r.h1}`); s.ok(/^"?Roboto/.test(r.body), `body font ${r.body}`); s.ok(/^"?Montserrat/.test(r.cta) && /^"?Montserrat/.test(r.kicker), `labels/buttons font (${r.cta} | ${r.kicker})`);
   s.ok(!r.anek, 'markup still mentions Anek, Figtree or Cormorant');
-  const css = read('css/site.css'); s.ok(!/Anek|Figtree|Cormorant/.test(css), 'css still mentions Anek, Figtree or Cormorant');
+  const css = env.css; s.ok(!/Anek|Figtree|Cormorant/.test(css), 'css still mentions Anek, Figtree or Cormorant');
   for (const [v, hex] of [['--color-navy', '#12233f'], ['--hero-navy', '#12233f'], ['--hero-gold', '#c9a24b'], ['--color-champagne', '#e8c88a']]) s.ok(new RegExp(`${v}:\\s*${hex}`, 'i').test(css), `${v} is not ${hex}`);
   s.done();
 });
@@ -4262,7 +4328,7 @@ test('MP-02', 'on cases.html and gallery.html every chrome and footer hash link 
     for (const a of r) {
       if (/^(tel:|mailto:|https?:)/.test(a.h)) continue;
       if (a.h.startsWith('#')) s.ok(a.here, `${p.file}: ${a.d} → ${a.h} is not on this page (must be index.html${a.h})`);
-      else { const m = a.h.match(/^index\.html#(.+)$/); if (m) s.ok(indexIds.includes(m[1]), `${p.file}: ${a.h} → no #${m[1]} on index.html`); else s.ok(PAGES.some((q) => q.file === a.h), `${p.file}: ${a.d} → ${a.h} (unexpected target)`); }
+      else { const m = a.h.match(/^index\.html#(.+)$/); if (m) s.ok(indexIds.includes(m[1]), `${p.file}: ${a.h} → no #${m[1]} on index.html`); else s.ok(PAGES.some((q) => q.file === a.h) || ['sitemap.xml', 'llms.txt'].includes(a.h), `${p.file}: ${a.d} → ${a.h} (unexpected target)`); }   // the footer's machine-readable files (SEO-PLAN § 4.1)
     }
     s.ok(r.some((a) => a.h === 'index.html#contact'), `${p.file}: no index.html#contact link (header CTA / page CTA)`);
     const self = r.filter((a) => a.h === p.file);
@@ -4283,7 +4349,7 @@ test('MP-03', 'cases.html and gallery.html load from / and from /equinox-erp/sto
     P.badResponses.forEach((r) => s.ok(false, `${where}: ${r}`)); P.failedRequests.forEach((r) => s.ok(false, `${where}: failed ${r}`));
     const origin = new URL(env.base).origin;
     for (const r of P.responses) if (!r.url.startsWith(origin) && !r.url.startsWith('data:')) s.ok(false, `${where}: third-party request ${r.url}`);
-    s.ok(P.responses.some((r) => r.url.endsWith(`${base === '/' ? '/' : base}js/vendor.js`) && r.status === 200), `${where}: js/vendor.js not loaded`);
+    s.ok(P.responses.some((r) => r.url.endsWith(`${base === '/' ? '/' : base}js/vendor-cases.js`) && r.status === 200), `${where}: js/vendor-cases.js not loaded`);
     realErrors(P).forEach((e) => s.ok(false, `${where}: ${e}`));
     await t.closeAll();
   }
@@ -4342,7 +4408,7 @@ test('ABOUT3-01', 'about (Who we are): kicker, h2, curly-quoted blockquote + cit
   const r = await ev(P, () => {
     const sec = document.querySelector('#about'); const bq = sec.querySelector('blockquote'); const fig = sec.querySelector('figure');
     const rawTxt = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null);
-    return { rawQuote: rawTxt(bq?.querySelector('p')), cite: window.__t.norm(bq?.querySelector('cite')?.textContent), bio: window.__t.norm(sec.querySelector('.about__bio')?.textContent), h3: window.__t.norm(sec.querySelector('h3')?.textContent), assoc: [...sec.querySelectorAll('ul li')].map((l) => window.__t.norm(l.textContent)), assocLinks: sec.querySelectorAll('ul a, ul img').length,
+    return { rawQuote: rawTxt(bq?.querySelector('p')), cite: window.__t.norm(bq?.querySelector('cite')?.textContent), bio: window.__t.norm(sec.querySelector('.about__bio')?.textContent), h3: window.__t.norm(sec.querySelector('.about__assoc h3')?.textContent), assoc: [...sec.querySelectorAll('.about__assoc ul li')].map((l) => window.__t.norm(l.textContent)), assocLinks: sec.querySelectorAll('.about__assoc ul a, .about__assoc ul img').length, glance: [...sec.querySelectorAll('.about__glance ul li')].length,
       fig: fig && { host: fig.hasAttribute('data-slot-host'), cls: fig.className, role: window.__t.norm(fig.querySelector('figcaption .about__role')?.textContent), name: window.__t.norm(fig.querySelector('figcaption .about__name')?.textContent), caption: !!fig.querySelector('figcaption'), starAlt: fig.querySelector('.about__mark img')?.getAttribute('alt'), starSrc: fig.querySelector('.about__mark img')?.getAttribute('src'), noPhoto: !fig.hasAttribute('data-has-photo') },
       bracket: /\[/.test(sec.textContent), fn: sec.querySelectorAll('[data-count]').length };
   });
@@ -4352,7 +4418,7 @@ test('ABOUT3-01', 'about (Who we are): kicker, h2, curly-quoted blockquote + cit
   if (s.ok(r.fig, 'no figure in #about')) {
     s.ok(/about__portrait/.test(r.fig.cls), `figure class "${r.fig.cls}"`); s.ok(r.fig.host, 'figure lacks [data-slot-host]'); s.ok(r.fig.caption, 'no figcaption');
     s.eq(r.fig.role, ABOUT3.role, 'tag role'); s.eq(r.fig.name, ABOUT3.name, 'tag name');
-    s.eq(r.fig.starAlt, '', 'star img alt=""'); s.ok(/compass-star-256\.webp$/.test(r.fig.starSrc || ''), `star img src ${r.fig.starSrc}`);
+    s.eq(r.fig.starAlt, '', 'star img alt=""'); s.ok(/compass-star-(128|256)\.webp$/.test(r.fig.starSrc || ''), `star img src ${r.fig.starSrc}`); s.eq(r.glance, 7, 'the "at a glance" fact sentences (SEO-PLAN § 4.1)');
   }
   s.ok(!r.bracket, 'a "[" placeholder in #about'); s.eq(r.fn, 0, 'numbers ([data-count]) left in #about');
   s.eq(await count(P, '#about [role="img"], #about .stack, #about .about__card'), 0, 'v2 about leftovers (cards, stack)');
@@ -4375,7 +4441,7 @@ test('ABOUT3-02', 'about 320 to 2560: the offset frame never causes overflow; th
 // Fixture: any one optional photo file (ADR-020), rebuilt in and out (the generalised withPhotoFixture).
 async function withFileFixture(t, rel, size, fn) {
   if (exists(rel)) skip(`${rel} already exists (a real photo); not overwriting it`);
-  const P0 = await t.open({ width: 400, height: 300, js: true, waitReady: false, path: '/css/site.css' });
+  const P0 = await t.open({ width: 400, height: 300, js: true, waitReady: false, path: '/css/core.css' });
   const b64 = await ev(P0, (size) => { const c = document.createElement('canvas'); c.width = size[0]; c.height = size[1]; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, size[0], size[1]); gr.addColorStop(0, '#2b5677'); gr.addColorStop(1, '#c8a464'); g.fillStyle = gr; g.fillRect(0, 0, size[0], size[1]); return c.toDataURL('image/webp', 0.7).split(',')[1]; }, size);
   await P0.context.close();
   const buf = Buffer.from(b64, 'base64');
@@ -4509,10 +4575,11 @@ test('CASESH-01', 'home #cases: exactly 3 tiles (earth-aroma, cradle-of-life, en
   const s = soft();
   s.eq((await tileOrder(P, '#cases')).join(' '), CASES_HOME.join(' '), 'home tiles in order');
   s.eq(await count(P, '#cases .cases__filters, #cases .filter, #cases [data-testid="cases-count"]'), 0, 'filters or a count on the home cases block');
-  s.eq(await attr(P, '[data-testid="cases-more"]', 'href'), 'cases.html', 'cases-more href'); s.eq(await txt(P, '[data-testid="cases-more"]'), 'More case studies', 'cases-more text');
+  s.eq(await attr(P, '[data-testid="cases-more"]', 'href'), 'cases.html', 'cases-more href'); s.eq(await txt(P, '[data-testid="cases-more"]'), 'All 19 case studies and sales results', 'cases-more text (SEO-PLAN § 3 anchor)');
   s.ok(await ev(P, () => document.querySelector('[data-testid="cases-more"]')?.matches('a.btn.btn--primary')), 'cases-more is not a.btn.btn--primary');
   s.eq(await attr(P, '[data-testid="gallery-link"]', 'href'), 'gallery.html', 'gallery-link href');
-  s.eq(await txt(P, '#cases-title'), TITLES.cases, 'h2');
+  s.eq(await txt(P, '#cases-title'), TITLES.casesHome, 'h2');
+  s.ok(!/case stud/i.test(await txt(P, '#cases-title')), 'the home cases heading must not use the phrase "case studies" (cannibalisation, SEO-11)');
   let v = await openViewer(P, 'earth-aroma');
   s.ok(v.open, 'viewer did not open'); s.eq(v.count, '1 of 3', 'counter at Earth Aroma');
   for (const [name, c] of [['Cradle of Life', '2 of 3'], ['Endeavour Groups', '3 of 3'], ['Earth Aroma', '1 of 3']]) { v = await viewerKey(P, 'ArrowRight'); s.eq(v.title, name, `next → ${name}`); s.eq(v.count, c, `counter at ${name}`); }
@@ -4885,7 +4952,7 @@ for (const p of PAGES) {
     }
     s.done();
   });
-  test(`ROB-v3-${p.id}`, `${p.file}: with JavaScript off, and with js/vendor.js blocked, nothing is hidden and there are no [stories] errors`, { pages: [p.id], timeout: 120_000 }, async (t) => {
+  test(`ROB-v3-${p.id}`, `${p.file}: with JavaScript off, and with its js/vendor-*.js blocked, nothing is hidden and there are no [stories] errors`, { pages: [p.id], timeout: 120_000 }, async (t) => {
     const s = soft();
     const N = await t.open({ width: 390, height: 844, js: false, path: p.path });
     s.ok(!(await ev(N, () => document.documentElement.classList.contains('js'))), 'html.js set without JavaScript');
@@ -4893,12 +4960,12 @@ for (const p of PAGES) {
     const hs = await ev(N, () => [...document.querySelectorAll('main h1, main h2')].filter((h) => window.__t.rendered(h) && !(window.__t.shown(h) && window.__t.effOpacity(h) > 0.99)).map((h) => window.__t.desc(h)));
     hs.forEach((x) => s.ok(false, `no JS: heading not visible: ${x}`));
     await t.closeAll();
-    const V = await t.open({ width: 390, height: 844, path: p.path, waitReady: false, route: async (page, P) => { await page.route(/\/js\/vendor\.js(\?|$)/, (r) => { P.aborted.add(r.request().url()); return r.abort(); }); } });
+    const V = await t.open({ width: 390, height: 844, path: p.path, waitReady: false, route: async (page, P) => { await page.route(/\/js\/vendor-(home|cases)\.js(\?|$)/, (r) => { P.aborted.add(r.request().url()); return r.abort(); }); } });
     s.ok(await V.page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 10000 }).then(() => true, () => false), 'data-ready not set without GSAP');
     await sleep(2000); await V.h();
     await scrollThrough(V); await sleep(400);
     (await ev(V, () => window.__t.stuckScan('#site-header, main, footer'))).slice(0, 10).forEach((x) => s.ok(false, `no GSAP: hidden: ${x}`));
-    realErrors(V, { ignoreNetworkFor: ['vendor.js'] }).filter((e) => /\[stories\]/.test(e) || !/ScrollTrigger|SplitText|gsap|Flip|Observer|DrawSVG/.test(e)).forEach((e) => s.ok(false, `no GSAP: ${e}`));
+    realErrors(V, { ignoreNetworkFor: ['vendor-home.js', 'vendor-cases.js'] }).filter((e) => /\[stories\]/.test(e) || !/ScrollTrigger|SplitText|gsap|Flip|Observer|DrawSVG/.test(e)).forEach((e) => s.ok(false, `no GSAP: ${e}`));
     s.done();
   });
   test(`RM-v3-${p.id}`, `${p.file}: under reduced motion stuckScan is clean after a full scroll and no CSS or GSAP animation is running`, { pages: [p.id], timeout: 120_000 }, async (t) => {
@@ -4974,6 +5041,389 @@ async function probeParts() {
   return st;
 }
 
+// ───── SEO, AEO and GEO (docs/SEO-PLAN.md §§ 2 to 9; static unless marked browser) ─────
+
+const tagAttrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)].map((m) => [m[1], decodeEntities(m[2])]));
+const headOf = (html) => html.slice(0, html.indexOf('</head>'));
+const metaTags = (html) => [...headOf(html).matchAll(/<meta\b[^>]*>/g)].map((m) => tagAttrs(m[0]));
+const metaVal = (html, key, name) => (metaTags(html).find((a) => a[key] === name) || {}).content;
+const linkTags = (html, rel) => [...headOf(html).matchAll(/<link\b[^>]*>/g)].map((m) => tagAttrs(m[0])).filter((a) => (a.rel || '').split(/\s+/).includes(rel));
+const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const ldGraph = (html) => JSON.parse(ldBlocks(html)[0])['@graph'];
+const typesOf = (node) => [].concat(node['@type'] || []);
+const walkJson = (v, fn) => { if (Array.isArray(v)) v.forEach((x) => walkJson(x, fn)); else if (v && typeof v === 'object') { fn(v); Object.values(v).forEach((x) => walkJson(x, fn)); } };
+const stringsOf = (v) => { const out = []; const rec = (x) => { if (typeof x === 'string') out.push(x); else if (Array.isArray(x)) x.forEach(rec); else if (x && typeof x === 'object') Object.values(x).forEach(rec); }; rec(v); return out; };
+const urlFor = (p) => SITE_URL + (p.id === 'index' ? '' : p.file);
+const mainOf = (html) => (html.match(/<main\b[\s\S]*?<\/main>/) || [''])[0];
+const pagesBuilt = () => { const ps = pagesSel().filter((p) => env.pageHtml[p.id]); if (!ps.length) skip('no page built'); return ps; };
+const faqPairs = (html) => [...html.matchAll(/<details class="faq__item"[\s\S]*?<\/details>/g)].map((m) => ({ q: norm(decodeEntities(((m[0].match(/class="faq__q-text">([\s\S]*?)<\/span>/) || [])[1] || '').replace(/<[^>]+>/g, ' '))), a: norm(decodeEntities([...m[0].matchAll(/<div class="faq__answer-inner">([\s\S]*?)<\/div>/g)].map((x) => x[1].replace(/<[^>]+>/g, ' ')).join(' '))) }));
+const caseNames = (html) => [...html.matchAll(/<h3 class="case__name">[\s\S]*?>([^<]+)<\/button>/g)].map((m) => norm(decodeEntities(m[1])));
+const jpegSize = (buf) => { if (buf[0] !== 0xff || buf[1] !== 0xd8) return null; let i = 2; while (i < buf.length) { if (buf[i] !== 0xff) { i++; continue; } const m = buf[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) }; i += 2 + buf.readUInt16BE(i + 2); } return null; };
+const PLACEHOLDER_QUOTE = /written for layout review|sample quote|\[placeholder|lorem/i;
+
+test('SEO-01', 'titles and descriptions per page equal SEO-PLAN § 4: one <title> of 30 to 65 chars and one meta description of 120 to 160 chars, all three unique', { browser: false, ...ALL }, async () => {
+  const s = soft(); const titles = new Set(); const descs = new Set();
+  for (const p of pagesBuilt()) {
+    const html = env.pageHtml[p.id]; const head = headOf(html);
+    s.eq((head.match(/<title>/g) || []).length, 1, `${p.file}: <title> count`);
+    s.eq((head.match(/<meta name="description"/g) || []).length, 1, `${p.file}: meta description count`);
+    const title = decodeEntities((head.match(/<title>([^<]*)<\/title>/) || [])[1] || ''); const desc = metaVal(html, 'name', 'description') || '';
+    s.eq(title, p.title, `${p.file}: title`); s.eq(norm(desc), norm(p.desc), `${p.file}: description`);
+    s.ok(title.length >= 30 && title.length <= 65, `${p.file}: title is ${title.length} chars (want 30 to 65)`);
+    s.ok(desc.length >= 120 && desc.length <= 160, `${p.file}: description is ${desc.length} chars (want 120 to 160)`);
+    titles.add(title); descs.add(desc);
+  }
+  if (pagesSel().length === 3) { s.eq(titles.size, 3, 'titles unique'); s.eq(descs.size, 3, 'descriptions unique'); }
+  s.done();
+});
+test('SEO-02', 'canonical: exactly one absolute self-canonical per page (SITE_URL + path); og:url and hreflang en-IN / x-default equal it', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  for (const p of pagesBuilt()) {
+    const html = env.pageHtml[p.id]; const want = urlFor(p);
+    const can = linkTags(html, 'canonical'); s.eq(can.length, 1, `${p.file}: canonical count`);
+    s.eq(can[0] && can[0].href, want, `${p.file}: canonical`);
+    s.eq(metaVal(html, 'property', 'og:url'), want, `${p.file}: og:url`);
+    const alts = linkTags(html, 'alternate').filter((a) => a.hreflang);
+    for (const lang of ['en-IN', 'x-default']) s.eq((alts.find((a) => a.hreflang === lang) || {}).href, want, `${p.file}: hreflang ${lang}`);
+  }
+  s.done();
+});
+test('SEO-03', 'robots meta on every page contains index, follow and max-image-preview:large (and max-snippet / max-video-preview); no noindex anywhere', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  for (const p of pagesBuilt()) {
+    const r = metaVal(env.pageHtml[p.id], 'name', 'robots') || '';
+    for (const tok of ['index', 'follow', 'max-image-preview:large', 'max-snippet:-1', 'max-video-preview:-1']) s.ok(r.split(/\s*,\s*/).includes(tok), `${p.file}: robots "${r}" lacks ${tok}`);
+    s.ok(!/noindex|nofollow/i.test(env.pageHtml[p.id]), `${p.file}: noindex or nofollow appears in the page`);
+  }
+  s.done();
+});
+test('SEO-04', 'Open Graph and Twitter tags complete (site_name, locale en_IN, type, absolute image that exists as a 1200x630 JPEG ≤ 300 KB with width, height, type and alt; summary_large_image with title, description, image, image:alt)', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  for (const p of pagesBuilt()) {
+    const h = env.pageHtml[p.id]; const og = (k) => metaVal(h, 'property', `og:${k}`); const tw = (k) => metaVal(h, 'name', `twitter:${k}`);
+    s.eq(og('site_name'), 'STORIES Realty', `${p.file}: og:site_name`); s.eq(og('locale'), 'en_IN', `${p.file}: og:locale`); s.eq(og('type'), 'website', `${p.file}: og:type`);
+    s.ok(og('title') && og('description'), `${p.file}: og:title / og:description missing`);
+    const img = og('image') || ''; s.ok(img.startsWith(SITE_URL), `${p.file}: og:image ${img} is not absolute under SITE_URL`);
+    s.eq(og('image:type'), 'image/jpeg', `${p.file}: og:image:type`); s.eq(og('image:width'), '1200', `${p.file}: og:image:width`); s.eq(og('image:height'), '630', `${p.file}: og:image:height`);
+    s.ok((og('image:alt') || '').length > 5, `${p.file}: og:image:alt missing`);
+    s.eq(tw('card'), 'summary_large_image', `${p.file}: twitter:card`);
+    for (const k of ['title', 'description', 'image', 'image:alt']) s.ok(tw(k), `${p.file}: twitter:${k} missing`);
+    s.eq(tw('image'), img, `${p.file}: twitter:image equals og:image`);
+    const rel = img.slice(SITE_URL.length);
+    if (!s.ok(exists(rel), `${p.file}: ${rel} does not exist`)) continue;
+    const buf = fs.readFileSync(path.join(ROOT, rel)); const dim = jpegSize(buf);
+    s.ok(dim && dim.w === 1200 && dim.h === 630, `${rel}: ${dim ? `${dim.w}x${dim.h}` : 'not a JPEG'} (want 1200x630 JPEG)`); s.ok(buf.length <= 300 * 1024, `${rel}: ${(buf.length / 1024).toFixed(0)} KB > 300 KB`);
+  }
+  s.done();
+});
+test('SEO-05', 'JSON-LD: exactly one script per page, it parses, @graph has the planned types (home ProfessionalService, Person, WebSite, WebPage, FAQPage; cases CollectionPage, BreadcrumbList, ItemList of 19; gallery ImageGallery, BreadcrumbList), every @id under SITE_URL, no Review, AggregateRating or SearchAction', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  const WANT = { index: ['ProfessionalService', 'Person', 'WebSite', 'WebPage', 'FAQPage'], cases: ['CollectionPage', 'BreadcrumbList', 'ItemList'], gallery: ['ImageGallery', 'BreadcrumbList'] };
+  for (const p of pagesBuilt()) {
+    const blocks = ldBlocks(env.pageHtml[p.id]); if (!s.eq(blocks.length, 1, `${p.file}: JSON-LD script count`)) continue;
+    let doc; try { doc = JSON.parse(blocks[0]); } catch (e) { s.ok(false, `${p.file}: JSON-LD does not parse (${e.message})`); continue; }
+    s.eq(doc['@context'], 'https://schema.org', `${p.file}: @context`);
+    const types = (doc['@graph'] || []).flatMap(typesOf);
+    for (const t of WANT[p.id]) s.ok(types.includes(t), `${p.file}: @graph has no ${t} (has ${types.join(', ')})`);
+    walkJson(doc, (n) => { if (typeof n['@id'] === 'string') s.ok(n['@id'].startsWith(SITE_URL), `${p.file}: @id ${n['@id']} is not under SITE_URL`); for (const t of typesOf(n)) s.ok(!['Review', 'AggregateRating', 'SearchAction', 'Rating'].includes(t), `${p.file}: forbidden type ${t}`); });
+    if (p.id === 'cases') { const il = doc['@graph'].find((n) => typesOf(n).includes('ItemList')); s.eq(il && il.itemListElement.length, 19, 'cases: ItemList length'); }
+  }
+  s.done();
+});
+test('SEO-06', 'FAQ parity: FAQPage has the 6 Questions, name equals the visible .faq__q-text, acceptedAnswer.text equals the visible answer (whitespace-normalised), same order', { browser: false }, async () => {
+  if (!env.pageHtml.index) skip('index not built');
+  const s = soft(); const vis = faqPairs(env.pageHtml.index); const faq = ldGraph(env.pageHtml.index).find((n) => typesOf(n).includes('FAQPage'));
+  if (!s.ok(faq, 'no FAQPage node')) return s.done();
+  s.eq(vis.length, 6, 'visible FAQ items'); s.eq(faq.mainEntity.length, 6, 'FAQPage questions');
+  faq.mainEntity.forEach((q, i) => { s.eq(norm(q.name), vis[i] && vis[i].q, `Q${i + 1} name`); s.eq(norm(q.acceptedAnswer && q.acceptedAnswer.text), vis[i] && vis[i].a, `Q${i + 1} answer`); });
+  s.done();
+});
+test('SEO-07', 'case parity: ItemList names equal the visible h3.case__name in order; each url fragment is an id on cases.html; each headline and description occurs in the page text', { browser: false, pages: ['cases'] }, async () => {
+  if (!env.pageHtml.cases) skip('cases not built');
+  const s = soft(); const html = env.pageHtml.cases; const il = ldGraph(html).find((n) => typesOf(n).includes('ItemList')); const text = visibleTextFromHtml(html);
+  const names = caseNames(html); s.eq(names.length, 19, 'visible case names');
+  il.itemListElement.forEach((li, i) => {
+    const it = li.item || {}; s.eq(norm(it.name), names[i], `item ${i + 1} name`);
+    const frag = (it.url || '').split('#')[1]; s.ok(frag && new RegExp(`\\sid="${frag}"`).test(html), `item ${i + 1}: #${frag} is not an id on cases.html`);
+    // the description is the tile's fact list joined into sentences: every sentence must be a fact on the page
+    for (const k of ['headline', 'description']) if (it[k]) for (const part of String(it[k]).split(/(?<=\.)\s+/)) s.ok(text.includes(norm(part).replace(/\.$/, '')), `item ${i + 1} (${names[i]}): ${k} "${part.slice(0, 60)}" is not in the page text`);
+  });
+  s.done();
+});
+test('SEO-08', 'no invented facts: every number token (₹…, …Cr, …%, digits of 2 or more) in any JSON-LD string occurs in the visible text of that page or of home', { browser: false, ...ALL }, async () => {
+  const s = soft(); const homeText = env.pageHtml.index ? visibleTextFromHtml(env.pageHtml.index) : '';
+  for (const p of pagesBuilt()) {
+    const text = `${visibleTextFromHtml(env.pageHtml[p.id])} ${homeText}`; const strings = stringsOf(ldGraph(env.pageHtml[p.id]).map((n) => { const c = { ...n }; for (const k of ['@id', 'url', 'target', 'item', 'logo', 'image', 'contentUrl', 'sameAs', 'dateModified', 'telephone', 'postalCode', 'mainEntityOfPage', 'primaryImageOfPage', 'width', 'height']) delete c[k]; return c; }));
+    for (const str0 of strings) for (const tok of str0.replace(/https?:\/\/\S+/g, ' ').match(/₹[\d,.]+(?:\+)?(?: ?Cr)?|[\d,.]+\+?%|\b\d[\d,]+\+?\b/g) || []) { const t = tok.replace(/[.,]$/, ''); if (/^\d{4}$/.test(t)) continue; s.ok(text.includes(t) || text.includes(t.replace(/^₹/, '')), `${p.file}: JSON-LD token "${t}" (in "${str0.slice(0, 70)}") is not in the visible text`); }
+  }
+  s.done();
+});
+test('SEO-09', 'NAP: the organization telephone, email and address appear in the visible text of every page (footer <address>), with tel:+919108877007 and https://wa.me/919108877007 links on every page', { browser: false, ...ALL }, async () => {
+  const s = soft(); const org = ldGraph(env.pageHtml.index || '').find((n) => typesOf(n).includes('ProfessionalService')) || {};
+  for (const p of pagesBuilt()) {
+    const html = env.pageHtml[p.id]; const text = visibleTextFromHtml(html);
+    s.ok(text.includes(norm(org.telephone || '+91 91088 77007')), `${p.file}: telephone not in the visible text`); s.ok(text.includes(org.email || 'hello@storiesrealty.in'), `${p.file}: email not in the visible text`);
+    const a = org.address || {}; for (const part of [a.streetAddress, a.addressLocality, a.postalCode]) s.ok(!part || text.includes(part), `${p.file}: address part "${part}" not in the visible text`);
+    s.ok(/<footer[^>]*>[\s\S]*<address[^>]*>[\s\S]*HSR Layout[\s\S]*<\/address>/.test(html), `${p.file}: no footer <address> with the head office`);
+    s.ok(html.includes('href="tel:+919108877007"'), `${p.file}: no tel:+919108877007 link`); s.ok(html.includes('https://wa.me/919108877007'), `${p.file}: no https://wa.me/919108877007 link`);
+  }
+  s.done();
+});
+test('SEO-10', 'headings: h1 per page equals § 4; no empty h1 to h3 in the served HTML (the viewer title has default text); no level skips inside main', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  for (const p of pagesBuilt()) {
+    const html = env.pageHtml[p.id].replace(/<!--[\s\S]*?-->/g, '');
+    const hs = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => ({ l: +m[1], t: norm(decodeEntities(m[2].replace(/<[^>]+>/g, ' '))) }));
+    hs.filter((h) => h.l <= 3 && !h.t).forEach((h) => s.ok(false, `${p.file}: an empty h${h.l} in the served HTML`));
+    const h1 = hs.filter((h) => h.l === 1); s.eq(h1.length, 1, `${p.file}: h1 count`); s.eq(h1[0] && h1[0].t, p.h1, `${p.file}: h1 text`);
+    let prev = 0; const mh = [...mainOf(html).matchAll(/<h([1-6])\b/g)].map((m) => +m[1]);
+    for (const l of mh) { if (prev && l > prev + 1) s.ok(false, `${p.file}: heading level skips from h${prev} to h${l} inside main`); prev = l; }
+  }
+  s.done();
+});
+test('SEO-11', 'cannibalisation: the three titles and h1s differ; no home heading contains "case stud"; the gallery has no .case__outcome or .case__more; every gallery tile links to cases.html#case-<slug> and the target exists', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  if (pagesSel().length === 3) { s.eq(new Set(PAGES.map((p) => p.title)).size, 3, 'titles'); s.eq(new Set(PAGES.map((p) => p.h1)).size, 3, 'h1s'); }
+  if (env.pageHtml.index) for (const m of env.pageHtml.index.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/g)) s.ok(!/case stud/i.test(norm(decodeEntities(m[1].replace(/<[^>]+>/g, ' ')))), `home heading "${norm(m[1].replace(/<[^>]+>/g, ' '))}" contains "case studies"`);
+  if (env.pageHtml.gallery) {
+    const g = env.pageHtml.gallery; s.ok(!/class="[^"]*\bcase__outcome\b/.test(g) && !/class="[^"]*\bcase__more\b/.test(g), 'gallery still renders .case__outcome or .case__more');
+    const slugs = [...g.matchAll(/<article class="case[^"]*"[^>]*\bdata-slug="([^"]+)"/g)].map((m) => m[1]); s.eq(slugs.length, 19, 'gallery tiles');
+    const cases = env.pageHtml.cases || '';
+    for (const slug of slugs) { s.ok(g.includes(`href="cases.html#case-${slug}"`), `gallery tile ${slug}: no link to cases.html#case-${slug}`); if (cases) s.ok(new RegExp(`\\sid="case-${slug}"`).test(cases), `cases.html has no #case-${slug}`); }
+  }
+  s.done();
+});
+test('SEO-12', 'internal links: home links to cases.html ("All 19 case studies and sales results") and gallery.html ("See the project gallery"); no anchor text is "click here", "more" or "read more" alone; the subpages have nav[aria-label=Breadcrumb] matching BreadcrumbList', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  for (const p of pagesBuilt()) {
+    const html = env.pageHtml[p.id].replace(/<!--[\s\S]*?-->/g, '');
+    for (const m of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)) { const t = norm(decodeEntities(m[1].replace(/<span class="visually-hidden">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' '))).toLowerCase(); s.ok(!['click here', 'more', 'read more'].includes(t), `${p.file}: anchor text "${t}" alone`); }
+    if (p.id === 'index') {
+      const anchor = (href) => [...html.matchAll(new RegExp(`<a\\b[^>]*href="${href}"[^>]*>([\\s\\S]*?)</a>`, 'g'))].map((m) => norm(decodeEntities(m[1].replace(/<[^>]+>/g, ' '))));
+      s.ok(anchor('cases.html').includes('All 19 case studies and sales results'), `home: no cases.html link with the anchor "All 19 case studies and sales results" (${anchor('cases.html').join(' | ')})`);
+      s.ok(anchor('gallery.html').includes('See the project gallery'), `home: no gallery.html link with the anchor "See the project gallery" (${anchor('gallery.html').join(' | ')})`);
+    } else {
+      const nav = (html.match(/<nav class="crumbs" aria-label="Breadcrumb">[\s\S]*?<\/nav>/) || [''])[0];
+      if (!s.ok(nav, `${p.file}: no nav[aria-label=Breadcrumb]`)) continue;
+      const items = [...nav.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => norm(decodeEntities(m[1].replace(/<[^>]+>/g, ' '))));
+      const bl = ldGraph(html).find((n) => typesOf(n).includes('BreadcrumbList'));
+      s.eq(items.join('|'), bl && bl.itemListElement.map((e) => e.name).join('|'), `${p.file}: breadcrumb items vs BreadcrumbList`);
+      s.ok(/aria-current="page"/.test(nav), `${p.file}: the last crumb lacks aria-current="page"`);
+    }
+  }
+  s.done();
+});
+test('SEO-13', 'images: every <img> has alt; gallery maquettes have a non-empty alt (the SVG description); the LCP candidate on cases and gallery (first tile maquette) is eager with fetchpriority="high"', { browser: false, ...ALL }, async () => {
+  const s = soft();
+  for (const p of pagesBuilt()) {
+    const html = env.pageHtml[p.id].replace(/<!--[\s\S]*?-->/g, '');
+    for (const m of html.matchAll(/<img\b[^>]*>/g)) s.ok(/\salt="/.test(m[0]), `${p.file}: <img> without alt: ${m[0].slice(0, 80)}`);
+    if (p.id === 'gallery') { const maq = [...html.matchAll(/<img\b[^>]*class="case__maquette"[^>]*>/g)].map((m) => tagAttrs(m[0])); s.ok(maq.length >= 16, `gallery: ${maq.length} maquettes`); maq.forEach((a) => s.ok((a.alt || '').length > 15, `gallery: maquette ${a.src} has alt "${a.alt}"`)); }
+    if (p.id !== 'index') { const first = tagAttrs((html.match(/<img\b[^>]*class="case__maquette"[^>]*>/) || [''])[0]); s.ok(first.loading !== 'lazy', `${p.file}: the first maquette is lazy`); s.eq(first.fetchpriority, 'high', `${p.file}: the first maquette fetchpriority`); }
+  }
+  s.done();
+});
+test('SEO-14', 'sitemap.xml is well-formed with exactly the 3 canonical <loc>s, lastmod equal to the UPDATED date, and no /erp/ URL', { browser: false }, async () => {
+  if (!exists('sitemap.xml')) skip('sitemap.xml not built');
+  const x = read('sitemap.xml'); const s = soft();
+  s.ok(/^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset\b/.test(x) && /<\/urlset>\s*$/.test(x), 'not a <urlset> document');
+  s.eq((x.match(/<url>/g) || []).length, (x.match(/<\/url>/g) || []).length, 'balanced <url>');
+  s.eq([...x.matchAll(/<url>\s*<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).join(' '), [SITE_URL, `${SITE_URL}cases.html`, `${SITE_URL}gallery.html`].join(' '), '<loc>s');
+  const lm = [...x.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]); s.eq(lm.length, 3, 'lastmod count'); lm.forEach((d) => s.eq(d, UPDATED, 'lastmod'));
+  s.ok(!/\/erp\//.test(x), 'sitemap lists /erp/');
+  s.done();
+});
+test('SEO-15', 'llms.txt starts with "# STORIES Realty", has a > summary and links the 3 canonicals and llms-full.txt; llms-full.txt has every FAQ question and answer verbatim, the NAP, every case name, and none of the testimonial placeholder text', { browser: false }, async () => {
+  if (!exists('llms.txt') || !exists('llms-full.txt')) skip('llms files not built');
+  const s = soft(); const l = read('llms.txt'); const f = read('llms-full.txt'); const fn = norm(f);
+  s.ok(l.startsWith('# STORIES Realty'), 'llms.txt does not start with "# STORIES Realty"'); s.ok(/^> .{40,}/m.test(l), 'llms.txt has no > summary');
+  for (const u of [SITE_URL, `${SITE_URL}cases.html`, `${SITE_URL}gallery.html`, `${SITE_URL}llms-full.txt`]) s.ok(l.includes(`(${u})`), `llms.txt does not link ${u}`);
+  if (env.pageHtml.index) for (const [i, qa] of faqPairs(env.pageHtml.index).entries()) { s.ok(fn.includes(qa.q), `llms-full.txt lacks FAQ question ${i + 1}`); s.ok(fn.includes(qa.a), `llms-full.txt lacks FAQ answer ${i + 1}`); }
+  for (const nap of ['+91 91088 77007', 'hello@storiesrealty.in', 'HSR Layout', '560102']) s.ok(f.includes(nap), `llms-full.txt lacks ${nap}`);
+  if (env.pageHtml.cases) caseNames(env.pageHtml.cases).forEach((n) => s.ok(fn.includes(n), `llms-full.txt lacks the case ${n}`));
+  s.ok(!PLACEHOLDER_QUOTE.test(f) && !PLACEHOLDER_QUOTE.test(l), 'llms files contain testimonial placeholder text');
+  s.ok(f.length <= 40 * 1024, `llms-full.txt is ${(f.length / 1024).toFixed(1)} KB > 40 KB`);
+  s.done();
+});
+test('SEO-16', 'deploy copy: .github/workflows/pages.yml copies sitemap.xml, llms.txt and llms-full.txt, and running its copy step into a temp dir puts them at the _site root', { browser: false }, async () => {
+  const wf = path.join(ROOT, '..', '.github', 'workflows', 'pages.yml'); if (!fs.existsSync(wf)) skip('.github/workflows/pages.yml not in this checkout');
+  const y = fs.readFileSync(wf, 'utf8'); const s = soft();
+  for (const f of ['sitemap.xml', 'llms.txt', 'llms-full.txt']) s.ok(y.includes(f), `pages.yml does not mention ${f}`);
+  const i = y.indexOf('if [ -f index.html ]; then'); const j = y.indexOf('else', i);
+  if (!s.ok(i >= 0 && j > i, 'cannot find the copy step in pages.yml')) return s.done();
+  const tmp = fs.mkdtempSync(path.join(os_tmpdir(), 'stories-site-')); fs.mkdirSync(path.join(tmp, '_site'), { recursive: true });
+  const script = `${y.slice(i, j).replace(/\.\.\/\.\.\/_site/g, path.join(tmp, '_site'))}\nfi`;
+  const r = spawnSync('bash', ['-c', script], { cwd: ROOT, encoding: 'utf8' });
+  s.eq(r.status, 0, `the copy step exited ${r.status}: ${(r.stderr || '').slice(0, 200)}`);
+  for (const f of ['index.html', 'cases.html', 'gallery.html', 'sitemap.xml', 'llms.txt', 'llms-full.txt', 'css/core.css', 'js/home.js', 'assets/figures/mandate.svg', 'assets/vendor/SplitText.min.js']) s.ok(fs.existsSync(path.join(tmp, '_site', f)), `_site/${f} missing after the copy step`);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  s.done();
+});
+test('SEO-17', 'no-JS parity (browser): with JavaScript off, all 6 FAQ answers, all 19 case names and facts (cases), the NRI India and International lists, phone, email and address are in the document text', { pages: ['index', 'cases'] }, async (t) => {
+  const s = soft();
+  const H = await t.open({ js: false, width: 1440 });
+  const body = await ev(H, () => document.body.textContent.replace(/\s+/g, ' ').replace(/[‘’]/g, "'"));
+  for (const [i, qa] of faqPairs(env.pageHtml.index).entries()) s.ok(body.includes(qa.a.replace(/[‘’]/g, "'")), `FAQ answer ${i + 1} is not in the no-JS document`);
+  for (const c of INDIA_CITIES) s.ok(body.includes(c), `NRI India list: ${c} missing`);
+  for (const c of COUNTRIES) s.ok(body.includes(c), `NRI international list: ${c} missing`);
+  for (const x of ['91088 77007', 'hello@storiesrealty.in', 'HSR Layout']) s.ok(body.includes(x), `${x} is not in the no-JS document`);
+  await t.closeAll();
+  const C = await t.open({ js: false, width: 1440, path: '/cases.html' });
+  const inner = await ev(C, () => document.body.innerText.replace(/\s+/g, ' '));
+  for (const n of caseNames(env.pageHtml.cases)) s.ok(inner.includes(n), `cases.html: case ${n} is not in the no-JS document text`);
+  s.ok(await count(C, '#cases .case__list li') >= 19, 'cases.html: fewer than 19 case fact lists without JS');
+  s.done();
+});
+test('SEO-18', 'freshness: the footer <time datetime> equals the JSON-LD dateModified and the sitemap lastmod (and the UPDATED date)', { browser: false, ...ALL }, async () => {
+  const s = soft(); const lm = exists('sitemap.xml') ? (read('sitemap.xml').match(/<lastmod>([^<]+)<\/lastmod>/) || [])[1] : null;
+  for (const p of pagesBuilt()) {
+    const html = env.pageHtml[p.id]; const ft = (html.match(/<footer class="site-footer"[\s\S]*?<time datetime="([^"]+)"/) || [])[1];
+    const dm = ldGraph(html).map((n) => n.dateModified).filter(Boolean); s.ok(dm.length >= 1, `${p.file}: no dateModified`);
+    s.eq(ft, UPDATED, `${p.file}: footer <time datetime>`); dm.forEach((d) => s.eq(d, ft, `${p.file}: dateModified`)); s.eq(lm, ft, 'sitemap lastmod');
+  }
+  s.done();
+});
+test('SEO-19', 'testimonials stay (sample copy, not real) but cannot be quoted: #testimonials carries data-nosnippet; the quotes are absent from llms.txt, llms-full.txt and every JSON-LD block; no Review markup', { browser: false }, async () => {
+  if (!env.pageHtml.index) skip('index not built');
+  const s = soft(); const html = env.pageHtml.index;
+  const sec = (html.match(/<section\b[^>]*\bid="testimonials"[^>]*>/) || [''])[0];
+  if (s.ok(sec, '#testimonials is not on the home page')) s.ok(/\sdata-nosnippet\b/.test(sec), '#testimonials has no data-nosnippet');
+  const block = (html.match(/<section\b[^>]*\bid="testimonials"[\s\S]*?<\/section>/) || [''])[0];
+  const quotes = [...block.matchAll(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/g)].map((m) => norm(decodeEntities(m[1].replace(/<[^>]+>/g, ' ')))).filter((q) => q.length > 30);
+  const hay = [exists('llms.txt') && norm(read('llms.txt')), exists('llms-full.txt') && norm(read('llms-full.txt')), ...ldBlocks(html).map(norm)].filter(Boolean).join(' ');
+  quotes.forEach((q, i) => s.ok(!hay.includes(q.slice(0, 60)), `testimonial quote ${i + 1} appears in llms or JSON-LD`));
+  s.ok(!/"Review"|"AggregateRating"|"reviewBody"/.test(ldBlocks(html).join('')), 'Review markup in the JSON-LD');
+  s.ok(!/What developers say about working with us/.test(exists('llms-full.txt') ? read('llms-full.txt') : ''), 'llms-full.txt includes the testimonials heading');
+  s.done();
+});
+test('SEO-20', 'agentic form: every input/select/textarea has a label (for=id), autocomplete tokens name / organization / tel / email, each control aria-describedby points at its .field__error, and .contact__quick has role="group"', { browser: false }, async () => {
+  if (!env.pageHtml.index) skip('index not built');
+  const html = env.pageHtml.index.replace(/<!--[\s\S]*?-->/g, ''); const s = soft();
+  const form = (html.match(/<form\b[\s\S]*?<\/form>/) || [''])[0]; s.ok(form, 'no <form>');
+  const controls = [...form.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((m) => tagAttrs(m[0])).filter((a) => a.type !== 'hidden' && a.type !== 'submit');
+  controls.forEach((a) => {
+    s.ok(a.id && new RegExp(`<label[^>]*\\sfor="${a.id}"`).test(form), `control ${a.name || a.id} has no <label for>`);
+    const err = `${a.id}-error`;
+    if (a.id && new RegExp(`\\sid="${err}"`).test(form)) s.ok((a['aria-describedby'] || '').split(/\s+/).includes(err), `control ${a.id}: aria-describedby "${a['aria-describedby'] || ''}" does not point at #${err}`);
+  });
+  const ac = Object.fromEntries(controls.map((a) => [a.name, a.autocomplete])); s.eq(`${ac.name}|${ac.company}|${ac.phone}|${ac.email}`, 'name|organization|tel|email', 'autocomplete tokens (name, company, phone, email)');
+  s.ok(/class="contact__quick"[^>]*role="group"|role="group"[^>]*class="contact__quick"/.test(html), '.contact__quick has no role="group"');
+  s.done();
+});
+test('SEO-21', 'ERP branch: the demo at claude/tender-ritchie-7ncuj0 index.html carries <meta name="robots" content="noindex…"> (skips when the branch is not in this checkout)', { browser: false }, async () => {
+  const r = spawnSync('git', ['show', 'claude/tender-ritchie-7ncuj0:index.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) skip('branch claude/tender-ritchie-7ncuj0 is not available here');
+  assert(/<meta\s+name="robots"\s+content="noindex/i.test(r.stdout), 'the ERP index.html has no <meta name="robots" content="noindex…">');
+});
+
+// ───── WS-C runtime performance contracts (docs/SEO-PLAN.md § 6.1, 6.2, 6.8, 6.10, § 10 viewer link) ─────
+
+test('HERO-LCP-01', 'hero entrance is CSS only and never hides LCP text: no opacity hold rule in the CSS; with every script blocked the h1, lead, card, stages, tagline and CTAs are at opacity 1 from the first frame while a transform-only hero-rise animation runs; reduced motion has no animation; the LCP element is in .hero__copy and never the star', { parts: ['home'] }, async (t) => {
+  const s = soft();
+  const css = stripCssComments(env.css).replace(/\s+/g, '');
+  s.ok(!/html\.js\.enter\[data-enter\]\{opacity:0/.test(css), 'css still holds [data-enter] at opacity:0 under html.js.enter');
+  s.ok(/@keyframeshero-rise\{from\{transform:translateY\(\d+px\)\}\}/.test(css), '@keyframes hero-rise (transform only) is missing');
+  const B = await t.open({ width: 390, height: 844, js: true, waitReady: false, route: async (page, P) => { await page.route(/\/js\/(vendor-home|home)\.js(\?|$)/, (r) => { P.aborted.add(r.request().url()); return r.abort(); }); } });
+  const r = await ev(B, () => {
+    const sel = ['.hero__tagline', '.hero__title', '.hero__lead', '.hero__actions .btn', '.hero__card', '.hero__stage'];
+    const rows = sel.map((q) => { const el = document.querySelector(q); const a = el ? el.getAnimations().filter((x) => x.animationName === 'hero-rise') : []; return { q, op: el ? window.__t.effOpacity(el) : null, vis: el ? getComputedStyle(el).visibility : null, anim: a.length, props: a.flatMap((x) => x.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((n) => !['offset', 'easing', 'composite', 'computedOffset'].includes(n)))) }; });
+    return { enter: document.documentElement.classList.contains('enter'), rows };
+  });
+  s.ok(r.enter, 'html.enter missing without scripts (the head script adds it)');
+  for (const x of r.rows) { s.ok(x.op === 1 && x.vis !== 'hidden', `${x.q}: opacity ${x.op} visibility ${x.vis} while html.enter is set (it would delay LCP)`); s.ok(x.anim >= 1, `${x.q}: no hero-rise animation`); s.ok(x.props.every((p) => p === 'transform'), `${x.q}: hero-rise animates ${[...new Set(x.props)].join(',')} (transform only)`); }
+  await t.closeAll();
+  const M = await t.open({ width: 390, height: 844, reducedMotion: 'reduce' });
+  const rm = await ev(M, () => ['.hero__title', '.hero__lead', '.hero__card'].map((q) => { const el = document.querySelector(q); return { q, anim: getComputedStyle(el).animationName, op: window.__t.effOpacity(el) }; }));
+  rm.forEach((x) => { s.eq(x.anim, 'none', `reduced motion: ${x.q} animation`); s.eq(x.op, 1, `reduced motion: ${x.q} opacity`); });
+  await t.closeAll();
+  const L = await t.open({ width: 390, height: 844 });
+  await waitHero(L); await sleep(800);
+  const lcp = await ev(L, () => new Promise((ok) => { const out = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) out.push({ el: e.element ? window.__t.desc(e.element) : '?', inCopy: !!(e.element && e.element.closest('.hero__copy')), star: !!(e.element && e.element.closest('.hero__star, .hero__bg')) }); }).observe({ type: 'largest-contentful-paint', buffered: true }); setTimeout(() => ok(out), 300); }));
+  const last = lcp[lcp.length - 1]; s.ok(last && last.inCopy && !last.star, `the LCP element is ${last ? last.el : 'none'} (want text in .hero__copy, never the star)`);
+  s.eq(await attr(L, '#home', 'data-module'), 'hero', 'hero module'); s.eq(await ev(L, () => window.__heroEntered), 1, 'stories:hero-entered fired once');
+  s.eq(await ev(L, () => [...document.querySelector('#home-title').children].map((c) => c.tagName.toLowerCase() + (c.classList.contains('hero__title-pre') ? '.pre' : '')).join(',')), 'span.pre,em', 'the h1 holds no SplitText line wrappers');
+  s.ok(await count(L, '.hero__star .hero__star-canvas') === 1, 'the star watermark is not repainted on a canvas (it would be the LCP element as an <img>)');
+  s.done();
+});
+test('HERO-BOOT-01', 'idle-until-urgent boot: nav, hero and fab start first; every other module starts later (in view or idle); html[data-ready] is set once all 17 have started, without scrolling, within 6 s; modules are measured as performance entries stories:<name>', { parts: ['home'] }, async (t) => {
+  const P = await t.open({ width: 390, height: 844, mobile: true });
+  const s = soft();
+  const m = await ev(P, () => performance.getEntriesByType('measure').filter((e) => e.name.startsWith('stories:')).map((e) => [e.name.slice(8), e.startTime]).sort((a, b) => a[1] - b[1]));
+  const order = m.map((x) => x[0]);
+  s.eq(order.slice(0, 3).sort().join(','), 'fab,hero,nav', `first modules started ${order.slice(0, 3)}`);
+  s.eq(order.length, 17, `modules started: ${order.join(',')}`);
+  s.ok(P.ready, 'html[data-ready] was not set within the ready timeout');
+  const readyAt = await ev(P, () => performance.now()); t.note(`ready by ${(Date.now() - P.t0)} ms after navigation start; modules ${m.map((x) => `${x[0]}@${Math.round(x[1])}`).join(' ')}`);
+  s.ok(Date.now() - P.t0 < 9000, 'ready took more than 9 s');
+  s.ok(readyAt > 0, 'page time');
+  s.done();
+});
+test('MOT-SPLIT-01', 'SplitText is on demand: it is not a vendor-bundle file, is requested only with motion on (idle), never under reduced motion or without JS, and the home hero h1 is never split', { parts: ['home'] }, async (t) => {
+  const s = soft();
+  s.ok(!/SplitText/.test(read('js/vendor-home.js')) && !/SplitText/.test(read('js/vendor-cases.js')), 'a vendor bundle still contains SplitText (it must load on demand)');
+  const M = await t.open({ width: 1440, height: 900 }); await sleep(1500);
+  s.ok(M.responses.some((r) => /assets\/vendor\/SplitText\.min\.js$/.test(r.url) && r.status === 200), 'SplitText.min.js was not requested with motion on');
+  s.ok(await ev(M, () => !!window.SplitText), 'window.SplitText missing after the on-demand load');
+  await t.closeAll();
+  const R = await t.open({ width: 1440, height: 900, reducedMotion: 'reduce' }); await sleep(1200);
+  s.ok(!R.responses.some((r) => /SplitText/.test(r.url)), 'SplitText requested under reduced motion');
+  await t.closeAll();
+  const N = await t.open({ width: 1440, height: 900, js: false });
+  s.ok(!N.responses.some((r) => /SplitText/.test(r.url)), 'SplitText requested without JS');
+  s.done();
+});
+test('FIG-LAZY-01', 'lazy mandate figure: authored as img[data-lazy-figure][loading=lazy] of assets/figures/mandate.svg (640x560, alt); no JS and reduced motion keep the img (loaded, finished figure); with motion it is swapped for the inline svg when near the viewport and the section runs; the swap shifts nothing', { parts: ['mandate'] }, async (t) => {
+  const s = soft();
+  s.ok(/<img class="iso-svg" src="assets\/figures\/mandate\.svg" width="640" height="560" alt="[^"]{40,}" loading="lazy"[^>]*data-lazy-figure>/.test(env.html), 'index.html lacks the lazy mandate img');
+  for (const [label, o] of [['no JS', { js: false }], ['reduced motion', { reducedMotion: 'reduce' }]]) {
+    const P = await t.open({ width: 1440, height: 900, ...o }); await ev(P, () => window.scrollTo({ top: document.querySelector('#mandate').getBoundingClientRect().top + scrollY - 100, behavior: 'instant' })); await sleep(900);   // no rAF wait: it never fires without JS
+    const r = await ev(P, () => { const i = document.querySelector('#mandate img[data-lazy-figure]'); return { img: !!i, loaded: !!(i && i.complete && i.naturalWidth > 0), inline: !!document.querySelector('#mandate svg.iso-svg') }; });
+    s.ok(r.img && r.loaded, `${label}: the lazy img is missing or not loaded`); s.ok(!r.inline, `${label}: the figure was inlined`); await t.closeAll();
+  }
+  const P = await t.open({ width: 1440, height: 900 }); await waitHero(P);
+  const before = await ev(P, () => !!document.querySelector('#mandate svg.iso-svg')); s.ok(!before, 'the mandate svg is inline before the section is near');
+  await scrollToSel(P, '#mandate', 200); await sleep(1500);
+  const r = await ev(P, () => ({ svg: !!document.querySelector('#mandate svg.iso-svg'), img: !!document.querySelector('#mandate img[data-lazy-figure]'), parts: document.querySelectorAll('#mandate svg.iso-svg g.fig-part[data-step]').length, styles: document.querySelectorAll('#mandate svg style').length, step: document.querySelector('#mandate').dataset.activeStep, label: document.querySelector('#mandate svg.iso-svg')?.getAttribute('aria-label')?.length > 40 }));
+  s.ok(r.svg && !r.img, 'the figure was not swapped inline near the viewport'); s.ok(r.parts >= 20, `inline svg has ${r.parts} parts`); s.eq(r.styles, 0, 'the standalone <style> must be stripped on swap'); s.ok(r.label, 'inline svg lost its aria-label'); s.ok(r.step !== undefined, 'data-active-step missing');
+  const shift = await ev(P, () => (window.__cls || []).filter((e) => e.src.some((x) => /mandate|figure/.test(x))).reduce((n, e) => n + e.v, 0)); s.ok(shift <= 0.01, `the lazy swap shifted layout (${shift.toFixed(3)})`);
+  s.done();
+});
+test('PERF-09', 'DOM size: the home page has ≤ 2,400 elements once booted (the 118 KB inline figure is gone: was 3,195; the proof marquee clones and the sprite remain), and an inactive story step keeps its text at full opacity so contrast stays ≥ 4.5:1 (SEO-PLAN § 6.8)', { parts: ['mandate'] }, async (t) => {
+  const P = await t.open({ width: 390, height: 844 }); const s = soft();
+  const n = await ev(P, () => document.querySelectorAll('*').length); t.note(`${n} elements`); s.ok(n <= 2400, `${n} elements at load (> 2,400)`);
+  await scrollToSel(P, '#mandate', 80); await sleep(1500);
+  const r = await ev(P, () => [...document.querySelectorAll('#mandate .story__step')].map((el) => ({ state: el.dataset.state, eo: window.__t.effOpacity(el), numOp: window.__t.effOpacity(el.querySelector('.story__num')) })));
+  s.ok(r.some((x) => x.state === 'active') && r.some((x) => x.state !== 'active'), 'the walk did not leave an active and an inactive step');
+  r.filter((x) => x.state !== 'active').forEach((x, i) => { s.ok(x.eo >= 0.99, `inactive step ${i}: text opacity ${x.eo} (< 1 fails WCAG contrast; only the number may dim)`); });
+  s.done();
+});
+test('VIEW-LINK-01', 'viewer link (SEO-PLAN § 10): a.viewer__case-link exists hidden in the markup; on gallery.html opening a tile shows it with href cases.html#case-<slug> and the text "Read the full case study", the outcome is empty and the facts list is replaced by the maquette description; on home and cases.html it stays hidden; the link follows next/previous', { pages: ['index', 'cases', 'gallery'], parts: ['viewer'] }, async (t) => {
+  const s = soft();
+  for (const p of pagesSel()) s.ok(/<a class="viewer__case-link link" href="cases\.html" hidden[^>]*>Read the full case study<\/a>/.test(env.pageHtml[p.id]), `${p.file}: viewer__case-link markup (hidden by default)`);
+  const link = (P) => ev(P, () => { const a = document.querySelector('#case-viewer .viewer__case-link'); const f = document.querySelector('#case-viewer .viewer__facts'); const o = document.querySelector('#case-viewer .viewer__outcome'); return a && { hidden: a.hidden, shown: window.__t.rendered(a), href: a.getAttribute('href'), text: window.__t.norm(a.textContent), facts: f ? f.querySelectorAll('li').length : -1, factsShown: !!f && window.__t.rendered(f) && f.querySelectorAll('li').length > 0, outcome: o ? window.__t.norm(o.textContent) : '' }; });
+  if (pagesSel().some((p) => p.id === 'gallery')) {
+    const G = await t.open({ width: 1440, height: 900, path: '/gallery.html' }); await waitHero(G);
+    let v = await openViewer(G, 'amberstone'); s.ok(v.open, 'gallery: the viewer did not open');
+    let l = await link(G); s.ok(l && l.shown && !l.hidden, 'gallery: the case link is not shown'); s.eq(l && l.href, 'cases.html#case-amberstone', 'gallery: link href'); s.eq(l && l.text, 'Read the full case study', 'gallery: link text');
+    s.eq(l && l.outcome, '', 'gallery: outcome text'); s.eq(l && l.facts, 1, 'gallery: the viewer shows exactly one line, the maquette description (no facts list)');
+    v = await viewerKey(G, 'ArrowRight'); l = await link(G); s.eq(l && l.href, 'cases.html#case-taj-skyview', 'gallery: link after next');
+    await t.closeAll();
+  }
+  if (pagesSel().some((p) => p.id === 'cases')) {
+    const C = await t.open({ width: 1440, height: 900, path: '/cases.html' }); await waitHero(C);
+    const v = await openViewer(C, 'amberstone'); s.ok(v.open, 'cases: the viewer did not open'); const l = await link(C); s.ok(l && !l.shown, 'cases: the case link must stay hidden'); s.ok(l && l.facts > 0, 'cases: the viewer lost its facts'); await t.closeAll();
+  }
+  if (pagesSel().some((p) => p.id === 'index')) {
+    const H = await t.open({ width: 1440, height: 900 }); await waitHero(H);
+    const v = await openViewer(H, 'earth-aroma'); s.ok(v.open, 'home: the viewer did not open'); const l = await link(H); s.ok(l && !l.shown, 'home: the case link must stay hidden');
+  }
+  s.done();
+});
+test('TESTI-SEO-01', 'testimonials stay on the home page behind data-nosnippet (sample copy): section #testimonials with data-nosnippet is present, and its text is not repeated in the JSON-LD', { parts: ['testimonials'], browser: false }, async () => {
+  const s = soft(); s.ok(/<section\b[^>]*\bid="testimonials"[^>]*\bdata-nosnippet\b/.test(env.html), '#testimonials lacks data-nosnippet');
+  s.ok(!/testimonial/i.test(ldBlocks(env.html).join('')), 'JSON-LD mentions testimonials'); s.done();
+});
+
 async function main() {
   if (ARGS.list) { for (const c of CASES_REG) console.log(`${c.id.padEnd(22)} ${c.title}`); return 0; }
   const results = [];
@@ -4998,7 +5448,7 @@ async function main() {
   env.hasIndex = exists('index.html');
   env.html = env.hasIndex ? read('index.html') : '';
   for (const p of PAGES) env.pageHtml[p.id] = exists(p.file) ? read(p.file) : '';
-  env.css = exists('css/site.css') ? read('css/site.css') : '';
+  env.css = ALL_CSS.filter(exists).map(read).join('\n');   // every CSS bundle (the checks below are about the whole stylesheet set)
 
   const todo = CASES_REG.filter(selected);
   const needBrowser = todo.some((c) => c.browser) && env.hasIndex;

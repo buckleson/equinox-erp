@@ -13,8 +13,10 @@ export async function run({ add, standalone, previewPage, AUDIT, PREVIEW, sizeOf
   const svg = `<svg class="iso-svg" viewBox="0 0 ${VIEW.width} ${VIEW.height}" role="img" aria-label="${label}">${body}</svg>\n`;
   // The page ships a lazy <img> (PERF, SEO-PLAN 6.2); figure.js swaps in the full inline markup near the viewport.
   // The file is the same finished figure with its own styles (standalone), parts that exit hidden as in figure.css.
+  // Valid XML for <img> use: boolean attributes (data-lit) get an empty value.
   const file = standalone(body, { width: VIEW.width, height: VIEW.height, label, set: LIGHT })
-    .replace("</style>", ".fig-part[data-exit]{opacity:0;visibility:hidden}.iso-line[data-flow-from]{stroke-dasharray:2 6}</style>");
+    .replace("</style>", ".fig-part[data-exit]{opacity:0;visibility:hidden}.iso-line[data-flow-from]{stroke-dasharray:2 6}</style>")
+    .replace(/ (data-lit|data-flow)(?=[\s>\/])/g, ' $1=""');
   add("assets/figures/mandate.svg", file);
   add("src/partials/figures/mandate.html", `<img class="iso-svg" src="assets/figures/mandate.svg" width="${VIEW.width}" height="${VIEW.height}" alt="${label}" loading="lazy" decoding="async" data-lazy-figure>\n`);
   console.log(`mandate: ${S.items.length} parts, ${sizeOf(svg)}`);

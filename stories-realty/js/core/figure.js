@@ -31,26 +31,35 @@ export function figure(root, ctx) {
   if (!root) return api;
   const motion = ctx && ctx.motion;
   const lazy = qs('img[data-lazy-figure]', root);
-  if (!lazy || qs('svg.iso-svg', root)) return mount(root, ctx, api);
-  if (!motion || !motion.enabled || !motion.gsap || !motion.ScrollTrigger) return api;
+  const live = motion && motion.enabled && motion.gsap && motion.ScrollTrigger;
+  if (!live) return api;
   let dead = false;
-  fetch(lazy.currentSrc || lazy.src)
-    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-    .then((text) => {
-      if (dead) return;
-      const holder = document.createElement('div');
-      holder.innerHTML = text;
-      const svg = qs('svg', holder);
-      if (!svg) return;
-      qsa('style', svg).forEach((n) => n.remove());   // the page's figure.css styles it; the file's own rules are for <img> use
-      svg.removeAttribute('xmlns');
-      svg.setAttribute('class', 'iso-svg');
-      svg.setAttribute('aria-label', lazy.alt);
-      lazy.replaceWith(svg);
-      mount(root, ctx, api);
-    })
-    .catch((err) => console.error('[stories] figure svg failed', err));
-  api.destroy = () => { dead = true; };
+  let off = () => {};
+  // The timeline and its triggers cost real main-thread time, so they are built only when the figure is within a viewport
+  // of the screen (without IntersectionObserver, at once).
+  off = motion.inView(root, async () => {
+    if (lazy && !qs('svg.iso-svg', root)) {
+      try {
+        const res = await fetch(lazy.currentSrc || lazy.src);
+        if (!res.ok) throw new Error(String(res.status));
+        const text = await res.text();
+        await new Promise((r) => setTimeout(r, 0));   // parse, swap and mount in separate tasks
+        if (dead) return;
+        const holder = document.createElement('div');
+        holder.innerHTML = text;
+        const svg = qs('svg', holder);
+        if (!svg) return;
+        qsa('style', svg).forEach((n) => n.remove());   // the page's figure.css styles it; the file's own rules are for <img> use
+        svg.removeAttribute('xmlns');
+        svg.setAttribute('class', 'iso-svg');
+        svg.setAttribute('aria-label', lazy.alt);
+        lazy.replaceWith(svg);
+        await new Promise((r) => setTimeout(r, 0));
+      } catch (err) { console.error('[stories] figure svg failed', err); return; }
+    }
+    if (!dead) mount(root, ctx, api);
+  }, { rootMargin: '100% 0px' });
+  api.destroy = () => { dead = true; off(); };
   return api;
 }
 
@@ -85,7 +94,15 @@ function mount(root, ctx, api) {
   let teardown = null;
 
   // ---- one setup per tier: the trigger line differs (62 % of the viewport; 78 % on phones, below the stage)
+  // The timeline (119 parts) is built in slices of about 10 ms, so no single task holds the main thread; triggers and the first sync
+  // follow once it is complete. The cleanup returned to matchMedia cancels a build in flight.
   const setup = (line) => () => {
+    let dead = false;
+    let off = null;
+    build(line, () => dead).then((td) => { if (dead) { if (td) td(); } else off = td; });
+    return () => { dead = true; if (off) off(); off = null; };
+  };
+  const build = async (line, isDead) => {
     const parts = qsa('[data-step]', svg);
     const byStep = Array.from({ length: max + 1 }, () => []);
     parts.forEach((el) => { const n = Number(el.dataset.step); if (n >= 0 && n <= max) byStep[n].push(el); });
@@ -95,10 +112,13 @@ function mount(root, ctx, api) {
     for (let i = 0; i <= max; i++) { tl.addLabel(`s${i}`, i * 1.6); tl.addLabel(`e${i}`, i * 1.6 + 1.55); }
     const landing = (i) => (i ? `e${i}` : 's0');
     const place = (i, j) => `s${i}+=${(j * 0.03).toFixed(2)}`;
-    byStep.forEach((list, i) => {
-      list.forEach((el, j) => {
+    let last = performance.now();
+    for (let i = 0; i <= max; i++) {
+      for (let j = 0; j < byStep[i].length; j++) {
+        const el = byStep[i][j];
+        if (performance.now() - last > 10) { await new Promise((r) => setTimeout(r, 0)); if (isDead()) return null; last = performance.now(); }
         const enter = el.dataset.enter;
-        if (!enter) return;
+        if (!enter) continue;
         const [mx, my] = figNum(el.dataset.m);
         const at = place(i, j);
         if (enter === 'drop') tl.fromTo(el, { x: mx || 0, y: my || 0, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 0.5, ease: 'power3.out' }, at);
@@ -109,8 +129,8 @@ function mount(root, ctx, api) {
           tl.fromTo(paths, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, ease: 'power2.inOut' }, at);
           if (rest.length) tl.fromTo(rest, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, at);
         } else tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: enter === 'light' ? 0.6 : 0.5, ease: 'power2.out' }, at);
-      });
-    });
+      }
+    }
     // parts that leave: visible until their step, then gone (the authored finished state hides them by CSS)
     qsa('[data-exit]', svg).forEach((el) => {
       const n = Number(el.dataset.exit);
@@ -170,7 +190,18 @@ function mount(root, ctx, api) {
     window.addEventListener('scroll', onScroll, { passive: true });
     const onRefresh = () => sync(true);
     ScrollTrigger.addEventListener('refresh', onRefresh);
-    sync(true);
+    // first placement: step the timeline up to the right caption in slices (a single seek over all 119 parts is one 80 ms task)
+    {
+      const y0 = window.innerHeight * line;
+      let k0 = 0;
+      caps.forEach((c, n) => { if (c.getBoundingClientRect().top <= y0) k0 = n; });
+      for (let i = 0; i < k0; i++) {
+        tl.seek(landing(i));
+        await new Promise((r) => setTimeout(r, 0));
+        if (isDead()) return null;
+      }
+      sync(true);
+    }
 
     // progress ring: --p 0..100 over the captions' span, only when the integer changes
     let lastP = -1;
@@ -230,7 +261,9 @@ function mount(root, ctx, api) {
 
   motion.media('wide', setup(0.62));
   motion.media('mob', setup(0.78));
-  if (motion.refresh) motion.refresh();
-  api.destroy = () => { if (teardown) teardown(); teardown = null; };
+  // no refresh here: the triggers are measured when created, and a refresh mid-scroll would cancel a smooth scroll in progress
+  const destroyMount = () => { if (teardown) teardown(); teardown = null; };
+  const prev = api.destroy;
+  api.destroy = () => { prev(); destroyMount(); };
   return api;
 }
