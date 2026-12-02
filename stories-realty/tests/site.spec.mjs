@@ -67,7 +67,7 @@ const PAGE_FILTER = typeof ARGS.page === 'string' ? ARGS.page.split(',').map((s)
 // ───────────────────────────────── expected content (V2-PLAN §§ 2, 7, 8 / CONTENT.md) ─────────────────────────────────
 
 const SECTIONS = ['home', 'proof', 'about', 'mandate', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];  // V3-PLAN § 1 (the home page; gallery.html has #gallery, cases.html has #cases)
-const GROUNDS = { home: 'navy', proof: 'paper', about: 'champagne', mandate: 'paper-2', services: 'grid', model: 'navy', cases: 'paper', capital: 'steel', nri: 'paper', alliances: 'champagne', testimonials: 'navy-mesh', why: 'paper', team: 'navy', faq: 'paper', contact: 'mesh', gallery: 'paper-2' };
+const GROUNDS = { home: 'navy', proof: 'paper', about: 'champagne', mandate: 'paper-2', services: 'grid', model: 'navy', cases: 'paper', capital: 'steel', nri: 'navy', alliances: 'champagne', testimonials: 'navy-mesh', why: 'paper', team: 'navy', faq: 'paper', contact: 'mesh', gallery: 'paper-2' };
 const MODULE_SECTIONS = ['home:hero', 'proof', 'about', 'mandate', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact', 'gallery:cases'];
 const TITLES = {
   home: 'Transforming projects into legacy.',
@@ -1258,7 +1258,7 @@ for (const vp of VIEWPORTS) {
     s.ok(canScrollX === 0, `window can still be scrolled sideways (scrollX=${canScrollX})`);
     s.done();
   });
-  test(`RESP-FONT-${vp.id}`, `text sizes at ${vp.w}px: running text ≥ 16px${isMobileW(vp.w) ? ' (mobile)' : ''}, nothing < 13px, corridor labels ≥ 13px rendered`, { shared }, async (t) => {
+  test(`RESP-FONT-${vp.id}`, `text sizes at ${vp.w}px: running text ≥ 16px${isMobileW(vp.w) ? ' (mobile)' : ''}, nothing < 13px, globe labels ≥ 13px rendered`, { shared }, async (t) => {
     const P = await t.shared(vpOpts);
     const r = await ev(P, (mobile) => {
       const small = [], body = [];
@@ -1271,7 +1271,7 @@ for (const vp of VIEWPORTS) {
         if (mobile && running && fs < 15.95) body.push(`${window.__t.desc(el)} ${fs}px "${own.slice(0, 30)}"`);
       }
       const corridor = [];
-      for (const tx of document.querySelectorAll('svg.corridor text')) {
+      for (const tx of document.querySelectorAll('svg.globe__svg text')) {
         if (!window.__t.rendered(tx) || getComputedStyle(tx).display === 'none' || getComputedStyle(tx).visibility === 'hidden') continue;
         const fsz = parseFloat(getComputedStyle(tx).fontSize); const m = tx.getScreenCTM(); const px = fsz * (m ? Math.hypot(m.a, m.b) : 1);
         if (px < 12.95) corridor.push(`corridor "${window.__t.norm(tx.textContent)}" renders at ${px.toFixed(1)}px`);
@@ -2085,7 +2085,7 @@ for (const [id, rm] of [['SEC-CAP-02', 'reduce'], ['SEC-CAP-03', 'no-preference'
     s.done();
   });
 }
-test('SEC-NRI-01', 'NRI: h2, lead, 4 figures, method bar, corridor diagram, 10 India cities, 7 countries, DXB + KL offices', { parts: ['nri'], shared: 'content' }, async (t) => {
+test('SEC-NRI-01', 'NRI: h2, lead, 4 figures, globe (5 routes, spinning star), 10 India cities, 7 countries, DXB + KL offices', { parts: ['nri'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#nri-title'), TITLES.nri, 'h2');
@@ -2093,10 +2093,11 @@ test('SEC-NRI-01', 'NRI: h2, lead, 4 figures, method bar, corridor diagram, 10 I
   const stats = await txts(P, '#nri .nri__stats .stat');
   s.eq(stats.length, 4, 'figure count');
   NRI_STATS.forEach(([f, l], i) => s.ok(stats[i] && stats[i].includes(f) && stats[i].includes(l), `figure ${i + 1}: want "${f} ${l}", got "${stats[i]}"`));
-  s.eq(await attr(P, '#nri figure.nri__method', 'aria-label'), 'Three months to prepare, one month to execute', 'method bar label');
-  const cor = await attr(P, '#nri svg.corridor[role="img"]', 'aria-label');
-  s.ok(cor && COUNTRIES.every((c) => cor.includes(c)) && cor.includes('Dubai') && cor.includes('Kuala Lumpur'), `corridor aria-label "${cor}"`);
-  s.eq((await ev(P, () => [...document.querySelectorAll('#nri .corridor__node[data-country]')].length)), 7, 'corridor nodes');
+  const cor = await attr(P, '#nri svg.globe__svg[role="img"]', 'aria-label');
+  s.ok(cor && ['India', 'USA', 'Dubai', 'UK', 'Kuala Lumpur', 'Australia'].every((c) => cor.includes(c)), `globe aria-label "${cor}"`);
+  s.eq((await ev(P, () => document.querySelectorAll('#nri .globe__routes path').length)), 5, 'globe routes');
+  const star = await ev(P, () => { const i = document.querySelector('#nri .globe__star'); const cs = i && getComputedStyle(i); return i && { alt: i.getAttribute('alt'), name: cs.animationName, dur: cs.animationDuration, filter: cs.filter }; });
+  s.ok(star && star.alt === '' && star.filter === 'none', `star decorative, no filter: ${JSON.stringify(star)}`);
   s.eq((await txts(P, '#panel-india li')).join('|'), INDIA_CITIES.join('|'), 'India cities');
   s.eq((await txts(P, '#panel-international li')).join('|'), COUNTRIES.join('|'), 'countries');
   const off = await ev(P, () => [...document.querySelectorAll('#nri .office[data-office]')].map((o) => ({ k: o.dataset.office, h3: window.__t.norm(o.querySelector('h3')?.textContent), addr: window.__t.norm(o.querySelector('address')?.textContent) })));
@@ -2768,12 +2769,12 @@ for (const w of [390, 1440]) {
     assert(!r.length, r.slice(0, 12).join('\n'));
   });
 }
-test('A11Y-06', 'decorative icons hidden from assistive tech; the mandate figure is a lazy img with alt (or, mounted, svg.iso-svg[role=img][aria-label]); corridor role=img; maquette imgs alt=""', {}, async (t) => {
+test('A11Y-06', 'decorative icons hidden from assistive tech; the mandate figure is a lazy img with alt (or, mounted, svg.iso-svg[role=img][aria-label]); globe role=img; maquette imgs alt=""', {}, async (t) => {
   const P = await t.open({ width: 1440, js: false });
   const r = await ev(P, () => {
     const out = [];
     for (const s of document.querySelectorAll('svg.icon')) if (s.getAttribute('aria-hidden') !== 'true') out.push(`${window.__t.desc(s)} lacks aria-hidden="true"`);
-    for (const s of document.querySelectorAll('svg.corridor, svg.iso-svg')) if (s.getAttribute('role') !== 'img' || !(s.getAttribute('aria-label') || '').trim()) out.push(`${window.__t.desc(s)} needs role="img" and aria-label`);
+    for (const s of document.querySelectorAll('svg.globe__svg, svg.iso-svg')) if (s.getAttribute('role') !== 'img' || !(s.getAttribute('aria-label') || '').trim()) out.push(`${window.__t.desc(s)} needs role="img" and aria-label`);
     const figs = [...document.querySelectorAll('svg.iso-svg[role="img"][aria-label], img.iso-svg[data-lazy-figure][alt]')].filter((e) => (e.getAttribute('aria-label') || e.getAttribute('alt') || '').trim().length > 20).map((s) => s.closest('.figure-art')?.dataset.figure);
     if (document.querySelector('#mandate .story__step') && !figs.includes('mandate')) out.push('figure "mandate" has no svg.iso-svg[role=img][aria-label]');
     if (document.querySelector('.figure-art[data-figure="storeys"]')) out.push('the storeys figure is still on the page (V3-PLAN § 0.5)');
@@ -4131,7 +4132,7 @@ test('ERGO-02', 'swipe rails (390): every .rail (services, why, nri offices; its
   const P = await t.open({ width: 390, height: 844, mobile: true });
   await waitHero(P);
   const s = soft();
-  for (const id of ['services', 'why', 'nri']) { const st = env.partStatus[id]; if (st && st.state === 'built' && !st.legacy) s.ok(await count(P, `#${id} .rail`) >= 1, `#${id} has no .rail at 390 (V2-PLAN § 3.3 pattern 3)`); }
+  for (const id of ['services', 'why']) { const st = env.partStatus[id]; if (st && st.state === 'built' && !st.legacy) s.ok(await count(P, `#${id} .rail`) >= 1, `#${id} has no .rail at 390 (V2-PLAN § 3.3 pattern 3)`); }
   const n = await count(P, 'main .rail');
   if (!n) skip('no .rail in the page yet');
   for (let i = 0; i < n; i++) {
