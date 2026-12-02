@@ -53,7 +53,7 @@ function footerEntrance(motion) {
   if (!footer) return;
   motion.media(() => {
     const { gsap } = motion;
-    motion.rise(qsa('.footer__brand, .footer__col, .footer__locations, .footer__legal', footer), { y: 16, stagger: 0.05 });
+    motion.rise(qsa('.footer__brand, .footer__col, .footer__locations, .footer__legal', footer), { y: 16, stagger: 0.05, start: 'top bottom' });
   });
 }
 
