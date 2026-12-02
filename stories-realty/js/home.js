@@ -162,7 +162,7 @@ function initMotion() {
     gsap.set(els, { autoAlpha: 0, y: dist });
     return enter(els, (batch) => {
       gsap.to(batch, {
-        autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: gap, overwrite: true,
+        autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: gap, overwrite: 'auto',
         clearProps: 'opacity,visibility,transform',
       });
       if (also) also(batch);   // extra work for the same group, on the same trigger
@@ -185,7 +185,7 @@ function initMotion() {
     return enter(els, (batch) => {
       gsap.to(batch, {
         clipPath: (i, el) => clip(el, '0% 0% 0% 0%'), duration: phone ? 0.7 : 0.9, ease: 'expo.out',
-        stagger: 0.08, overwrite: true, clearProps: 'clipPath',
+        stagger: 0.08, overwrite: 'auto', clearProps: 'clipPath',
       });
       gsap.to(batch.flatMap((el) => media.get(el)), { scale: 1, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' });
     }, { start, batchMax: 6 });

@@ -584,14 +584,41 @@ Techniques: deferred scripts; one bundled `js/site.js` built from the per-sectio
 would cost requests and LCP), with `liquid.js` as the only lazy chunk; inline sprite (no icon requests);
 preloaded fonts; `loading="lazy"` and `decoding="async"` on every image below the fold;
 `width`/`height` on every `<img>`; no scroll listeners except GSAP's own. `content-visibility:
-auto` is deliberately not used: it would change section heights as they render, shifting
+auto` is deliberately not used page-wide: it would change section heights as they render, shifting
 ScrollTrigger positions for `#model` and `#why`, and html2canvas would snapshot skipped sections
-as blank (YAGNI: the page has no heavy images to skip).
+as blank (YAGNI: the page has no heavy images to skip). **Narrowed by the V4 amendment below.**
 
 **Alternatives.** No budget (drifts); Lighthouse-only budget (lab noise). Rejected.
 
 **Consequences.** Every developer must check their module stays small (HANDOFF.md, DoD). A
 section that wants a new library needs an Integration decision.
+
+### Amendment (V4 audit, F5): `content-visibility: auto` on four sections
+
+**Context.** The v3 build is 21,700 px tall on a phone. Scrolling it at 4x CPU spent 2.3 s in paint and 2.1 s in
+layerize (V4-AUDIT § 3.2), and an A/B with `content-visibility: auto` on every below-fold section cut paint to 0.9 s and
+layerize to 1.07 s. The original objection still holds for most of the page.
+
+**Decision.** `css/layout.css` applies `content-visibility: auto; contain-intrinsic-size: auto 1000px` to `#team`,
+`#faq`, `#contact` and `.site-footer` only. These are the sections below the last scrubbed timeline, step trigger and
+sticky stage, so no ScrollTrigger *start* that sits above them can move when one of them renders. The two risks named
+above are handled as follows.
+- **Page length.** The first render of each section replaces its 1,000 px estimate with its real height (`auto` remembers
+  it afterwards). The one thing that depends on the total length is the page-long progress scrub (`end: 'max'`), so
+  `main.js` runs one idle `ScrollTrigger.refresh()` on the first `contentvisibilityautostatechange` of each section
+  (NAV-16 covers it). The reveal batches (`motion.rise`, `motion.unmask`) read live element rectangles, skip elements that
+  have no boxes yet (a skipped subtree) and fire as soon as they have, so a skipped section never reveals early.
+- **html2canvas.** The liquid-glass snapshot (desktop only, after load) captures `#contact`. A skipped section snapshots
+  blank, but the contact card is not skipped while it is near the viewport, and liquid glass mounts on the card when
+  the visitor comes near it (A11Y-12 checks that it still reaches `on` at 1440).
+- **Cost.** Paint containment clips overflow at the section edge: nothing in these four sections may overflow its box
+  (glows and shadows stay inside the section padding).
+
+**Measured.** __CV_MEASURE__
+
+**Alternatives.** The whole page (the audit's A/B: -60 % paint, but it moves the `#model` and `#why` triggers and the
+mandate stage); the sections' own `will-change`/layers (more memory, no paint saving). Rejected. Adding another section
+to the list needs the same check: it must sit below every scrub and step trigger.
 
 ---
 

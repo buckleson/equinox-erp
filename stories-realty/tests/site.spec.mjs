@@ -5643,8 +5643,8 @@ test('V4-MAND-06', 'mandate captions never show through above the sticky stage a
   const s = soft();
   const geo = await ev(P, () => { const r = document.querySelector('#mandate .story__steps').getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, vh: innerHeight }; });
   const sample = async (label) => {
-    const r = await ev(P, () => { const st = document.querySelector('#mandate .story__stage').getBoundingClientRect(); return { hb: window.__t.headerBottom(), top: st.top, bottom: st.bottom, ih: innerHeight, iw: innerWidth }; });
-    if (r.top - r.hb < 3 || r.top > r.ih || r.bottom < 0) return 0;   // no strip: nothing can show through
+    const r = await ev(P, () => { const st = document.querySelector('#mandate .story__stage').getBoundingClientRect(); return { hb: window.__t.headerBottom(), hh: window.__t.resolvePx('var(--header-h)'), top: st.top, bottom: st.bottom, ih: innerHeight, iw: innerWidth }; });
+    if (r.top - r.hb < 3 || r.top > r.hh + 24 || r.bottom < r.hh) return 0;   // only while the stage is stuck under the header (otherwise the strip is page content); no strip: nothing can show through
     const spread = await clipSpread(P, { x: 0, y: Math.ceil(r.hb) + 1, width: r.iw, height: Math.max(1, Math.floor(r.top - r.hb) - 2) });
     s.ok(spread <= 8, `${label}: the ${Math.round(r.top - r.hb)} px strip above the stage is not flat (pixel spread ${spread}): a caption shows through`);
     return 1;
@@ -5813,7 +5813,8 @@ test('V4-FAB-01', 'FAB at 360: after scrolling down 2 viewports it is hidden (op
   const s = soft();
   const P = await t.open({ width: 360, height: 800, mobile: true }); await waitHero(P);
   const walk = async (to, stepPx = 400) => { await ev(P, async ({ to, stepPx }) => { let y = scrollY; const dir = to > y ? 1 : -1; while (dir * (to - y) > 0) { y += dir * Math.min(stepPx, Math.abs(to - y)); window.scrollTo({ top: y, behavior: 'instant' }); await new Promise((ok) => setTimeout(ok, 60)); } }, { to, stepPx }); };
-  const start = await state(P); s.ok(!hidden(start) && start.hit, 'the FAB is not visible and tappable at the top');
+  await sleep(1500);   // the FAB's own entrance
+  const start = await state(P); s.ok(!hidden(start) && start.hit, `the FAB is not visible and tappable at the top (opacity ${start.op}, hit ${start.hit})`);
   await walk(1600); await sleep(350);
   const down = await state(P); s.ok(hidden(down), `after scrolling down 2 viewports the FAB is still shown (opacity ${down.op.toFixed(2)}, hit ${down.hit})`);
   await sleep(1500); const idle = await state(P); s.ok(!hidden(idle) && idle.hit && idle.w >= 48 && idle.h >= 48, `1.5 s after the scroll stopped the FAB is not back (opacity ${idle.op.toFixed(2)}, hit ${idle.hit}, ${Math.round(idle.w)}x${Math.round(idle.h)})`);

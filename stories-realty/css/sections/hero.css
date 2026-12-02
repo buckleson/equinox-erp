@@ -360,7 +360,7 @@
     .hero__tagline { margin-bottom: var(--space-2xs); }
     .hero__title { font-size: 2.125rem; }
     .hero__title-pre { margin-bottom: var(--space-2xs); }
-    .hero__lead { margin-block: var(--space-xs); font-size: 0.9375rem; line-height: 1.4; }
+    .hero__lead { margin-block: var(--space-xs); font-size: 1rem; line-height: 1.35; }
   }
   @media (prefers-reduced-motion: reduce) {
     .hero__stage { transition: background-color var(--dur-tap) var(--ease-color); }
