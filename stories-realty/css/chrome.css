@@ -80,7 +80,8 @@
     transition: color var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
   }
   .nav__link:active { transform: scale(var(--mi-press-sm)); transition-duration: var(--dur-color), var(--dur-press-in); transition-timing-function: var(--ease-color), var(--ease-out); }
-  .nav__link[aria-current="true"] { color: var(--color-steel-strong); }
+  .nav__link[aria-current="true"],
+  .nav__link[aria-current="page"] { color: var(--color-steel-strong); }
   @media (hover: hover) { .nav__link:hover { color: var(--color-ink); } }
 
   /* Scroll progress: a 2px champagne hairline along the pill's lower inner edge (GSAP scrubs scaleX 0 to 1). */
@@ -191,7 +192,8 @@
     }
     html[data-hero-band="dark"] .nav { --indicator-bg: var(--hero-gold-a14); }
     html[data-hero-band="dark"] .nav__link { color: var(--hero-ivory-a82); }
-    html[data-hero-band="dark"] .nav__link[aria-current="true"] { color: var(--hero-gold-l); }
+    html[data-hero-band="dark"] .nav__link[aria-current="true"],
+    html[data-hero-band="dark"] .nav__link[aria-current="page"] { color: var(--hero-gold-l); }
   }
   @media (hover: hover) and (min-width: 64rem) {
     html[data-hero-band="dark"] .nav__link:hover { color: var(--hero-gold-l); }
@@ -246,6 +248,7 @@
     white-space: nowrap;
   }
   .dock__item[aria-current="true"],
+  .dock__item[aria-current="page"],
   .dock__item[aria-expanded="true"] { color: var(--color-steel-strong); }
   @media (hover: hover) { .dock__item:hover { color: var(--color-ink); } }
   html:not(.js) [data-testid="dock-more"] { display: none; }

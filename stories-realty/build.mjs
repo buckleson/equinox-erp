@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Assembles index.html, css/site.css, js/site.js and js/vendor.js from src/, css/ and assets/vendor/.
+// Assembles index.html, cases.html, gallery.html, css/site.css, js/site.js and js/vendor.js from src/, css/ and assets/vendor/.
 // No dependencies (Node 18+).
 //   node build.mjs            build, then lint (exit 1 on any finding)
 //   node build.mjs --check    build in memory, exit 1 if the files on disk are stale
@@ -10,17 +10,36 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-// Section order = page order (V2-PLAN § 2.1); the partial file and css/sections/<name>.css share the name.
-const SECTIONS = ['home', 'proof', 'about', 'mandate', 'founder', 'catalysts', 'services', 'model', 'cases',
-  'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact', 'footer'];
-// Their css file names: the hero partial is hero.html and its css hero.css, the rest match.
-const CSS_NAME = { home: 'hero' };
+// Pages (V3-PLAN § 4.2): one shared template (src/page.template.html), one body include per page
+// (src/partials/pages/<body>), one shared CSS bundle and one shared JS bundle.
+const SITE_URL = 'https://buckleson.github.io/equinox-erp/';
+const PAGES = [
+  {
+    file: 'index.html', page: 'home', body: 'pages/index.html', path: '',
+    title: 'STORIES Realty: Transforming projects into legacy',
+    description: "STORIES Realty is India's premium real estate professional services firm: sales leadership, lead generation, brand GTMs, channel partners, NRI sales, hospitality brand alliances, funding and CRM for developers.",
+    ogDescription: "India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers.",
+  },
+  {
+    file: 'cases.html', page: 'cases', body: 'pages/cases.html', path: 'cases.html',
+    title: 'Case studies and mandates: STORIES Realty',
+    description: "Current mandates, signature cases and sales results from STORIES Realty, India's premium real estate professional services firm for developers.",
+  },
+  {
+    file: 'gallery.html', page: 'gallery', body: 'pages/gallery.html', path: 'gallery.html',
+    title: 'Project gallery: STORIES Realty',
+    description: 'Every STORIES Realty project as a designed tile: villas, plotted developments, senior living, branded residences and hospitality.',
+  },
+];
+// Style bundle order: tokens, base, layout, components, figure, chrome, then one file per section, liquid, utilities.
+const SECTION_CSS = ['hero', 'proof', 'about', 'mandate', 'services', 'model', 'cases', 'gallery', 'capital', 'nri',
+  'alliances', 'testimonials', 'why', 'team', 'faq', 'contact', 'footer', 'fab'];
 const CSS_FILES = ['css/tokens.css', 'css/base.css', 'css/layout.css', 'css/components.css', 'css/figure.css',
-  'css/chrome.css', ...SECTIONS.map((s) => `css/sections/${CSS_NAME[s] || s}.css`), 'css/liquid.css', 'css/utilities.css'];
+  'css/chrome.css', ...SECTION_CSS.map((s) => `css/sections/${s}.css`), 'css/liquid.css', 'css/utilities.css'];
 // Vendor bundle: concatenated unmodified, in this order, into js/vendor.js (one deferred request).
 const VENDOR_FILES = ['gsap', 'ScrollTrigger', 'SplitText', 'Flip', 'Observer', 'DrawSVGPlugin'].map((n) => `assets/vendor/${n}.min.js`);
 const PHOTO_SLOTS = 'src/photo-slots.json';
-const MAX_INCLUDE_DEPTH = 3;
+const MAX_INCLUDE_DEPTH = 4;
 
 const problems = [];
 const fail = (where, why) => problems.push(`${where}: ${why}`);
@@ -76,11 +95,32 @@ function injectPhotos(html) {
   return { html: out + html.slice(last), injected };
 }
 
-function buildHtml(svg) {
-  let html = include(read('src/index.template.html'));
+// Page values go into the template's {{name}} slots, attribute-escaped.
+function fillTemplate(def) {
+  const values = { title: def.title, description: def.description, ogDescription: def.ogDescription || def.description,
+    url: SITE_URL + def.path, page: def.page };
+  return read('src/page.template.html')
+    .replace(/\{\{(\w+)\}\}/g, (m, k) => (k in values ? escapeAttr(values[k]) : m))
+    .replace('<!-- @main -->', `<!-- @include ${def.body} -->`);
+}
+
+// On pages other than home, a #id that is not on the page points at the home page (shared chrome and footer partials
+// need no per-page copies); a link to the page itself gets aria-current="page".
+function crossLinks(html, def) {
+  if (def.page !== 'home') {
+    const here = new Set([...stripComments(html).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    html = html.replace(/(<a\b[^>]*?\shref=")#([^"]+)"/g, (m, pre, id) => (here.has(id) ? m : `${pre}index.html#${id}"`));
+  }
+  return html.replace(/<a\b[^>]*>/g, (tag) => (new RegExp(`\\shref="${def.file.replace('.', '\\.')}"`).test(tag) && !/\saria-current=/.test(tag)
+    ? tag.replace(/>$/, ' aria-current="page">') : tag));
+}
+
+function buildHtml(def, svg) {
+  let html = include(fillTemplate(def));
   const photos = injectPhotos(html);
   html = photos.html;
   html = html.replace('<!-- @sprite -->', () => svg);
+  html = crossLinks(html, def);
   html = html.replace(/^<!doctype html>/i, '<!doctype html>\n<!-- GENERATED by build.mjs from src/. Do not edit. -->');
   return { html: html.replace(/\s*$/, '\n'), photos: photos.injected };
 }
@@ -166,36 +206,44 @@ function buildJs() {
 
 // ---- lint -----------------------------------------------------------------
 
-function lint(html, css, svg) {
+function lint(file, html, svg, pageIds) {
   const symbols = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
   const live = stripComments(html).replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<style\b[\s\S]*?<\/style>/g, '');
   const body = live.replace(svg, '');
-  if (/<!--\s*@(include|sprite|photo)/.test(html)) fail('index.html', 'unresolved @include, @sprite or @photo marker');
+  if (/<!--\s*@(include|sprite|photo|main)/.test(html)) fail(file, 'unresolved @include, @sprite, @photo or @main marker');
+  if (/\{\{/.test(html)) fail(file, 'unresolved {{ }} template slot');
 
   for (const m of body.matchAll(/<use\b[^>]*\bhref="#([^"]*)"/g)) {
-    if (!symbols.has(m[1])) fail('index.html', `<use href="#${m[1]}"> has no symbol in assets/icons/sprite.svg`);
+    if (!symbols.has(m[1])) fail(file, `<use href="#${m[1]}"> has no symbol in assets/icons/sprite.svg`);
   }
   const seen = new Set();
   const ids = new Set(symbols);
   for (const m of live.matchAll(/\sid="([^"]+)"/g)) {
-    if (seen.has(m[1])) fail('index.html', `duplicate id "${m[1]}"`);
+    if (seen.has(m[1])) fail(file, `duplicate id "${m[1]}"`);
     seen.add(m[1]); ids.add(m[1]);
   }
   for (const m of body.matchAll(/\shref="#([^"]*)"/g)) {
-    if (m[1] === '') fail('index.html', 'bare href="#"');
-    else if (!ids.has(m[1])) fail('index.html', `href="#${m[1]}" has no element with that id`);
+    if (m[1] === '') fail(file, 'bare href="#"');
+    else if (!ids.has(m[1])) fail(file, `href="#${m[1]}" has no element with that id`);
   }
-  if (/\b(?:src|href)="\/(?!\/)/.test(body)) fail('index.html', 'root-relative URL (src="/ or href="/); use relative paths');
+  for (const m of body.matchAll(/\shref="([\w-]+\.html)(?:#([^"]*))?"/g)) {
+    const target = pageIds[m[1]];
+    if (!target) fail(file, `href="${m[1]}" names no built page`);
+    else if (m[2] && !target.has(m[2])) fail(file, `href="${m[1]}#${m[2]}" has no element with that id on ${m[1]}`);
+  }
+  if (/\b(?:src|href)="\/(?!\/)/.test(body)) fail(file, 'root-relative URL (src="/ or href="/); use relative paths');
 
   const text = body.replace(/<[^>]*>/g, ' ');
-  if (/—/.test(live)) fail('index.html', 'em dash (U+2014) in visible text');
-  if (/–/.test(live)) fail('index.html', 'en dash (U+2013) in visible text');
-  if (/→/.test(live)) fail('index.html', 'arrow glyph (U+2192) in visible text');
+  if (/—/.test(live)) fail(file, 'em dash (U+2014) in visible text');
+  if (/–/.test(live)) fail(file, 'en dash (U+2013) in visible text');
+  if (/→/.test(live)) fail(file, 'arrow glyph (U+2192) in visible text');
   const ph = text.match(/\[[A-Z][^\]\n]{2,40}\]/);
-  if (ph) fail('index.html', `bracket placeholder ${ph[0]}`);
+  if (ph) fail(file, `bracket placeholder ${ph[0]}`);
   const h1 = (body.match(/<h1\b/g) || []).length;
-  if (h1 !== 1) fail('index.html', `expected exactly one <h1>, found ${h1}`);
+  if (h1 !== 1) fail(file, `expected exactly one <h1>, found ${h1}`);
+}
 
+function lintCss(css) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const fn = bare.match(/(?<![\w-])(oklch|oklab|color-mix|color|lab|lch)\(/);
   if (fn) fail('css/site.css', `${fn[1]}() is not allowed (html2canvas cannot parse it); use hex or rgba()`);
@@ -208,14 +256,19 @@ function lint(html, css, svg) {
 const check = process.argv.includes('--check');
 const release = process.argv.includes('--release');
 const svg = sprite();
-const page = buildHtml(svg);
-const out = { 'index.html': page.html, 'css/site.css': buildCss(), 'js/site.js': buildJs(), 'js/vendor.js': buildVendor() };
-lint(out['index.html'], out['css/site.css'], svg);
+const built = PAGES.map((def) => ({ def, ...buildHtml(def, svg) }));
+const out = Object.fromEntries(built.map((b) => [b.def.file, b.html]));
+Object.assign(out, { 'css/site.css': buildCss(), 'js/site.js': buildJs(), 'js/vendor.js': buildVendor() });
+// Every page's ids, so a link such as index.html#contact can be checked from another page.
+const pageIds = Object.fromEntries(built.map((b) => [b.def.file,
+  new Set([...stripComments(b.html).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
+for (const b of built) lint(b.def.file, b.html, svg, pageIds);
+lintCss(out['css/site.css']);
 
-// Placeholder content (ADR-023) and drafts awaiting client approval, counted on the live markup.
-const live = stripComments(out['index.html']);
-const placeholders = (live.match(/\sdata-placeholder\b/g) || []).length;
-const drafts = (live.match(/\sdata-draft\b/g) || []).length;
+// Placeholder content (ADR-023) and drafts awaiting client approval, counted on the live markup of every page.
+const liveAll = built.map((b) => stripComments(b.html)).join('\n');
+const placeholders = (liveAll.match(/\sdata-placeholder\b/g) || []).length;
+const drafts = (liveAll.match(/\sdata-draft\b/g) || []).length;
 
 if (check) {
   for (const [p, s] of Object.entries(out)) {
@@ -230,10 +283,11 @@ if (problems.length) {
   console.error(`${check ? 'check' : 'build'} failed: ${problems.length} finding(s)`);
   process.exit(1);
 }
-const count = (out['index.html'].match(/<section\b/g) || []).length;
 const gz = (str) => gzipSync(str).length;
-console.log(`${check ? 'check ok' : 'built'}: ${count} sections, css/site.css ${out['css/site.css'].length} B (${gz(out['css/site.css'])} B gzip), js/site.js ${out['js/site.js'].length} B (${gz(out['js/site.js'])} B gzip), js/vendor.js ${out['js/vendor.js'].length} B (${gz(out['js/vendor.js'])} B gzip), lint ok`);
-if (page.photos.length) console.log(`photos injected: ${page.photos.join(', ')}`);
+const perPage = built.map((b) => `${b.def.file} ${(b.html.match(/<section\b/g) || []).length} sections (${gz(b.html)} B gzip)`).join(', ');
+console.log(`${check ? 'check ok' : 'built'}: ${perPage}, css/site.css ${out['css/site.css'].length} B (${gz(out['css/site.css'])} B gzip), js/site.js ${out['js/site.js'].length} B (${gz(out['js/site.js'])} B gzip), js/vendor.js ${out['js/vendor.js'].length} B (${gz(out['js/vendor.js'])} B gzip), lint ok`);
+const photos = [...new Set(built.flatMap((b) => b.photos))];
+if (photos.length) console.log(`photos injected: ${photos.join(', ')}`);
 if (drafts) console.log(`DRAFT: ${drafts} elements awaiting client approval (data-draft).`);
 if (placeholders) console.log(`PLACEHOLDER: ${placeholders} elements (testimonials). Replace before launch.`);
 if (release && placeholders) {

@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en-IN" data-type="service">
+<html lang="en-IN" data-type="service" data-page="{{page}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>STORIES Realty: Transforming projects into legacy</title>
-<meta name="description" content="STORIES Realty is India's premium real estate professional services firm: sales leadership, lead generation, brand GTMs, channel partners, NRI sales, hospitality brand alliances, funding and CRM for developers.">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
 <meta name="page-type" content="service">
 <meta name="site-kind" content="other">
 <meta name="theme-color" content="#f6f5f1">
-<meta property="og:title" content="STORIES Realty: Transforming projects into legacy">
-<meta property="og:description" content="India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers.">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{ogDescription}}">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://buckleson.github.io/equinox-erp/">
+<meta property="og:url" content="{{url}}">
 <meta property="og:image" content="https://buckleson.github.io/equinox-erp/assets/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="assets/img/stories-mark.png">
@@ -24,8 +24,8 @@
 <script>
   (function (d) {
     var h = d.documentElement; h.classList.add('js');
-    // The header floats transparent over the navy hero; nav.js keeps this in step with the scroll position.
-    if (!window.pageYOffset) h.setAttribute('data-hero-band', 'dark');
+    // The header floats transparent over the navy hero, on the home page only; nav.js keeps this in step with the scroll position.
+    if (h.getAttribute('data-page') === 'home' && !window.pageYOffset) h.setAttribute('data-hero-band', 'dark');
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       h.classList.add('enter');
       setTimeout(function () { h.classList.remove('enter'); }, 1600);
@@ -40,26 +40,11 @@
 <!-- @sprite -->
 <!-- @include header.html -->
 <main id="main">
-<!-- @include hero.html -->
-<!-- @include proof.html -->
-<!-- @include about.html -->
-<!-- @include mandate.html -->
-<!-- @include founder.html -->
-<!-- @include catalysts.html -->
-<!-- @include services.html -->
-<!-- @include model.html -->
-<!-- @include cases.html -->
-<!-- @include capital.html -->
-<!-- @include nri.html -->
-<!-- @include alliances.html -->
-<!-- @include testimonials.html -->
-<!-- @include why.html -->
-<!-- @include team.html -->
-<!-- @include faq.html -->
-<!-- @include contact.html -->
+<!-- @main -->
 </main>
 <!-- @include footer.html -->
 <!-- @include dock.html -->
 <!-- @include sheet.html -->
+<!-- @include shared/fab.html -->
 </body>
 </html>

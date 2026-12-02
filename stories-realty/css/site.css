@@ -1552,7 +1552,8 @@
     transition: color var(--dur-color) var(--ease-color), transform var(--dur-tap) var(--ease-spring);
   }
   .nav__link:active { transform: scale(var(--mi-press-sm)); transition-duration: var(--dur-color), var(--dur-press-in); transition-timing-function: var(--ease-color), var(--ease-out); }
-  .nav__link[aria-current="true"] { color: var(--color-steel-strong); }
+  .nav__link[aria-current="true"],
+  .nav__link[aria-current="page"] { color: var(--color-steel-strong); }
   @media (hover: hover) { .nav__link:hover { color: var(--color-ink); } }
 
   /* Scroll progress: a 2px champagne hairline along the pill's lower inner edge (GSAP scrubs scaleX 0 to 1). */
@@ -1663,7 +1664,8 @@
     }
     html[data-hero-band="dark"] .nav { --indicator-bg: var(--hero-gold-a14); }
     html[data-hero-band="dark"] .nav__link { color: var(--hero-ivory-a82); }
-    html[data-hero-band="dark"] .nav__link[aria-current="true"] { color: var(--hero-gold-l); }
+    html[data-hero-band="dark"] .nav__link[aria-current="true"],
+    html[data-hero-band="dark"] .nav__link[aria-current="page"] { color: var(--hero-gold-l); }
   }
   @media (hover: hover) and (min-width: 64rem) {
     html[data-hero-band="dark"] .nav__link:hover { color: var(--hero-gold-l); }
@@ -1718,6 +1720,7 @@
     white-space: nowrap;
   }
   .dock__item[aria-current="true"],
+  .dock__item[aria-current="page"],
   .dock__item[aria-expanded="true"] { color: var(--color-steel-strong); }
   @media (hover: hover) { .dock__item:hover { color: var(--color-ink); } }
   html:not(.js) [data-testid="dock-more"] { display: none; }
@@ -2503,132 +2506,6 @@
   /* The figure is drawn a little larger than the plate on the stage: the plate clips the empty margin. */
   @media (min-width: 48rem) {
     .mandate .figure-plate .figure-art { padding-block: calc(var(--plate-pad) * 1.2); }
-  }
-}
-
-/* ---- css/sections/founder.css ---- */
-/* #founder (WS-B, V2-PLAN § 7.5): the quote is the picture. A champagne sheet; hanging quote mark; bio and the career
-   associations (ruled wordmarks) beside it, as a snap rail on phones. */
-@layer sections {
-  .founder { overflow: clip; }
-  .founder__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
-  .founder__grid > * { min-width: 0; }
-  .founder__title { max-width: 22ch; font-size: var(--text-figure-s); }
-
-  .founder__mark {
-    width: 4rem;
-    height: 4rem;
-    margin-bottom: var(--space-md);
-    stroke-width: 1.25;
-    color: var(--color-champagne-deep);
-    transform-origin: 0 100%;
-  }
-  .founder__blockquote { display: grid; gap: var(--space-lg); }
-  .founder__blockquote p {
-    max-width: 24ch;
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: var(--text-display-s);
-    line-height: var(--lh-section);
-    letter-spacing: var(--track-section);
-    text-wrap: balance;
-  }
-  .founder__blockquote cite {
-    font-style: normal;
-    font-size: var(--text-md);
-    font-weight: var(--weight-strong);
-    color: var(--color-ink-2);
-  }
-
-  .founder__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); align-content: start; }
-  .founder__bio { color: var(--color-ink-2); }
-  .founder__photo {
-    --r: var(--radius-xl);
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    border-radius: var(--radius-xl);
-    object-fit: cover;
-  }
-  .founder__career { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); min-width: 0; }
-  .founder__sub { font-size: var(--text-md); color: var(--color-ink-2); }
-  .founder__rail { --rail-cols: 2; }
-  .founder__assoc { gap: var(--space-md) var(--gap); }
-  .founder__assoc .rail__item { display: flex; align-items: center; }
-  .founder__assoc .wordmark { display: block; width: 100%; color: var(--color-ink); }
-  @media (max-width: 47.99rem) {
-    .founder__assoc .rail__item { flex-basis: 46%; }
-  }
-
-  @media (min-width: 48rem) {
-    .founder__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--gap); }
-    .founder__head, .founder__quote { grid-column: 1 / -1; }
-    .founder__side { grid-column: 1 / -1; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--gap); }
-    .founder__bio { grid-column: 1 / 4; }
-    .founder__career { grid-column: 4 / -1; }
-    .founder__side[data-has-photo] .founder__photo { grid-column: 1 / 3; }
-    .founder__side[data-has-photo] .founder__bio { grid-column: 3 / 7; }
-    .founder__side[data-has-photo] .founder__career { grid-column: 3 / -1; }
-  }
-  @media (min-width: 64rem) {
-    .founder__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: var(--space-2xl); }
-    .founder__head { grid-column: 1 / 9; }
-    .founder__quote { grid-column: 1 / 9; }
-    .founder__side { grid-column: 9 / -1; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); padding-top: var(--space-xs); }
-    .founder__bio, .founder__career, .founder__side[data-has-photo] .founder__bio, .founder__side[data-has-photo] .founder__career { grid-column: auto; }
-    .founder__side[data-has-photo] .founder__photo { grid-column: auto; }
-    .founder__rail { --rail-cols: 1; }
-    .founder__assoc { gap: 0; }
-  }
-}
-
-/* ---- css/sections/catalysts.css ---- */
-/* #catalysts pain points (WS-B, V2-PLAN § 7.6): a sticky head with three bezel cards beside it; on phones a sticky
-   stacked deck (ui.stack, P5). Numerals are CSS counters in outline type. */
-@layer sections {
-  .catalysts__grid { display: grid; gap: var(--head-gap); }
-  .catalysts__grid > * { min-width: 0; }
-  .catalysts__head { margin-bottom: 0; }
-
-  .catalysts__list { counter-reset: catalyst; display: grid; gap: var(--space-md); }
-  .catalysts__item { --r: var(--radius-xl); counter-increment: catalyst; }
-  .catalysts__item .bezel__inner { display: grid; gap: var(--space-md); align-content: start; }
-  .catalysts__num { display: block; }
-  .catalysts__num::before {
-    content: counter(catalyst, decimal-leading-zero);
-    display: block;
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: var(--text-numeral);
-    line-height: var(--lh-display);
-    letter-spacing: var(--track-display);
-    font-variant-numeric: tabular-nums;
-    color: var(--color-champagne-a35);
-  }
-  .catalysts__text { display: grid; gap: var(--space-xs); min-width: 0; }
-  .catalysts__text p { color: var(--color-ink-2); }
-
-  @media (min-width: 48rem) {
-    .catalysts__list { gap: var(--gap); }
-    .catalysts__item .bezel__inner {
-      grid-template-columns: 8rem minmax(0, 1fr);
-      column-gap: var(--space-xl);
-      align-items: start;
-      --bezel-pad: var(--space-xl);
-    }
-  }
-  @media (min-width: 64rem) {
-    .catalysts__grid {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--gap);
-      align-items: start;
-    }
-    .catalysts__head {
-      grid-column: 1 / 6;
-      position: sticky;
-      top: calc(var(--header-h) + var(--space-lg));
-    }
-    .catalysts__list { grid-column: 6 / -1; }
-    .catalysts__item .bezel__inner { --bezel-pad: var(--space-xl); padding: var(--space-xl); }
   }
 }
 
@@ -3510,6 +3387,11 @@
     .viewer[open] .viewer__frame { animation: viewer-fade var(--dur-tap) var(--ease-fade) both; }
     @keyframes viewer-fade { from { opacity: 0; } to { opacity: 1; } }
   }
+}
+
+/* ---- css/sections/gallery.css ---- */
+/* STUB from WS-1, owner WS-3: gallery collage styles (V3-PLAN § 3.6). */
+@layer sections {
 }
 
 /* ---- css/sections/capital.css ---- */
@@ -4655,6 +4537,58 @@
     .footer__brand { grid-column: 1 / 6; align-content: start; }
     .footer__cols { grid-column: 6 / -1; }
     .footer__locations, .footer__legal, .footer__sign { grid-column: 1 / -1; }
+  }
+}
+
+/* ---- css/sections/fab.css ---- */
+/* Floating WhatsApp button (V3-PLAN § 3.10). Under the header and dock in z order; dialogs sit in the top layer. */
+@layer sections {
+  .wa-fab {
+    --fab-ring: rgba(37, 211, 102, 0.45);
+    position: fixed;
+    z-index: var(--z-sticky);
+    right: calc(var(--space-md) + env(safe-area-inset-right));
+    bottom: calc(var(--space-xs) + var(--dock-h) + var(--space-sm) + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-2);
+    transition: opacity 200ms var(--ease-out), visibility 200ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+  @media (min-width: 64rem) {
+    .wa-fab { bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); }
+  }
+  .wa-fab__mark { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; }
+  .wa-fab__ring { position: absolute; inset: 0; border-radius: 50%; background: var(--fab-ring); opacity: 0; pointer-events: none; }
+  .wa-fab:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+
+  html:has(dialog[open]) .wa-fab,
+  html[data-scroll-lock] .wa-fab,
+  .wa-fab[data-hidden] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.8);
+  }
+
+  @media (hover: hover) {
+    .wa-fab:hover { transform: scale(var(--mi-pop)); }
+  }
+  .wa-fab:active { transform: scale(var(--mi-press)); }
+
+  /* Motion: an entrance 1.2 s after load and a ring that pulses three times, then stops. */
+  html.motion-ok .wa-fab { animation: wa-fab-in 500ms var(--ease-spring) 1.2s backwards; }
+  html.motion-ok .wa-fab__ring { animation: wa-fab-ring 2.4s ease-out 1.7s 3 backwards; }
+  @keyframes wa-fab-in {
+    from { opacity: 0; scale: 0.6; }
+    to { opacity: 1; scale: 1; }
+  }
+  @keyframes wa-fab-ring {
+    from { opacity: 0.6; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.6); }
   }
 }
 

@@ -15,7 +15,8 @@ export default function init(root, { env, motion, ui }) {
     if (nav) ui.indicator(nav, { items: 'a', pop: false });
     if (dock) ui.indicator(dock, { items: 'a, button' });
   }
-  spy(nav, dock);
+  // Sub-pages (cases.html, gallery.html) are short: no scroll-spy, the build's aria-current="page" marks the link.
+  if (document.documentElement.getAttribute('data-page') === 'home') spy(nav, dock);
   scrolled(root);
   heroBand();
   if (sheet && more) setupSheet(sheet, more, env, motion);
@@ -23,8 +24,8 @@ export default function init(root, { env, motion, ui }) {
   progress(root, motion);
 }
 
-// Sections without a link of their own belong to a neighbour in the desktop pill; the dock matches exactly.
-const NAV_ALIAS = { mandate: 'about', founder: 'about', catalysts: 'about', testimonials: 'alliances', why: 'alliances' };
+// Sections without a link of their own belong to a neighbour in the desktop pill (the dock matches exactly).
+const NAV_ALIAS = { mandate: 'about' };
 
 // Marks the item of the section crossing the middle of the viewport.
 function spy(nav, dock) {
