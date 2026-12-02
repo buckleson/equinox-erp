@@ -34,6 +34,13 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* Hero serif: Cormorant Garamond latin, OFL; 500 and 500 italic are preloaded. */
+@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+
 @layer tokens {
   :root {
     color-scheme: light;
@@ -159,6 +166,29 @@
     --anatomy-navy-halo: #050d16;
     --anatomy-navy-halo-opacity: 0.8;
     --anatomy-navy-dot: #e9e6dd;
+
+    /* Hero band (client's hero design): #home, the ticker and the header over the hero. */
+    --hero-navy: #12233f;
+    --hero-navy-glow: #1e3762;
+    --hero-navy-d: #0b1628;
+    --hero-gold: #c9a24b;
+    --hero-gold-l: #e6c77e;
+    --hero-gold-d: #9c7a2e;
+    --hero-ivory: #f7f6f2;
+    --hero-ivory-a82: rgba(247, 246, 242, 0.82);
+    --hero-ivory-a75: rgba(247, 246, 242, 0.75);
+    --hero-ivory-a60: rgba(247, 246, 242, 0.6);
+    --hero-ivory-a35: rgba(247, 246, 242, 0.35);
+    --hero-ivory-a08: rgba(247, 246, 242, 0.08);
+    --hero-gold-a06: rgba(201, 162, 75, 0.06);
+    --hero-gold-a07: rgba(201, 162, 75, 0.07);
+    --hero-gold-a14: rgba(201, 162, 75, 0.14);
+    --hero-gold-a22: rgba(201, 162, 75, 0.22);
+    --hero-gold-a35: rgba(201, 162, 75, 0.35);
+    --hero-navy-d-a50: rgba(11, 22, 40, 0.5);
+    --hero-navy-d-a88: rgba(11, 22, 40, 0.88);
+    --hero-navy-d-a25: rgba(11, 22, 40, 0.25);
+    --font-serif-hero: "Cormorant Garamond", Cambria, Georgia, serif;
 
     --color-mask: #0e1c2b;           /* opaque stop of mask-image gradients (alpha is all that matters) */
 

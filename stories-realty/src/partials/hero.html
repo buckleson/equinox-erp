@@ -1,28 +1,57 @@
-<section id="home" class="section home hero" aria-labelledby="home-title" data-ground="mesh" data-module="hero">
+<section id="home" class="section home hero" aria-labelledby="home-title" data-ground="navy" data-module="hero">
   <span class="hero__sentinel" aria-hidden="true"></span>
-  <div class="container hero__grid">
-    <div class="hero__copy">
-      <h1 id="home-title" class="hero__title" data-enter>Transforming projects into legacy.</h1>
-      <p class="hero__lead lead" data-enter>India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.</p>
-      <div class="hero__actions" data-enter>
-        <a class="btn btn--primary btn--magnetic" href="#contact" data-testid="cta-primary">Work with us<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
-        <a class="btn btn--secondary" href="#cases" data-testid="cta-secondary">View our mandates</a>
-      </div>
-    </div>
-    <div class="hero__visual">
-      <div class="hero__stage" data-testid="hero-stage" data-mesh="desk" data-slot-host data-enter>
-        <img class="hero__figure" src="assets/figures/storeys-finished.svg" width="640" height="640" alt="The STORIES Model as a finished seven-storey building, one storey for each stage from Position to Advocate, crowned by the STORIES star" decoding="async">
-        <!-- @photo hero-photo -->
-      </div>
-      <aside class="hero__panel glass panel" data-liquid="hero-panel" data-html2canvas-ignore aria-labelledby="hero-panel-title" data-enter>
-        <h2 id="hero-panel-title" class="hero__panel-title">A new era of mandates</h2>
-        <ul class="hero__points">
-          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Work with you, for you, by you</span></li>
-          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Hand-off experience for developers</span></li>
-          <li class="hero__point"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Sure-shot closing within deadlines</span></li>
-        </ul>
-      </aside>
-      <p class="hero__stat glass" data-testid="hero-stat" data-html2canvas-ignore data-enter><span class="figure" data-count="1000" data-prefix="₹" data-suffix="+ Cr" data-count-manual>₹1,000+ Cr</span> <span class="hero__stat-label">annual growth and revenues enabled, each year since 2023.</span></p>
-    </div>
+  <div class="hero__bg" aria-hidden="true">
+    <div class="hero__grid-lines"></div>
+    <div class="hero__star"><img class="hero__star-img" src="assets/img/source-2.webp" width="360" height="364" alt="" decoding="async" fetchpriority="low"></div>
+    <svg class="hero__sky" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <path pathLength="1" d="M0 250 H90 V170 H130 V120 H160 V170 H200 V90 H250 V60 L275 30 L300 60 V250 H330 V140 H380 V180 H420 V100 H440 V70 H470 V100 H490 V250 H520 V160 H560 V130 H600 V160 H620 V250 H660 V80 H700 V40 H730 V80 H770 V250 H800 V150 H850 V110 H880 V150 H910 V250 H940 V60 L970 20 L1000 60 V250 H1030 V170 H1080 V130 H1120 V170 H1150 V250 H1180 V100 H1230 V140 H1270 V90 H1310 V250 H1340 V180 H1440"/>
+      <path pathLength="1" d="M0 252 H1440"/>
+    </svg>
   </div>
+  <div class="container hero__inner">
+    <div class="hero__copy">
+      <p class="hero__tagline" data-enter>New Age <i aria-hidden="true">|</i> AI Powered <i aria-hidden="true">|</i> Catalytical</p>
+      <h1 id="home-title" class="hero__title" data-enter>Transforming projects into <em>legacy.</em></h1>
+      <p class="hero__lead" data-enter>India's premium real estate professional services firm, built to drive exponential growth and fast revenues for developers. We activate markets and build developer brands that last.</p>
+      <div class="hero__actions" data-enter>
+        <a class="btn btn--primary hero__cta hero__cta--gold" href="#contact" data-testid="cta-primary">Work with us<svg class="icon icon--arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+        <a class="btn btn--secondary hero__cta hero__cta--line" href="#cases" data-testid="cta-secondary">View our mandates</a>
+      </div>
+    </div>
+    <aside class="hero__card" aria-labelledby="hero-card-title" data-testid="hero-card" data-enter>
+      <h2 id="hero-card-title" class="hero__card-title">A New Era of Mandates</h2>
+      <ul class="hero__points">
+        <li class="hero__point">Work with you, for you, by you</li>
+        <li class="hero__point">Hand-off experience for developers</li>
+        <li class="hero__point">Sure-shot closing within deadlines</li>
+      </ul>
+      <p class="hero__stat" data-testid="hero-stat"><span class="hero__stat-num" data-count="1000" data-suffix="+ Cr" data-count-manual>1,000+ Cr</span><small class="hero__stat-label">Annual growth &amp; revenues enabled · each year since 2023</small></p>
+    </aside>
+  </div>
+  <ol class="container hero__stages" aria-label="The four stages of a mandate" data-testid="hero-stages">
+    <li class="hero__stage"><b>Strategy &amp; Pricing</b></li>
+    <li class="hero__stage"><b>Brand &amp; LeadGen</b></li>
+    <li class="hero__stage"><b>Sales Velocity</b></li>
+    <li class="hero__stage"><b>CRM &amp; Collections</b></li>
+  </ol>
+  <span class="hero__band-end" aria-hidden="true"></span>
 </section>
+<div class="ticker" data-testid="hero-ticker" role="region" aria-label="Performance highlights" data-html2canvas-ignore>
+  <div class="ticker__inner" data-marquee-scope>
+    <div class="marquee ticker__marquee" data-marquee data-testid="ticker-marquee">
+      <div class="marquee__row">
+        <ul class="marquee__copy ticker__list">
+          <li class="ticker__item"><b>₹1000+ Cr</b><span>Every year · 2023 | 2024 | 2025</span></li>
+          <li class="ticker__item"><b>₹100 Cr</b><span>Monthly streak × 4 months</span></li>
+          <li class="ticker__item"><b>10+</b><span>Geographies</span></li>
+          <li class="ticker__item"><b>1/60</b><span>Selective hiring</span></li>
+          <li class="ticker__item"><b>5000+</b><span>Channel partners</span></li>
+          <li class="ticker__item"><b>₹250 Cr</b><span>NRI revenues · 2 years</span></li>
+          <li class="ticker__item"><b>300+</b><span>Hospitality brands</span></li>
+          <li class="ticker__item"><b>20+ Yrs</b><span>Leadership experience</span></li>
+        </ul>
+      </div>
+    </div>
+    <button class="marquee-toggle ticker__toggle" type="button" data-marquee-toggle data-label-pause="Pause the highlights" data-label-play="Play the highlights" aria-label="Pause the highlights" aria-pressed="false" data-testid="ticker-toggle" data-html2canvas-ignore><svg class="icon icon-pause" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg><svg class="icon icon-play" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></button>
+  </div>
+</div>

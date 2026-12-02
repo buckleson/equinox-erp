@@ -64,7 +64,7 @@ const VERBOSE = !!ARGS.verbose;
 // ───────────────────────────────── expected content (V2-PLAN §§ 2, 7, 8 / CONTENT.md) ─────────────────────────────────
 
 const SECTIONS = ['home', 'proof', 'about', 'mandate', 'founder', 'catalysts', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];
-const GROUNDS = { home: 'mesh', proof: 'paper', about: 'grid', mandate: 'paper-2', founder: 'champagne', catalysts: 'paper', services: 'paper-2', model: 'navy', cases: 'paper', capital: 'steel', nri: 'paper', alliances: 'champagne', testimonials: 'navy-mesh', why: 'paper', team: 'paper-2', faq: 'paper', contact: 'mesh' };
+const GROUNDS = { home: 'navy', proof: 'paper', about: 'grid', mandate: 'paper-2', founder: 'champagne', catalysts: 'paper', services: 'paper-2', model: 'navy', cases: 'paper', capital: 'steel', nri: 'paper', alliances: 'champagne', testimonials: 'navy-mesh', why: 'paper', team: 'paper-2', faq: 'paper', contact: 'mesh' };
 const MODULE_SECTIONS = ['home:hero', 'proof', 'about', 'mandate', 'founder', 'catalysts', 'services', 'model', 'cases', 'capital', 'nri', 'alliances', 'testimonials', 'why', 'team', 'faq', 'contact'];
 const TITLES = {
   home: 'Transforming projects into legacy.',
@@ -395,8 +395,10 @@ function installHelpers() {
   };
   const over = (top, bottom) => { const a = top[3] + bottom[3] * (1 - top[3]); if (a === 0) return [0, 0, 0, 0]; return [0, 1, 2].map((i) => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a).concat(a); };
   const bgOf = (el) => {
-    const chain = []; for (let n = el; n && n.nodeType === 1; n = n.parentElement) chain.push(n);
+    let chain = []; for (let n = el; n && n.nodeType === 1; n = n.parentElement) chain.push(n);
     let c = [255, 255, 255, 1];
+    // The header is transparent over the navy hero (html[data-hero-band="dark"]): its text sits on the band, not on the page paper.
+    if (el.closest('#site-header') && document.documentElement.dataset.heroBand === 'dark') { c = tokenColor('--hero-navy') || c; chain = chain.filter((n) => n.closest('#site-header')); }
     for (const n of chain.reverse()) { const b = parseColor(cs(n).backgroundColor); if (b && b[3] > 0) c = over(b, c); }
     // The active item of an indicator group is painted by the group's shared pill (a sibling span), not by its own ancestors.
     const item = el.closest('[data-indicator] > *');
@@ -440,7 +442,7 @@ function installHelpers() {
     for (const root of document.querySelectorAll(rootSel)) {
       for (const el of root.querySelectorAll('*')) {
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
-        if (el.closest('.liquid-layer, dialog:not([open]), template, noscript, [data-state="todo"], .sprite, .case__more')) continue;
+        if (el.closest('.liquid-layer, dialog:not([open]), template, noscript, [data-state="todo"], .sprite, .case__more, .hero__bg')) continue;
         const tag = el.tagName.toLowerCase();
         const content = ownText(el).length > 0 || ['img', 'input', 'select', 'textarea', 'button'].includes(tag) || (tag === 'svg' && el.getAttribute('role') === 'img');
         if (!content || !rendered(el) || isVH(el) || el.matches(':disabled')) continue;
@@ -451,9 +453,9 @@ function installHelpers() {
       for (const el of root.querySelectorAll('[style]')) {
         const st = el.getAttribute('style');
         if (!/transform|translate|scale|rotate/.test(st)) continue;
-        if (el.matches('[class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress') || el.closest('.liquid-layer, dialog:not([open]), .marquee__track, .marquee__row, .stack, .rail') || !rendered(el)) continue;
+        if (el.matches('[class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress') || el.closest('.hero__bg, .liquid-layer, dialog:not([open]), .marquee__track, .marquee__row, .stack, .rail') || !rendered(el)) continue;
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;  // figure parts: figProblems() compares them to the authored SVG
-        if (el.matches('.case__maquette, [data-parallax], [class*="texture"], .hero__figure, .hero__panel, .hero__stat') && document.documentElement.classList.contains('motion-ok')) continue;  // P4 scrub state
+        if (el.matches('.case__maquette, [data-parallax], [class*="texture"], .hero__bg') && document.documentElement.classList.contains('motion-ok')) continue;  // P4 scrub state
         const t = cs(el).transform;
         if (!isIdentity(t)) out.push(`${desc(el)} transform=${t}`);
       }
@@ -540,7 +542,7 @@ function installHelpers() {
   // Every element in scope at opacity 1 and identity transform, except running loops and by-design states.
   const leftoverMotion = (rootSel, extraSkip = '') => {
     const out = [];
-    const skip = `.marquee__track, .marquee__row, [data-flow], dialog:not([open]), template, .liquid-layer, .case__more, [class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress, .case__maquette, [data-parallax], #home .hero__stage, #home .hero__panel, #home .hero__stat, .stack > *, .rail > *, .rail__item, .story__dots, .marquee-toggle, [class*="texture"], .story__step:not([data-state="active"])${extraSkip ? ', ' + extraSkip : ''}`;
+    const skip = `.marquee__track, .marquee__row, [data-flow], dialog:not([open]), template, .liquid-layer, .case__more, [class*="indicator"], .btn--magnetic, .ledger__bar, #site-header, .site-header__progress, .case__maquette, [data-parallax], #home .hero__bg, #home .hero__bg *, .stack > *, .rail > *, .rail__item, .story__dots, .marquee-toggle, [class*="texture"], .story__step:not([data-state="active"])${extraSkip ? ', ' + extraSkip : ''}`;
     for (const root of document.querySelectorAll(rootSel)) {
       for (const el of root.querySelectorAll('*')) {
         if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
@@ -1593,22 +1595,26 @@ test('NAV-16', 'desktop progress hairline (1440): .site-header__progress scaleX 
 // ───── SEC: section content and behaviour (PLAN §4) ─────
 
 const CONTENT_OPTS = { width: 1440, height: 900, reducedMotion: 'reduce' };
-test('SEC-HOME-01', 'hero: h1, lead, CTAs, glass stage with img.hero__figure (storeys-finished.svg 640x640, alt, not lazy), panel h2 + 3 items, hero-stat "₹1,000+ Cr"', { parts: ['home@v2'], shared: 'content' }, async (t) => {
+test('SEC-HOME-01', 'hero (navy band): h1 with gold "legacy.", tagline, lead, gold + outline CTAs, mandate card (h2 + 3 items, "1,000+ Cr" figure + caption), four-stage strip, decorative star/skyline aria-hidden, no v1 stage/figure/glass', { parts: ['home@v2'], shared: 'content' }, async (t) => {
   const P = await t.shared(CONTENT_OPTS);
   const s = soft();
   s.eq(await txt(P, '#home-title'), TITLES.home, 'h1');
+  s.eq(await txt(P, '#home-title em'), 'legacy.', 'gold italic word');
+  s.eq(await txt(P, '#home .hero__tagline'), 'New Age | AI Powered | Catalytical', 'tagline');
   s.eq(await txt(P, '#home .hero__lead'), LEADS.home, 'hero lead');
   s.eq(await attr(P, '[data-testid="cta-primary"]', 'href'), '#contact', 'primary CTA href'); s.eq(await txt(P, '[data-testid="cta-primary"]'), 'Work with us', 'primary CTA text');
   s.eq(await attr(P, '[data-testid="cta-secondary"]', 'href'), '#cases', 'secondary CTA href'); s.eq(await txt(P, '[data-testid="cta-secondary"]'), 'View our mandates', 'secondary CTA text');
-  s.eq(await txt(P, '#hero-panel-title'), 'A new era of mandates', 'panel title');
-  const items = await txts(P, '#home .hero__panel li'); s.eq(items.join('|'), HERO_PANEL_ITEMS.join('|'), 'panel items');
+  s.eq(await txt(P, '#hero-card-title'), 'A New Era of Mandates', 'card title');
+  const items = await txts(P, '#home .hero__card li'); s.eq(items.join('|'), HERO_PANEL_ITEMS.join('|'), 'card items');
+  s.eq(await txt(P, '[data-testid="hero-stat"] [data-count]'), '1,000+ Cr', 'figure');
   const stat = await txt(P, '[data-testid="hero-stat"]');
-  s.ok(stat && stat.includes('₹1,000+ Cr') && stat.includes('annual growth and revenues enabled, each year since 2023.'), `hero-stat "${stat}"`);
-  const img = await ev(P, () => { const i = document.querySelector('[data-testid="hero-stage"] img.hero__figure'); return i && { src: i.getAttribute('src'), w: i.getAttribute('width'), h: i.getAttribute('height'), alt: i.getAttribute('alt'), lazy: i.getAttribute('loading'), ok: i.complete && i.naturalWidth > 0 }; });
-  s.ok(img, '[data-testid="hero-stage"] img.hero__figure missing');
-  if (img) { s.ok(/(^|\/)assets\/figures\/storeys-finished\.svg$/.test(img.src || ''), `hero figure src ${img.src}`); s.eq(`${img.w}x${img.h}`, '640x640', 'hero figure width/height'); s.ok(img.alt && img.alt.trim().length > 10, `hero figure alt "${img.alt}"`); s.ok(img.lazy !== 'lazy', 'hero figure is loading="lazy" (it is the LCP image)'); s.ok(img.ok, 'hero figure did not load'); }
-  s.eq(await count(P, '[data-testid="hero-tower"], #home svg.tower'), 0, 'v1 hero tower still present');
-  s.ok(await count(P, '#home .hero__stage aside.hero__panel.glass[data-liquid="hero-panel"], [data-testid="hero-stage"] ~ * aside.hero__panel.glass[data-liquid="hero-panel"], #home aside.hero__panel.glass[data-liquid="hero-panel"]') === 1, 'glass card 1 aside.hero__panel.glass[data-liquid="hero-panel"] missing');
+  s.ok(stat && stat.includes('Annual growth & revenues enabled') && stat.includes('each year since 2023'), `hero-stat caption "${stat}"`);
+  s.eq((await txts(P, '[data-testid="hero-stages"] li')).join('|'), 'Strategy & Pricing|Brand & LeadGen|Sales Velocity|CRM & Collections', 'four stages');
+  const d = await ev(P, () => ({ star: document.querySelector('.hero__star-img')?.getAttribute('src'), starHidden: !!document.querySelector('.hero__bg[aria-hidden="true"] .hero__star-img[alt=""]'), sky: !!document.querySelector('.hero__bg[aria-hidden="true"] svg.hero__sky path'), cta: getComputedStyle(document.querySelector('[data-testid="cta-primary"]')).borderRadius }));
+  s.ok(/assets\/img\/source-2\.webp$/.test(d.star || ''), `star watermark src ${d.star}`); s.ok(d.starHidden, 'star not aria-hidden with empty alt'); s.ok(d.sky, 'skyline svg missing or not aria-hidden');
+  s.eq(d.cta, '2px', 'CTA radius (square-ish)');
+  s.eq(await count(P, '[data-testid="hero-tower"], #home svg.tower, [data-testid="hero-stage"], #home img.hero__figure, #home [data-liquid], #home .hero__panel'), 0, 'v1 hero stage / figure / glass panel still present');
+  s.eq(await count(P, '#home h1'), 1, 'h1 count in #home');
   s.done();
 });
 test('SEC-HOME-02', 'both hero CTAs are above the fold at 320x568, 390x844, 768x1024, 1280x800, 1440x900', { parts: ['home'] }, async (t) => {
@@ -1618,6 +1624,138 @@ test('SEC-HOME-02', 'both hero CTAs are above the fold at 320x568, 390x844, 768x
     await waitHero(P); await sleep(300);
     const r = await ev(P, () => ['cta-primary', 'cta-secondary'].map((id) => { const e = document.querySelector(`[data-testid="${id}"]`); if (!e) return `${id} missing`; const b = e.getBoundingClientRect(); const d = window.__t.dockRect(); const limit = d ? d.top : innerHeight; return b.bottom <= limit + 0.5 && b.top >= 0 ? null : `${id} bottom ${Math.round(b.bottom)} > fold ${Math.round(limit)}`; }).filter(Boolean));
     r.forEach((x) => s.ok(false, `${w}x${h}: ${x}`));
+    await t.closeAll();
+  }
+  s.done();
+});
+// ───── HERO BAND, TICKER, SKYLINE, COUNTER (client's own hero design) ─────
+
+const TICKER_STATS = [['₹1000+ Cr', 'Every year · 2023 | 2024 | 2025'], ['₹100 Cr', 'Monthly streak × 4 months'], ['10+', 'Geographies'], ['1/60', 'Selective hiring'], ['5000+', 'Channel partners'], ['₹250 Cr', 'NRI revenues · 2 years'], ['300+', 'Hospitality brands'], ['20+ Yrs', 'Leadership experience']];
+const tickerState = (P) => ev(P, () => {
+  const root = document.querySelector('[data-testid="hero-ticker"]'); if (!root) return null;
+  const m = root.querySelector('[data-marquee]');
+  const exposed = [...root.querySelectorAll('.ticker__item')].filter((e) => !e.closest('[aria-hidden="true"]'));
+  const all = [...root.querySelectorAll('.ticker__item')];
+  const c = getComputedStyle(root); const tg = root.querySelector('[data-testid="ticker-toggle"]');
+  return {
+    items: exposed.map((e) => [window.__t.norm(e.querySelector('b')?.textContent), window.__t.norm(e.querySelector('span')?.textContent)]),
+    total: all.length, running: m.hasAttribute('data-running'), paused: m.getAttribute('data-paused'),
+    copies: [...root.querySelectorAll('.marquee__copy')].map((x) => ({ hidden: x.getAttribute('aria-hidden') === 'true', inert: x.inert })),
+    bg: window.__t.parseColor(c.backgroundColor), fg: window.__t.parseColor(c.color), font: getComputedStyle(root.querySelector('.ticker__item b')).fontFamily,
+    toggle: tg && { label: tg.getAttribute('aria-label'), pressed: tg.getAttribute('aria-pressed'), shown: window.__t.shown(tg), r: tg.getBoundingClientRect().toJSON() },
+    label: root.getAttribute('aria-label'), r: root.getBoundingClientRect().toJSON(), iw: innerWidth, sw: document.documentElement.scrollWidth,
+    anim: m.querySelector('.marquee__row') ? getComputedStyle(m.querySelector('.marquee__row')).animationName : null,
+    xs: [...new Set(exposed.map((e) => Math.round(e.getBoundingClientRect().left)))].length,
+    inView: exposed.every((e) => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }),
+  };
+});
+test('TICK-01', 'gold stats ticker (1440): right after #home, gold ground with navy text and serif figures, 8 unique stats exposed once, running copies aria-hidden and inert, labelled region', { parts: ['home'] }, async (t) => {
+  const P = await t.open({ width: 1440, height: 900 });
+  await waitHero(P); await sleep(800);
+  const s = soft();
+  const k = await tickerState(P); if (!k) { s.ok(false, '[data-testid="hero-ticker"] missing'); return s.done(); }
+  s.eq(k.items.map((x) => x.join(' / ')).join(' | '), TICKER_STATS.map((x) => x.join(' / ')).join(' | '), 'the 8 stats, in order, each exposed once');
+  s.ok(new Set(k.items.map((x) => x[0] + x[1])).size === 8, '8 unique exposed stats'); s.ok(k.running && k.total >= 16, `ticker not running or not cloned (running ${k.running}, ${k.total} items)`);
+  s.ok(k.copies.length >= 2 && k.copies.slice(1).every((c) => c.hidden && c.inert), 'clones must be aria-hidden and inert'); s.ok(!k.copies[0].hidden, 'the first copy must be exposed');
+  s.eq(k.label, 'Performance highlights', 'aria-label');
+  s.ok(k.bg && Math.abs(k.bg[0] - 201) < 3 && Math.abs(k.bg[1] - 162) < 3 && Math.abs(k.bg[2] - 75) < 3, `ticker ground should be gold (${k.bg})`);
+  s.ok(k.fg && k.fg[0] < 40 && k.fg[2] < 60, `ticker text should be navy (${k.fg})`); s.ok(/Cormorant/.test(k.font), `figures should be serif Cormorant (${k.font})`);
+  s.ok(k.sw <= k.iw, `horizontal overflow ${k.sw} > ${k.iw}`);
+  const hero = await ev(P, () => { const h = document.querySelector('#home'); const t = document.querySelector('[data-testid="hero-ticker"]'); return h.nextElementSibling === t && Math.abs(h.getBoundingClientRect().bottom - t.getBoundingClientRect().top) <= 1; });
+  s.ok(hero, 'the ticker must sit directly under the hero section');
+  s.done();
+});
+test('TICK-02', 'ticker pause: the toggle (aria-label, aria-pressed, 44px) pauses and plays, hover pauses, focus pauses, an offscreen ticker is paused (1440)', { parts: ['home'] }, async (t) => {
+  const P = await t.open({ width: 1440, height: 900 });
+  await waitHero(P); await sleep(600);
+  const s = soft();
+  await ev(P, () => document.querySelector('[data-testid="hero-ticker"]').scrollIntoView({ block: 'center' })); await sleep(700);
+  let k = await tickerState(P); if (!k || !k.toggle) { s.ok(false, 'ticker toggle missing'); return s.done(); }
+  s.ok(k.toggle.shown && k.toggle.r.width >= 43.5 && k.toggle.r.height >= 43.5, `toggle ${k.toggle.r.width}x${k.toggle.r.height}`); s.eq(k.toggle.label, 'Pause the highlights', 'toggle label'); s.eq(k.toggle.pressed, 'false', 'aria-pressed');
+  s.ok(!k.paused, `ticker paused on its own (${k.paused})`);
+  await P.page.click('[data-testid="ticker-toggle"]'); await sleep(200);
+  k = await tickerState(P); s.ok((k.paused || '').includes('user'), `click did not pause (${k.paused})`); s.eq(k.toggle.pressed, 'true', 'aria-pressed after pause'); s.eq(k.toggle.label, 'Play the highlights', 'label after pause');
+  await P.page.click('[data-testid="ticker-toggle"]'); await P.page.mouse.move(5, 5); await P.page.evaluate(() => document.activeElement && document.activeElement.blur()); await sleep(250);
+  k = await tickerState(P); s.ok(!(k.paused || '').includes('user'), `play did not resume (${k.paused})`);
+  const r = k.r; await P.page.mouse.move(r.x + 400, r.y + r.height / 2, { steps: 4 }); await sleep(200);
+  k = await tickerState(P); s.ok((k.paused || '').includes('hover'), `hover did not pause (${k.paused})`);
+  await P.page.mouse.move(5, 5); await sleep(200);
+  await ev(P, () => window.scrollTo(0, document.documentElement.scrollHeight)); await sleep(500);
+  k = await tickerState(P); s.ok((k.paused || '').includes('offscreen'), `offscreen ticker not paused (${k.paused})`);
+  s.done();
+});
+for (const [id, label, opts] of [
+  ['TICK-03', 'reduced motion (390)', { width: 390, height: 844, reducedMotion: 'reduce' }],
+  ['TICK-04', 'no JS (1440)', { width: 1440, height: 900, js: false }],
+]) {
+  test(id, `ticker ${label}: a static wrapping grid, all 8 stats visible inside the viewport, nothing running, no copies, toggle hidden, no overflow`, { parts: ['home'] }, async (t) => {
+    const P = await t.open(opts);
+    await sleep(500);
+    const s = soft();
+    const k = await tickerState(P); if (!k) { s.ok(false, 'ticker missing'); return s.done(); }
+    s.eq(k.items.length, 8, 'exposed stats'); s.eq(k.total, 8, 'no clones in the static grid'); s.ok(!k.running, 'data-running set'); s.ok(k.anim === 'none', `row animation ${k.anim}`);
+    s.ok(k.inView, 'a stat is clipped outside the viewport (the grid must wrap)'); s.ok(k.xs >= 2, 'items are not laid out in columns'); s.ok(!k.toggle || !k.toggle.shown, 'toggle should be hidden without a running loop');
+    s.ok(k.sw <= k.iw, `horizontal overflow ${k.sw} > ${k.iw}`);
+    s.done();
+  });
+}
+test('HERO-BAND-01', 'header over the hero: html[data-hero-band="dark"] at the top (transparent bar, gold logo, light links), light glass after the hero, dark again at the top; the 390 dock keeps working', { parts: ['header', 'home'] }, async (t) => {
+  const s = soft();
+  const read = (P) => ev(P, () => { const h = document.querySelector('#site-header'); const bar = h.querySelector('.site-header__bar'); const dockEl = document.querySelector('#dock'); const vis = (e) => e && getComputedStyle(e).display !== 'none'; const bg = (e) => (window.__t.parseColor(getComputedStyle(e).backgroundColor) || [0, 0, 0, 0])[3]; const link = h.querySelector('.nav__link'); return { band: document.documentElement.dataset.heroBand || null, barA: Math.max(bg(bar), bg(h)), band_logo: vis(h.querySelector('.brand__band')), mark: vis(h.querySelector('.brand__mark')), linkC: link && window.__t.parseColor(getComputedStyle(link).color), cta: getComputedStyle(h.querySelector('[data-testid="header-cta"]')).backgroundImage, dock: dockEl && vis(dockEl) ? dockEl.getBoundingClientRect().toJSON() : null, ih: innerHeight }; });
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const P = await t.open({ width: w, height: h, query: '?liquid=off' });
+    await waitHero(P); await sleep(500);
+    let r = await read(P);
+    s.eq(r.band, 'dark', `${w}: band at the top`); s.ok(r.barA < 0.05, `${w}: header not transparent over the hero (alpha ${r.barA})`); s.ok(r.band_logo && !r.mark, `${w}: the horizontal gold logo should replace the mark and wordmark over the hero`); s.ok(/gradient/.test(r.cta), `${w}: header CTA should be the gold gradient over the hero`);
+    if (w >= 1024) s.ok(r.linkC && r.linkC[0] > 200, `${w}: nav links should be light over the hero (${r.linkC})`);
+    await ev(P, () => document.querySelector('#about').scrollIntoView()); await sleep(900);
+    r = await read(P);
+    s.eq(r.band, null, `${w}: band after the hero`); s.ok(r.barA > 0.5, `${w}: header should be light glass after the hero (alpha ${r.barA})`); s.ok(!r.band_logo && r.mark, `${w}: mark and wordmark after the hero`);
+    if (w >= 1024) s.ok(r.linkC && r.linkC[0] < 80, `${w}: nav links should be dark after the hero (${r.linkC})`);
+    if (w < 1024) { s.ok(r.dock && r.dock.bottom <= r.ih + 1 && r.dock.top > r.ih - 120, `${w}: dock not at the bottom edge (${JSON.stringify(r.dock)})`); await P.page.click('[data-testid="dock-more"]'); await sleep(500); s.ok(await ev(P, () => document.querySelector('#more-sheet').open), `${w}: the More sheet did not open`); await P.page.keyboard.press('Escape'); await sleep(500); }
+    await ev(P, () => window.scrollTo(0, 0)); await sleep(1200);
+    r = await read(P); s.eq(r.band, 'dark', `${w}: band again at the top`);
+    await t.closeAll();
+  }
+  s.done();
+});
+test('HERO-SKY-01', 'skyline: drawn in over ~6 s with motion (stroke-dashoffset 1 to 0), fully drawn and still under reduced motion and without JS; the star spins only with motion', { parts: ['home'] }, async (t) => {
+  const s = soft();
+  const sky = (P) => ev(P, () => { const ps = [...document.querySelectorAll('.hero__sky path')].map((p) => { const c = getComputedStyle(p); return { dash: c.strokeDasharray, off: c.strokeDashoffset, anim: c.animationName, state: p.getAnimations().map((a) => a.playState).join(','), stroke: c.stroke }; }); const img = document.querySelector('.hero__star-img'); return { ps, spin: getComputedStyle(img).animationName, op: getComputedStyle(img.parentElement).opacity, hidden: !!img.closest('[aria-hidden="true"]') }; });
+  let P = await t.open({ width: 1440, height: 900 });
+  await sleep(1500);
+  let r = await sky(P);
+  s.eq(r.ps.length, 2, 'skyline paths'); s.ok(r.ps.every((p) => p.anim === 'hero-draw' && /running/.test(p.state)), `with motion the paths should be drawing (${JSON.stringify(r.ps[0])})`); s.ok(r.ps.every((p) => parseFloat(p.off) > 0), 'paths should be partly undrawn 1.5 s in');
+  s.eq(r.spin, 'hero-spin', 'star spin'); s.ok(r.hidden, 'star must be aria-hidden'); s.ok(Math.abs(parseFloat(r.op) - 0.08) < 0.005, `star opacity ${r.op}`);
+  await sleep(6000); r = await sky(P);
+  s.ok(r.ps.every((p) => parseFloat(p.off) === 0), `paths should be fully drawn after 6.4 s (${r.ps.map((p) => p.off)})`);
+  await t.closeAll();
+  for (const [label, o] of [['reduced motion', { reducedMotion: 'reduce' }], ['no JS', { js: false }]]) {
+    P = await t.open({ width: 1440, height: 900, ...o }); await sleep(400); r = await sky(P);
+    s.ok(r.ps.every((p) => (p.dash === 'none' || p.dash === '' ) && parseFloat(p.off) === 0 && p.anim === 'none'), `${label}: skyline must be fully drawn and static (${JSON.stringify(r.ps[0])})`);
+    if (o.reducedMotion) s.eq(r.spin, 'none', `${label}: star must hold still`);
+    await t.closeAll();
+  }
+  s.done();
+});
+test('HERO-COUNT-01', 'the mandate figure reads "1,000+ Cr" (never "0+") in the markup, without JS, under reduced motion and once the count finishes; it counts up with motion', { parts: ['home'] }, async (t) => {
+  const s = soft();
+  const fig = (P) => txt(P, '[data-testid="hero-stat"] [data-count]');
+  s.ok(/data-count="1000"[^>]*>1,000\+ Cr</.test(read('index.html')), 'index.html: the figure must be authored as 1,000+ Cr');
+  for (const [label, o] of [['no JS', { js: false }], ['reduced motion', { reducedMotion: 'reduce' }]]) { const P = await t.open({ width: 390, height: 844, ...o }); await sleep(500); s.eq(await fig(P), '1,000+ Cr', label); await t.closeAll(); }
+  const P = await t.open({ width: 1440, height: 900 });
+  const seen = []; for (let i = 0; i < 40; i++) { seen.push(await fig(P)); await sleep(60); }
+  s.ok(seen.some((v) => v && v !== '1,000+ Cr' && /^\d[\d,]*\+ Cr$/.test(v)), `no intermediate count seen (${[...new Set(seen)].slice(0, 6).join(' / ')})`);
+  await waitHero(P); await sleep(1600); s.eq(await fig(P), '1,000+ Cr', 'after the entrance');
+  s.done();
+});
+test('HERO-OVF-01', 'no horizontal overflow from the 720 px star and the skyline, 320 to 2560 (hero clips; document never scrolls sideways)', { parts: ['home'] }, async (t) => {
+  const s = soft();
+  for (const w of [320, 360, 390, 768, 1024, 1280, 1440, 1920, 2560]) {
+    const P = await t.open({ width: w, height: w < 1024 ? 800 : 900 });
+    await waitHero(P); await sleep(300);
+    const r = await ev(P, () => { const h = document.querySelector('#home'); const hr = h.getBoundingClientRect(); const st = document.querySelector('.hero__star').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, bw: document.body.scrollWidth, iw: innerWidth, hw: Math.round(hr.width), ov: getComputedStyle(h).overflowX, starRight: Math.round(st.right) }; });
+    s.ok(r.sw <= r.iw && r.bw <= r.iw, `${w}: document ${r.sw}/${r.bw} > viewport ${r.iw}`); s.eq(r.hw, r.iw, `${w}: hero width`); s.ok(/hidden|clip/.test(r.ov), `${w}: #home overflow-x ${r.ov}`);
     await t.closeAll();
   }
   s.done();
@@ -2151,14 +2289,14 @@ test('SEC-COUNT-01', 'counters: every [data-count] shows its formatted final val
   for (const c of r) { const want = fmtCount(c.v, c.p, c.s); s.ok(c.t.includes(want) || c.l === want, `${c.d}: "${c.t}" (want "${want}")`); }
   s.done();
 });
-test('SEC-COUNT-02', 'counters reach their final value after scrolling through (motion on, 390px) and the hero stat ends at ₹1,000+ Cr', {}, async (t) => {
+test('SEC-COUNT-02', 'counters reach their final value after scrolling through (motion on, 390px) and the hero stat ends at 1,000+ Cr', {}, async (t) => {
   const P = await t.open({ width: 390, height: 844 });
   await waitHero(P); await scrollThrough(P, { step: 0.5, pause: 120 }); await sleep(1600);
   const r = await ev(P, () => [...document.querySelectorAll('[data-count]')].map((e) => ({ d: window.__t.desc(e), v: e.dataset.count, p: e.dataset.prefix || '', s: e.dataset.suffix || '', t: window.__t.norm(e.textContent) })));
   if (!r.length) skip('no [data-count] elements yet');
   const s = soft();
   for (const c of r) { const want = fmtCount(c.v, c.p, c.s); s.ok(c.t.includes(want), `${c.d}: stuck at "${c.t}" (want "${want}")`); }
-  const hs = await txt(P, '[data-testid="hero-stat"]'); if (hs !== null) s.ok(hs.includes('₹1,000+ Cr'), `hero-stat after count: "${hs}"`);
+  const hs = await txt(P, '[data-testid="hero-stat"]'); if (hs !== null) s.ok(hs.includes('1,000+ Cr'), `hero-stat after count: "${hs}"`);
   s.done();
 });
 test('SEC-COUNT-03', 'reduced motion: every counter shows its final value at load, before any scrolling', {}, async (t) => {
@@ -2438,7 +2576,7 @@ for (const w of [390, 1440]) {
           const o = window.__t.effOpacity(el); if (o < 0.99) out.push(`${window.__t.desc(el)} opacity ${o.toFixed(2)}`);
           if (!window.__t.insetZero(getComputedStyle(el).clipPath)) out.push(`${window.__t.desc(el)} clip-path ${getComputedStyle(el).clipPath}`);
           if (top) continue;
-          for (const d of [el, ...el.querySelectorAll('*')]) { if (!/transform|translate|scale|rotate/.test(d.getAttribute('style') || '')) continue; if (d.closest('svg') && d.tagName.toLowerCase() !== 'svg') continue; if (d.closest('[data-flow], .marquee__track, .marquee__row, .case__more, .stack, .rail, .story__dots')) continue; const t = getComputedStyle(d).transform; if (!window.__t.isIdentity(t) && !d.matches('.btn--magnetic, [class*="indicator"], .case__maquette, [data-parallax]') && !d.closest('[data-testid="hero-stage"], .hero__stage, .hero__panel, .hero__stat')) { out.push(`${window.__t.desc(d)} transform ${t}`); break; } }
+          for (const d of [el, ...el.querySelectorAll('*')]) { if (!/transform|translate|scale|rotate/.test(d.getAttribute('style') || '')) continue; if (d.closest('svg') && d.tagName.toLowerCase() !== 'svg') continue; if (d.closest('[data-flow], .marquee__track, .marquee__row, .case__more, .stack, .rail, .story__dots')) continue; const t = getComputedStyle(d).transform; if (!window.__t.isIdentity(t) && !d.matches('.btn--magnetic, [class*="indicator"], .case__maquette, [data-parallax]') && !d.closest('.hero__bg')) { out.push(`${window.__t.desc(d)} transform ${t}`); break; } }
         }
         return top ? out : out.concat(window.__t.stuckScan('main, footer'));
       }, top);
@@ -2470,7 +2608,7 @@ test('MOT-05', 'hero entrance: ends within 1.6s of ready, html.enter removed, no
   vis.forEach((x) => s.ok(false, x));
   s.done();
 });
-test('MOT-06', 'magnetic primary: present only at ≥64rem with a fine pointer; never moves more than 6px; none under reduced motion', { parts: ['home'] }, async (t) => {
+test('MOT-06', 'hero primary button stays put: no magnetic pull (never moves more than 6px near the pointer), returns when the pointer leaves, no movement under reduced motion', { parts: ['home'] }, async (t) => {
   const s = soft();
   const P = await t.open({ width: 1440, height: 900 });
   await waitHero(P); await sleep(400);
@@ -2629,11 +2767,11 @@ for (const [id, label, o] of [
     s.done();
   });
 }
-test('A11Y-11', 'CSS glass is complete without liquid: 2 [data-liquid] .glass panels with blur or an opaque fallback; reduced-transparency makes them opaque', { parts: ['home', 'contact'] }, async (t) => {
+test('A11Y-11', 'CSS glass is complete without liquid: the [data-liquid] .glass panel with blur or an opaque fallback; reduced-transparency makes them opaque', { parts: ['home', 'contact'] }, async (t) => {
   const s = soft();
   const P = await t.open({ width: 390, height: 844 });
   const r = await ev(P, () => [...document.querySelectorAll('[data-liquid]')].map((p) => { const c = getComputedStyle(p); return { k: p.dataset.liquid, glass: p.classList.contains('glass'), bf: c.backdropFilter || c.webkitBackdropFilter, bg: window.__t.parseColor(c.backgroundColor), ign: p.hasAttribute('data-html2canvas-ignore') }; }));
-  s.eq(r.map((x) => x.k).sort().join(','), 'contact-card,hero-panel', '[data-liquid] panels');
+  s.eq(r.map((x) => x.k).sort().join(','), 'contact-card', '[data-liquid] panels (the hero is a flat navy band; the contact card is the one liquid panel)');
   for (const p of r) {
     s.ok(p.glass, `${p.k} lacks .glass`); s.ok(p.ign, `${p.k} lacks data-html2canvas-ignore`);
     s.ok((p.bf && /blur/.test(p.bf)) || (p.bg && p.bg[3] >= 0.9), `${p.k}: no backdrop blur and no opaque fallback (bf=${p.bf}, bg=${p.bg})`);
@@ -2648,13 +2786,13 @@ test('A11Y-11', 'CSS glass is complete without liquid: 2 [data-liquid] .glass pa
   rr.filter((p) => p.shown && p.glass).forEach((p) => s.ok((p.bf === 'none' || !p.bf) && p.a >= 0.99, `${p.d} not opaque under reduced transparency (backdrop ${p.bf}, alpha ${p.a})`));
   s.done();
 });
-test('A11Y-12', 'liquid glass at 1440 (fine pointer): settles to "on" (both panels .is-liquid with a canvas) or "off", never "failed"/stuck "pending"; no console.error', { parts: ['home', 'contact'], timeout: 60_000 }, async (t) => {
+test('A11Y-12', 'liquid glass at 1440 (fine pointer): settles to "on" (the contact panel .is-liquid with a canvas) or "off", never "failed"/stuck "pending"; no console.error', { parts: ['home', 'contact'], timeout: 60_000 }, async (t) => {
   const P = await t.open({ width: 1440, height: 900 });
   await waitHero(P);
   const r = await liquidSettled(P, 15000);
   const s = soft();
   s.ok(['on', 'off'].includes(r.state), `data-liquid-state="${r.state}" (failed means html2canvas rejected the page, e.g. a non-sRGB colour)`);
-  if (r.state === 'on') { s.ok(r.panels.length === 2 && r.panels.every((p) => p.liquid && p.canvas), `panels ${JSON.stringify(r.panels)}`); }
+  if (r.state === 'on') { s.ok(r.panels.length === 1 && r.panels.every((p) => p.liquid && p.canvas), `panels ${JSON.stringify(r.panels)}`); }
   else t.note(`liquid state "${r.state}" (WebGL guard may be off in headless Chromium)`);
   realErrors(P).forEach((e) => s.ok(false, e));
   s.done();
@@ -2690,17 +2828,17 @@ test('PERF-02', 'CSS: exactly one stylesheet (css/site.css), ≤ 40 KB gzipped (
   if (exists('css/site.css')) { const g = gz(fs.readFileSync(path.join(ROOT, 'css/site.css'))); t.note(`site.css ${(g / 1024).toFixed(1)} KB gz`); s.ok(g <= 40 * 1024, `site.css ${(g / 1024).toFixed(1)} KB gz > 40 KB`); }
   s.done();
 });
-test('PERF-03', 'fonts: Anek + Figtree latin preloaded (as=font, type=font/woff2, crossorigin), ≤ 3 files ≤ 80 KB, preloads actually used', {}, async (t) => {
+test('PERF-03', 'fonts: Anek, Figtree and the hero serif (Cormorant Garamond 500 and 500 italic) latin preloaded (as=font, type=font/woff2, crossorigin), ≤ 5 files ≤ 130 KB (Anek, Figtree, Figtree latin-ext for ₹, the two Cormorant files), preloads actually used', {}, async (t) => {
   const P = await t.open({ width: 390, height: 844 });
   await scrollThrough(P, { step: 1, pause: 20 });
   const pre = await ev(P, () => [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => ({ h: l.getAttribute('href'), type: l.getAttribute('type'), co: l.hasAttribute('crossorigin') })));
   const s = soft();
-  for (const f of ['assets/fonts/anek-latin-wdth87-wght500-600-latin.woff2', 'assets/fonts/figtree-wght400-600-latin.woff2']) {
+  for (const f of ['assets/fonts/anek-latin-wdth87-wght500-600-latin.woff2', 'assets/fonts/figtree-wght400-600-latin.woff2', 'assets/fonts/cormorant-garamond-latin-500-normal.woff2', 'assets/fonts/cormorant-garamond-latin-500-italic.woff2']) {
     const p = pre.find((x) => x.h === f); s.ok(p, `no preload for ${f}`); if (p) { s.eq(p.type, 'font/woff2', `${f} type`); s.ok(p.co, `${f} preload lacks crossorigin (it would be fetched twice)`); }
   }
   const fonts = [...new Set(P.responses.filter((r) => r.type === 'font' || /\.woff2?(\?|$)/.test(r.url)).map((r) => r.url))];
   const bytes = fonts.reduce((n, u) => n + (gzipOf(u)?.raw || 0), 0);
-  s.ok(fonts.length <= 3, `${fonts.length} font files requested`); s.ok(bytes <= 80 * 1024, `fonts ${(bytes / 1024).toFixed(1)} KB > 80 KB`);
+  s.ok(fonts.length <= 5, `${fonts.length} font files requested`); s.ok(bytes <= 130 * 1024, `fonts ${(bytes / 1024).toFixed(1)} KB > 130 KB`);
   const dup = P.responses.filter((r) => /\.woff2/.test(r.url)).length; s.ok(dup <= fonts.length, `font files fetched more than once (${dup} responses for ${fonts.length} files)`);
   const warn = P.console.filter((m) => /preload/i.test(m.text) && /not used/i.test(m.text)).map((m) => m.text);
   warn.forEach((w) => s.ok(false, w));
@@ -4108,10 +4246,10 @@ test('ERGO-03', '320 px: no horizontal overflow with the viewer or the sheet ope
 
 // ───── DOCS and build-time records (V2-PLAN § 10 F0.9, § 11) ─────
 
-test('DOC-01', 'ATTRIBUTIONS.md exists and credits Watermelon (MIT), Anatomy, GSAP, Lucide, liquid-glass, html2canvas, Anek Latin, Figtree', { browser: false }, async () => {
+test('DOC-01', 'ATTRIBUTIONS.md exists and credits Watermelon (MIT), Anatomy, GSAP, Lucide, liquid-glass, html2canvas, Anek Latin, Figtree, Cormorant Garamond', { browser: false }, async () => {
   if (!exists('ATTRIBUTIONS.md')) assert(false, 'ATTRIBUTIONS.md missing (F0.9)');
   const a = read('ATTRIBUTIONS.md'); const s = soft();
-  for (const k of ['Watermelon', 'MIT', 'Anatomy', 'GSAP', 'Lucide', 'liquid-glass', 'html2canvas', 'Anek Latin', 'Figtree']) s.ok(a.includes(k), `ATTRIBUTIONS.md does not mention "${k}"`);
+  for (const k of ['Watermelon', 'MIT', 'Anatomy', 'GSAP', 'Lucide', 'liquid-glass', 'html2canvas', 'Anek Latin', 'Figtree', 'Cormorant Garamond']) s.ok(a.includes(k), `ATTRIBUTIONS.md does not mention "${k}"`);
   s.done();
 });
 test('DOC-02', 'tools/figures/kit/LICENSE exists and is the MIT licence', { browser: false }, async () => {
