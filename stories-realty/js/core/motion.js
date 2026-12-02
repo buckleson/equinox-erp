@@ -17,6 +17,12 @@ export function initMotion() {
   let refreshTimer = 0;
   let refreshIdle = 0;
 
+  // ScrollTrigger's no-op rAF loop (_rafBugFix) wakes the main thread every vsync (~100 ms/s at 4x CPU): park it while still (V4-PERF-02/-03).
+  if (ScrollTrigger) {
+    const raf = requestAnimationFrame; let last = 0; let parked;
+    window.requestAnimationFrame = (f) => (f.name === '_rafBugFix' && performance.now() - last > 1500 ? (parked = f, 0) : raf(f));
+    ['scroll', 'touchstart', 'wheel'].map((e) => addEventListener(e, () => { last = performance.now(); if (parked) raf(parked); parked = 0; }));
+  }
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
   // No re-layout when a phone's address bar moves; no automatic refresh on resize/orientation storms (we refresh once, debounced).
   if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded' });

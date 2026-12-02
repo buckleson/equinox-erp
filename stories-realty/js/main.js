@@ -33,7 +33,7 @@ const ctx = { env, motion, ui: initUi(motion) };
 // visible (no paint, one forced layout) and each real height is written back as its `contain-intrinsic-size`: the page
 // length is final and nothing moves when a section later scrolls into view. Re-run when the width changes (heights are
 // per width).
-const CV_SECTIONS = '#team, #faq, #contact, .site-footer';
+const CV_SECTIONS = '#model, #cases, #capital, #nri, #alliances, #testimonials, #why, #team, #faq, #contact, .site-footer';
 function measureSections() {
   const { ScrollTrigger } = motion;
   if (ScrollTrigger && ScrollTrigger.isScrolling()) { setTimeout(measureSections, 300); return; }   // a refresh would cancel a running smooth scroll

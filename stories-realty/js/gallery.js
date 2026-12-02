@@ -48,6 +48,11 @@ function initMotion() {
   let refreshTimer = 0;
   let refreshIdle = 0;
 
+  if (ScrollTrigger) {
+    const raf = requestAnimationFrame; let last = 0; let parked;
+    window.requestAnimationFrame = (f) => (f.name === '_rafBugFix' && performance.now() - last > 1500 ? (parked = f, 0) : raf(f));
+    ['scroll', 'touchstart', 'wheel'].map((e) => addEventListener(e, () => { last = performance.now(); if (parked) raf(parked); parked = 0; }));
+  }
   if (gsap) gsap.registerPlugin(...[ScrollTrigger, SplitText, Flip, Observer, DrawSVGPlugin].filter(Boolean));
   if (ScrollTrigger) ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded' });
   if (enabled) root.classList.add('motion-ok');
@@ -265,7 +270,7 @@ let _motion = null;
 
 function initUi(motion) {
   _motion = motion;
-  return { marquee, indicator, rail, stack };
+  return { marquee, indicator, rail };
 }
 
 const noop = () => {};
@@ -290,6 +295,7 @@ function marquee(root) {
   const setup = () => {
     const cleanups = [];
     const clones = [];
+    root.setAttribute('data-running', '');
     for (const row of qsa('.marquee__row', root)) {
       const copy = qs('.marquee__copy', row);
       if (!copy) continue;
@@ -303,7 +309,6 @@ function marquee(root) {
         clones.push(clone);
       }
     }
-    root.setAttribute('data-running', '');
 
     const finePointer = (e) => e.pointerType === 'mouse';
     cleanups.push(
@@ -464,33 +469,6 @@ function rail(root) {
   }
   render();
   return () => cleanups.forEach((fn) => fn());
-}
-
-// ---- P5 sticky stack --------------------------------------------------------------------------------------------
-function stack(list) {
-  if (!list || !_motion) return noop;
-  _motion.media('mob', () => {
-    const { gsap } = _motion;
-    const cards = Array.from(list.children);
-    const n = cards.length;
-    cards.forEach((card, i) => card.style.setProperty('--i', String(i)));
-    cards.slice(0, -1).forEach((card, i) => {
-      const nextCard = cards[i + 1];
-      gsap.to(card, {
-        scale: 1 - (n - 1 - i) * 0.04,
-        '--stack-dim': 0.25,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: nextCard,
-          start: 'top 85%',
-          end: () => `top ${parseFloat(getComputedStyle(nextCard).top) || 0}px`,
-          scrub: true,
-        },
-      });
-    });
-    return () => cards.forEach((card) => { card.style.removeProperty('--i'); card.style.removeProperty('--stack-dim'); });
-  });
-  return noop;
 }
 
 // ---- js/chrome/nav.js ----
@@ -1170,7 +1148,7 @@ const registry = {
 const motion = initMotion();
 const ctx = { env, motion, ui: initUi(motion) };
 
-const CV_SECTIONS = '#team, #faq, #contact, .site-footer';
+const CV_SECTIONS = '#model, #cases, #capital, #nri, #alliances, #testimonials, #why, #team, #faq, #contact, .site-footer';
 function measureSections() {
   const { ScrollTrigger } = motion;
   if (ScrollTrigger && ScrollTrigger.isScrolling()) { setTimeout(measureSections, 300); return; }   // a refresh would cancel a running smooth scroll

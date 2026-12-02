@@ -1,6 +1,6 @@
 // js/sections/model.js  owner: WS-2
 // #model (V3-PLAN § 3.3): the champagne line draws and the seven rings pop in (desktop and tablet); on phones the vertical
-// line is scrubbed to the list's transit and each ring lights as it crosses 70 % of the viewport (data-lit). The comparison
+// line stays drawn (no scrub, V4-PERF-07) and each ring lights as it crosses 70 % of the viewport (data-lit). The comparison
 // cards rise, then the STORIES checks draw (P9) and the typical rows dim. Reduced motion and no JS: everything authored lit.
 import { qs, qsa } from '../core/dom.js';
 
@@ -48,18 +48,12 @@ export default function init(root, { motion }) {
   // ---- Phones: the timeline lights as you scroll ----
   motion.media('mob', () => {
     const lit = (ring, on) => ring.toggleAttribute('data-lit', on);
-    if (stagesEl && line) {
-      gsap.fromTo(line, { scaleY: 0 }, {
-        scaleY: 1, ease: 'none',
-        scrollTrigger: { trigger: stagesEl, start: 'top 70%', end: 'bottom 70%', scrub: true },
-      });
-    }
     rings.forEach((ring) => {
       lit(ring, false);
       ScrollTrigger.create({ trigger: ring, start: 'top 70%', onEnter: () => lit(ring, true), onLeaveBack: () => lit(ring, false) });
     });
     motion.rise(texts, { y: 12, stagger: 0.06 });
     const undo = comparison();
-    return () => { rings.forEach((ring) => lit(ring, true)); gsap.set(line, { clearProps: 'transform' }); if (undo) undo(); };
+    return () => { rings.forEach((ring) => lit(ring, true)); if (undo) undo(); };
   });
 }
