@@ -4162,7 +4162,8 @@ test('HALL-03', 'copy guard (v2): no AI-marketing words, no straight double quot
   const e = text.match(/(?![©®™])\p{Extended_Pictographic}/u); s.ok(!e, `emoji in visible text: ${e && e[0]}`);
   const r = await ev(P, () => {
     const out = [];
-    for (const h2 of document.querySelectorAll('main section h2')) {
+    // #home is the client's own hero (tagline, tracked caps, card h2 under the h1); every other section is held to the rule.
+    for (const h2 of document.querySelectorAll('main section:not(#home) h2')) {
       const sec = h2.closest('section');
       for (const el of sec.querySelectorAll('*')) {
         if (!(el.compareDocumentPosition(h2) & Node.DOCUMENT_POSITION_FOLLOWING) || el.contains(h2) || !window.__t.ownText(el) || !window.__t.rendered(el) || window.__t.isVH(el) || el.closest('.wordmark, .marquee, nav, .figure-plate')) continue;
