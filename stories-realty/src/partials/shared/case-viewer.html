@@ -1,1 +1,25 @@
-<!-- STUB from WS-1, owner WS-3: the case viewer dialog (#case-viewer), moved out of cases.html. Included by cases.html, cases-all.html and gallery.html. Empty until WS-3 fills it. -->
+<dialog id="case-viewer" class="viewer" aria-labelledby="viewer-title" data-testid="case-viewer">
+    <div class="viewer__frame">
+      <div class="viewer__stage">
+        <div class="viewer__slide" data-mesh="desk">
+          <span class="viewer__word" aria-hidden="true"></span>
+          <img class="viewer__maquette" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="480" height="360" decoding="async">
+          <img class="viewer__photo" width="1600" height="1200" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" decoding="async" hidden>
+        </div>
+      </div>
+      <div class="viewer__info glass">
+        <div class="viewer__text">
+          <p class="viewer__status"></p>
+          <h2 id="viewer-title" class="viewer__title" tabindex="-1"></h2>
+          <p class="viewer__outcome"></p>
+          <ul class="viewer__facts"></ul>
+        </div>
+      </div>
+      <div class="viewer__bar">
+        <button class="viewer__nav" type="button" data-testid="viewer-prev" aria-label="Previous project"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg></button>
+        <p class="viewer__count" data-testid="viewer-count" aria-live="polite">1 of 19</p>
+        <button class="viewer__nav" type="button" data-testid="viewer-next" aria-label="Next project"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></button>
+      </div>
+      <button class="viewer__close" type="button" data-testid="viewer-close" aria-label="Close project viewer"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+    </div>
+  </dialog>
