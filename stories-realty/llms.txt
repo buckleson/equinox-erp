@@ -22,27 +22,27 @@ Contact:
 
 ## Pages
 
-- [Home](https://buckleson.github.io/equinox-erp/): who STORIES Realty is, the mandate, nine service pillars, the STORIES Model, funding, the NRI desk, hospitality alliances, team, FAQ and contact.
-- [Case studies and sales results](https://buckleson.github.io/equinox-erp/cases.html): 19 projects: current mandates (2026), signature cases and sales results.
-- [Project gallery](https://buckleson.github.io/equinox-erp/gallery.html): the same 19 projects as architect's maquette illustrations, by project type.
+- [Home](https://storiesrealty.com/): who STORIES Realty is, the mandate, nine service pillars, the STORIES Model, funding, the NRI desk, hospitality alliances, team, FAQ and contact.
+- [Case studies and sales results](https://storiesrealty.com/cases.html): 19 projects: current mandates (2026), signature cases and sales results.
+- [Project gallery](https://storiesrealty.com/gallery.html): the same 19 projects as architect's maquette illustrations, by project type.
 
 ## Services
 
-- [Sales management, high performance](https://buckleson.github.io/equinox-erp/#services): product, pricing strategy, benchmarking, phased price appreciation and a sales roadmap.
-- [Brand GTMs, CX and storytelling](https://buckleson.github.io/equinox-erp/#services): coordinated, synchronised launches and a strong online trust score.
-- [LeadGen and 360° marketing](https://buckleson.github.io/equinox-erp/#services): data-led audience targeting until CPLs improve.
-- [NRI relations](https://buckleson.github.io/equinox-erp/#nri): three months to prepare, one month to execute; campaigns and roadshows in 7 countries.
-- [Consulting and strategy](https://buckleson.github.io/equinox-erp/#services): recruit, train, coach and run high-performance sales without a mandate.
-- [Funding facilitation](https://buckleson.github.io/equinox-erp/#capital): structured debt, equity partners, M&A and strategic partnerships.
-- [Hospitality and brand partnerships](https://buckleson.github.io/equinox-erp/#alliances): Taj/IHCL, Marriott, Hyatt, Wyndham, Radisson and 300+ brands for branded residences, sale-and-leaseback and fractionals.
-- [Property, asset and CRM management](https://buckleson.github.io/equinox-erp/#services): CRM desk for bank APFs and stage-wise collections.
-- [Channel partner network](https://buckleson.github.io/equinox-erp/#services): 5,000+ active channel partners.
+- [Sales management, high performance](https://storiesrealty.com/#services): product, pricing strategy, benchmarking, phased price appreciation and a sales roadmap.
+- [Brand GTMs, CX and storytelling](https://storiesrealty.com/#services): coordinated, synchronised launches and a strong online trust score.
+- [LeadGen and 360° marketing](https://storiesrealty.com/#services): data-led audience targeting until CPLs improve.
+- [NRI relations](https://storiesrealty.com/#nri): three months to prepare, one month to execute; campaigns and roadshows in 7 countries.
+- [Consulting and strategy](https://storiesrealty.com/#services): recruit, train, coach and run high-performance sales without a mandate.
+- [Funding facilitation](https://storiesrealty.com/#capital): structured debt, equity partners, M&A and strategic partnerships.
+- [Hospitality and brand partnerships](https://storiesrealty.com/#alliances): Taj/IHCL, Marriott, Hyatt, Wyndham, Radisson and 300+ brands for branded residences, sale-and-leaseback and fractionals.
+- [Property, asset and CRM management](https://storiesrealty.com/#services): CRM desk for bank APFs and stage-wise collections.
+- [Channel partner network](https://storiesrealty.com/#services): 5,000+ active channel partners.
 
 ## FAQ
 
-- [Questions developers ask](https://buckleson.github.io/equinox-erp/#faq): what a mandate includes, working without an exclusive mandate, cities and project types, performance tracking, hotel brands, funding.
+- [Questions developers ask](https://storiesrealty.com/#faq): what a mandate includes, working without an exclusive mandate, cities and project types, performance tracking, hotel brands, funding.
 
 ## Optional
 
-- [Full site content as Markdown](https://buckleson.github.io/equinox-erp/llms-full.txt)
-- [Sitemap](https://buckleson.github.io/equinox-erp/sitemap.xml)
+- [Full site content as Markdown](https://storiesrealty.com/llms-full.txt)
+- [Sitemap](https://storiesrealty.com/sitemap.xml)

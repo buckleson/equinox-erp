@@ -16,7 +16,7 @@ import { minifyCss, stripJsComments } from './src/seo/minify.mjs';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 // Pages (V3-PLAN § 4.2, SEO-PLAN § 4 and § 6): one shared template (src/page.template.html), one body include per page
 // (src/partials/pages/<body>), a shared CSS core plus one page stylesheet, and a per-page vendor and app script.
-const SITE_URL = 'https://buckleson.github.io/equinox-erp/';
+const SITE_URL = 'https://storiesrealty.com/';
 // Last content change (YYYY-MM-DD). Feeds JSON-LD dateModified, the sitemap lastmod, llms-full.txt and the footer <time>.
 // A constant, not the clock, so `--check` stays deterministic. Bump it with any content change.
 const UPDATED = '2026-12-02';
