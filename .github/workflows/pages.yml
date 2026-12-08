@@ -45,7 +45,7 @@ jobs:
           if [ -f build.mjs ]; then node build.mjs || echo "::warning::build lint findings"; fi
           if [ -f index.html ]; then
             cp -r ./*.html assets ../../_site/
-            for f in sitemap.xml llms.txt llms-full.txt; do if [ -f "$f" ]; then cp "$f" ../../_site/; fi; done
+            for f in sitemap.xml llms.txt llms-full.txt robots.txt CNAME; do if [ -f "$f" ]; then cp "$f" ../../_site/; fi; done
             for f in css js; do if [ -d "$f" ]; then cp -r "$f" ../../_site/; fi; done
           else
             echo '<!doctype html><meta http-equiv="refresh" content="0;url=erp/">' > ../../_site/index.html
