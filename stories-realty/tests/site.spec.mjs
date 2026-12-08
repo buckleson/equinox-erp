@@ -127,7 +127,7 @@ const SITE_URL = 'https://storiesrealty.com/';
 const UPDATED = '2026-12-02';
 const pagesSel = () => PAGES.filter((p) => !PAGE_FILTER || PAGE_FILTER.includes(p.id));
 const ALL_PAGES = ['index', 'cases', 'gallery'];
-const FAB_HREF = 'https://wa.me/919108877007?text=Hi';
+const FAB_HREF = 'https://wa.me/919008520509?text=Hi';  // floating button: its own WhatsApp line (client, 2026-12)
 const WA_NUMBER = '919108877007';
 const WA_PREFILL_TEXT = "Hi STORIES, I'd like to discuss a project.";
 const TICKER = [
@@ -4835,7 +4835,7 @@ const fabInfo = (P) => ev(P, () => {
 });
 const fabShown = (f) => !!f && f.vis !== 'hidden' && f.op > 0.95 && f.hit;
 const fabGone = (f) => !!f && (f.vis === 'hidden' || f.op < 0.05) && !f.hit;
-test('FAB-01', 'on each page a.wa-fab: href exactly https://wa.me/919108877007?text=Hi, target="_blank", rel contains noopener, accessible name "Chat with us on WhatsApp"', { pages: ALL_PAGES, parts: ['fab'] }, async (t) => {
+test('FAB-01', 'on each page a.wa-fab: href exactly https://wa.me/919008520509?text=Hi, target="_blank", rel contains noopener, accessible name "Chat with us on WhatsApp"', { pages: ALL_PAGES, parts: ['fab'] }, async (t) => {
   const s = soft();
   for (const p of pagesSel()) {
     const P = await t.open({ width: 1440, height: 900, js: false, path: p.path });
@@ -5256,17 +5256,19 @@ test('SEO-15', 'llms.txt starts with "# STORIES Realty", has a > summary and lin
   s.ok(f.length <= 40 * 1024, `llms-full.txt is ${(f.length / 1024).toFixed(1)} KB > 40 KB`);
   s.done();
 });
-test('SEO-16', 'deploy copy: .github/workflows/pages.yml copies sitemap.xml, llms.txt and llms-full.txt, and running its copy step into a temp dir puts them at the _site root', { browser: false }, async () => {
+test('SEO-16', 'deploy copy: .github/workflows/pages.yml publishes only the website: running its copy step into a temp dir puts the pages, bundles, sitemap.xml, llms files, robots.txt and CNAME at the _site root, and nothing ERP-related (no erp checkout, no /erp/)', { browser: false }, async () => {
   const wf = path.join(ROOT, '..', '.github', 'workflows', 'pages.yml'); if (!fs.existsSync(wf)) skip('.github/workflows/pages.yml not in this checkout');
   const y = fs.readFileSync(wf, 'utf8'); const s = soft();
-  for (const f of ['sitemap.xml', 'llms.txt', 'llms-full.txt']) s.ok(y.includes(f), `pages.yml does not mention ${f}`);
-  const i = y.indexOf('if [ -f index.html ]; then'); const j = y.indexOf('else', i);
+  for (const f of ['sitemap.xml', 'llms.txt', 'llms-full.txt', 'robots.txt', 'CNAME']) s.ok(y.includes(f), `pages.yml does not mention ${f}`);
+  s.ok(!/\berp\b|_site\/erp|path: erp/.test(y.replace(/^#.*$/gm, '')), 'pages.yml still stages the ERP');
+  const i = y.indexOf('cp -r ./*.html'); const j = y.indexOf('find ../../_site', i);
   if (!s.ok(i >= 0 && j > i, 'cannot find the copy step in pages.yml')) return s.done();
   const tmp = fs.mkdtempSync(path.join(os_tmpdir(), 'stories-site-')); fs.mkdirSync(path.join(tmp, '_site'), { recursive: true });
-  const script = `${y.slice(i, j).replace(/\.\.\/\.\.\/_site/g, path.join(tmp, '_site'))}\nfi`;
+  const script = `set -e\n${y.slice(i, j).replace(/\.\.\/\.\.\/_site/g, path.join(tmp, '_site'))}`;
   const r = spawnSync('bash', ['-c', script], { cwd: ROOT, encoding: 'utf8' });
   s.eq(r.status, 0, `the copy step exited ${r.status}: ${(r.stderr || '').slice(0, 200)}`);
-  for (const f of ['index.html', 'cases.html', 'gallery.html', 'sitemap.xml', 'llms.txt', 'llms-full.txt', 'css/core.css', 'js/home.js', 'assets/figures/mandate.svg', 'assets/vendor/SplitText.min.js']) s.ok(fs.existsSync(path.join(tmp, '_site', f)), `_site/${f} missing after the copy step`);
+  for (const f of ['index.html', 'cases.html', 'gallery.html', 'sitemap.xml', 'llms.txt', 'llms-full.txt', 'css/core.css', 'js/home.js', 'assets/figures/mandate.svg', 'assets/vendor/SplitText.min.js', 'robots.txt', 'CNAME']) s.ok(fs.existsSync(path.join(tmp, '_site', f)), `_site/${f} missing after the copy step`);
+  s.ok(!fs.existsSync(path.join(tmp, '_site', 'erp')), '_site/erp exists');
   fs.rmSync(tmp, { recursive: true, force: true });
   s.done();
 });

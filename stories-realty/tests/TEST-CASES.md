@@ -509,7 +509,7 @@ Mobile emulation is `{ mobile: true, touch: true }` at DPR 1 (every viewport und
 
 | ID | Checks | Why the edge matters |
 |---|---|---|
-| FAB-01 | On each page one `a.wa-fab`: `href` exactly `https://wa.me/919108877007?text=Hi`, `target="_blank"`, `rel` contains `noopener`, accessible name "Chat with us on WhatsApp" | |
+| FAB-01 | On each page one `a.wa-fab`: `href` exactly `https://wa.me/919008520509?text=Hi`, `target="_blank"`, `rel` contains `noopener`, accessible name "Chat with us on WhatsApp" | |
 | FAB-02 | Visible (visibility, opacity, hit-testable) at 390 and 1440 on each page after the entrance; ≥ 48x48; inside the viewport | |
 | FAB-03 | 390, 768, 1023 on each page (24 px bottom inset emulated): the button never intersects `#dock` and its bottom is ≥ 8 px above the dock top | The dock's own offset plus a gap. |
 | FAB-04 | Hidden and not hit-testable while the More sheet (390), the case viewer (home, cases at 1440) or the gallery lightbox (1440) is open; visible again 600 ms after closing | Dialogs sit in the top layer; the button must not float over them. |
