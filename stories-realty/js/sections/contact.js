@@ -2,7 +2,7 @@
 // Validates the lead form, composes the WhatsApp and mailto links (nothing is sent), and preselects the interest.
 import { qs, qsa, on } from '../core/dom.js';
 
-const WA_URL = 'https://wa.me/919108877007?text=';
+const WA_URL = 'https://wa.me/919008520509?text=';
 const MAIL_TO = 'hello@storiesrealty.in';
 const WA_LIMIT = 6000;    // encoded characters; long enough for any normal enquiry, short enough for every browser
 const MAIL_LIMIT = 1800;  // mailto links are the fragile ones (some clients cap near 2000)
