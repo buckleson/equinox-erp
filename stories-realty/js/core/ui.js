@@ -30,7 +30,7 @@ function setReason(root, reason, active) {
   if (set.size) root.setAttribute('data-paused', [...set].join(' ')); else root.removeAttribute('data-paused');
 }
 
-export function marquee(root) {
+export function marquee(root, { media } = {}) {
   if (!root) return noop;
   const scope = root.closest('[data-marquee-scope]') || root;
   const group = root.closest('[data-marquee-group]') || root;
@@ -115,7 +115,7 @@ export function marquee(root) {
     };
   };
   // Pure CSS keyframes drive the loop, so nothing here needs GSAP: run under no-preference, undo under reduce.
-  const mq = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const mq = window.matchMedia(`(prefers-reduced-motion: no-preference)${media ? ` and ${media}` : ''}`); // media: optional extra condition (the hero ticker stays a static grid on phones)
   let teardown = null;
   const sync = () => {
     if (mq.matches && !teardown) teardown = setup();

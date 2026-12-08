@@ -37,7 +37,7 @@ export default function init(root, { env, motion, ui }) {
 
   // The ticker is the band right after the section: it owns its loop, pause reasons and toggle.
   const ticker = root.nextElementSibling;
-  if (ui && ticker && ticker.matches('.ticker')) ui.marquee(qs('[data-marquee]', ticker));
+  if (ui && ticker && ticker.matches('.ticker')) ui.marquee(qs('[data-marquee]', ticker), { media: '(min-width: 48rem)' }); // phones: static 2x4 grid, no loop (V4-PERF-02)
 }
 
 // The star watermark is repainted on a canvas once its image has loaded (see hero.css): same pixels, but never the LCP element.

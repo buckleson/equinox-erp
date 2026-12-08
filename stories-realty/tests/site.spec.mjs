@@ -1804,6 +1804,8 @@ test('TICK-02', 'ticker pause: the toggle (aria-label, aria-pressed, 44px) pause
 for (const [id, label, opts] of [
   ['TICK-03', 'reduced motion (390)', { width: 390, height: 844, reducedMotion: 'reduce' }],
   ['TICK-04', 'no JS (1440)', { width: 1440, height: 900, js: false }],
+  ['TICK-05', 'phone (390, motion allowed)', { width: 390, height: 844 }],
+  ['TICK-06', 'phone (320, motion allowed)', { width: 320, height: 568 }],
 ]) {
   test(id, `ticker ${label}: a static wrapping grid, all 8 stats visible inside the viewport, nothing running, no copies, toggle hidden, no overflow`, { parts: ['home'] }, async (t) => {
     const P = await t.open(opts);
@@ -5688,17 +5690,17 @@ test('V4-PERF-01', 'home at 360 (4x CPU, Slow 4G), a full-page wheel scroll at 1
   s.ok(best.busy <= 0.45, `main thread busy ${(100 * best.busy).toFixed(0)} % of the scroll time (> 45 %)`);
   s.done();
 });
-test('V4-PERF-02', 'home at 360 (4x CPU): idle for 4 s with the gold ticker in view costs ≤ 120 ms of main thread per second; with the marquee paused by its toggle ≤ 60', { parts: ['marquee'], isolate: true, timeout: 120_000 }, async (t) => {
+test('V4-PERF-02', 'home at 360 (4x CPU): the gold ticker is a static grid on phones (no running animation, no toggle) and idle for 4 s with it in view costs ≤ 60 ms of main thread per second', { parts: ['marquee'], isolate: true, timeout: 120_000 }, async (t) => {
   if (NO_PERF) skip('--no-perf');
   const P = await t.open({ width: 360, height: 800, mobile: true, cpu: 4 }); await waitHero(P, 8000);
   await scrollToSel(P, '.ticker', 200); await sleep(1500);
+  // Steady state: let the one-shot entrance animations (skyline draw, FAB ring) finish first; at 4x CPU they take up to ~10 s.
+  for (let i = 0; i < 30 && await ev(P, () => document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect && a.effect.getComputedTiming().iterations))); i += 1) await sleep(500);
   const running = await ev(P, () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.ticker')).length);
-  const run = await idleCost(P); t.note(`running ${run.toFixed(0)} ms/s (${running} running animations in the ticker)`);
-  const s = soft(); s.ok(run <= 120, `idle with the ticker in view: ${run.toFixed(0)} ms/s (> 120)`);
-  await P.page.click('.ticker__toggle'); await sleep(600);
-  s.eq(await attr(P, '.ticker__toggle', 'aria-pressed'), 'true', 'the toggle did not pause the ticker');
-  const paused = await idleCost(P); t.note(`paused ${paused.toFixed(0)} ms/s`);
-  s.ok(paused <= 60, `idle with the ticker paused: ${paused.toFixed(0)} ms/s (> 60)`);
+  const s = soft(); s.eq(running, 0, 'running animations in the ticker on a phone');
+  s.ok(!(await ev(P, () => document.querySelector('.ticker [data-marquee]').hasAttribute('data-running'))), 'ticker data-running set on a phone');
+  const run = await idleCost(P); t.note(`idle ${run.toFixed(0)} ms/s`);
+  s.ok(run <= 60, `idle with the ticker in view: ${run.toFixed(0)} ms/s (> 60)`);
   s.done();
 });
 test('V4-PERF-03', 'mandate figure idle cost: at 360 (4x CPU) idle for 4 s with the steps in view ≤ 120 ms/s and no running iso-flow animation under 48rem; on desktop every iso-flow animation has a finite iteration count', { parts: ['mandate'], isolate: true, timeout: 150_000 }, async (t) => {

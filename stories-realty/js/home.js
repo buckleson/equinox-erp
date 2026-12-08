@@ -285,7 +285,7 @@ function setReason(root, reason, active) {
   if (set.size) root.setAttribute('data-paused', [...set].join(' ')); else root.removeAttribute('data-paused');
 }
 
-function marquee(root) {
+function marquee(root, { media } = {}) {
   if (!root) return noop;
   const scope = root.closest('[data-marquee-scope]') || root;
   const group = root.closest('[data-marquee-group]') || root;
@@ -365,7 +365,7 @@ function marquee(root) {
       reasons.delete(root);
     };
   };
-  const mq = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const mq = window.matchMedia(`(prefers-reduced-motion: no-preference)${media ? ` and ${media}` : ''}`); // media: optional extra condition (the hero ticker stays a static grid on phones)
   let teardown = null;
   const sync = () => {
     if (mq.matches && !teardown) teardown = setup();
@@ -964,7 +964,7 @@ function init(root, { env, motion, ui }) {
   if (sky && window.IntersectionObserver) new IntersectionObserver(([e]) => root.toggleAttribute('data-off', !e.isIntersecting)).observe(sky);
 
   const ticker = root.nextElementSibling;
-  if (ui && ticker && ticker.matches('.ticker')) ui.marquee(qs('[data-marquee]', ticker));
+  if (ui && ticker && ticker.matches('.ticker')) ui.marquee(qs('[data-marquee]', ticker), { media: '(min-width: 48rem)' }); // phones: static 2x4 grid, no loop (V4-PERF-02)
 }
 
 function paintStar(img) {
