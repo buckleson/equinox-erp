@@ -128,7 +128,7 @@ const UPDATED = '2026-12-02';
 const pagesSel = () => PAGES.filter((p) => !PAGE_FILTER || PAGE_FILTER.includes(p.id));
 const ALL_PAGES = ['index', 'cases', 'gallery'];
 const FAB_HREF = 'https://wa.me/919008520509?text=Hi';  // floating button: its own WhatsApp line (client, 2026-12)
-const WA_NUMBER = '919108877007';
+const WA_NUMBER = '919008520509';
 const WA_PREFILL_TEXT = "Hi STORIES, I'd like to discuss a project.";
 const TICKER = [
   ['₹1,000+ Cr', 'Every year, 2023 to 2025'], ['₹100 Cr', 'Monthly streak, 4 months'], ['10+', 'Geographies'],
@@ -2454,7 +2454,7 @@ test('FORM-05', 'email: optional; "foo", "foo@", "a@b c", "@x.io" rejected with 
   }
   s.done();
 });
-test('FORM-06', 'valid submit: result revealed, focus moves into it, WhatsApp href = wa.me/919108877007?text=encodeURIComponent(message) with option text', { parts: ['form'] }, async (t) => {
+test('FORM-06', 'valid submit: result revealed, focus moves into it, WhatsApp href = wa.me/919008520509?text=encodeURIComponent(message) with option text', { parts: ['form'] }, async (t) => {
   const P = await t.open(FORM_OPTS);
   const f = { name: 'Asha Rao', company: 'Rao Developers', phone: '+91 98765 43210', email: 'asha@rao.dev', interest: 'nri', project: 'Villa plots in Talegaon, 120 units' };
   await fillForm(P, f); await submit(P); await sleep(300);
@@ -5169,14 +5169,14 @@ test('SEO-08', 'no invented facts: every number token (₹…, …Cr, …%, digi
   }
   s.done();
 });
-test('SEO-09', 'NAP: the organization telephone, email and address appear in the visible text of every page (footer <address>), with tel:+919108877007 and https://wa.me/919108877007 links on every page', { browser: false, ...ALL }, async () => {
+test('SEO-09', 'NAP: the organization telephone, email and address appear in the visible text of every page (footer <address>), with tel:+919108877007 and https://wa.me/919008520509 links on every page', { browser: false, ...ALL }, async () => {
   const s = soft(); const org = ldGraph(env.pageHtml.index || '').find((n) => typesOf(n).includes('ProfessionalService')) || {};
   for (const p of pagesBuilt()) {
     const html = env.pageHtml[p.id]; const text = visibleTextFromHtml(html);
     s.ok(text.includes(norm(org.telephone || '+91 91088 77007')), `${p.file}: telephone not in the visible text`); s.ok(text.includes(org.email || 'hello@storiesrealty.in'), `${p.file}: email not in the visible text`);
     const a = org.address || {}; for (const part of [a.streetAddress, a.addressLocality, a.postalCode]) s.ok(!part || text.includes(part), `${p.file}: address part "${part}" not in the visible text`);
     s.ok(/<footer[^>]*>[\s\S]*<address[^>]*>[\s\S]*HSR Layout[\s\S]*<\/address>/.test(html), `${p.file}: no footer <address> with the head office`);
-    s.ok(html.includes('href="tel:+919108877007"'), `${p.file}: no tel:+919108877007 link`); s.ok(html.includes('https://wa.me/919108877007'), `${p.file}: no https://wa.me/919108877007 link`);
+    s.ok(html.includes('href="tel:+919108877007"'), `${p.file}: no tel:+919108877007 link`); s.ok(html.includes('https://wa.me/919008520509'), `${p.file}: no https://wa.me/919008520509 link`);
   }
   s.done();
 });
