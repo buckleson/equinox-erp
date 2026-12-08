@@ -6,7 +6,7 @@ STORIES Realty is India's premium real estate professional services firm for dev
 
 ## Page: Home
 
-Source: https://buckleson.github.io/equinox-erp/
+Source: https://storiesrealty.com/
 
 New Age
 
@@ -500,7 +500,7 @@ Email
 
 ## Page: Case studies and sales results
 
-Source: https://buckleson.github.io/equinox-erp/cases.html
+Source: https://storiesrealty.com/cases.html
 
 - Home
 - Case studies
@@ -624,7 +624,7 @@ Open the project gallery
 
 ## Page: Project gallery
 
-Source: https://buckleson.github.io/equinox-erp/gallery.html
+Source: https://storiesrealty.com/gallery.html
 
 - Home
 - Project gallery

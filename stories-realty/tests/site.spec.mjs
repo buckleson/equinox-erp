@@ -110,9 +110,9 @@ const PAGE_DESC = 'STORIES Realty is a Bengaluru real estate professional servic
 const HERO_PRE = 'Real estate sales & marketing mandates for developers.';   // the approved small line inside the h1 (SEO-PLAN § 4.1)
 const HERO_H1 = `${HERO_PRE} Transforming projects into legacy.`;
 const PAGES = [
-  { id: 'index', file: 'index.html', path: '/', page: 'home', title: PAGE_TITLE, desc: PAGE_DESC, url: 'https://buckleson.github.io/equinox-erp/', sections: SECTIONS, h1: HERO_H1 },
-  { id: 'cases', file: 'cases.html', path: '/cases.html', page: 'cases', title: 'Real Estate Sales Case Studies & Results | STORIES Realty', desc: 'Sales results by STORIES Realty: ₹360 Cr sold in 5 months at Amberstone, 221 villas at Natura Atavi, 20% sold at launch at Makuta, plus 7 live mandates.', url: 'https://buckleson.github.io/equinox-erp/cases.html', sections: ['cases'], h1: TITLES.cases },
-  { id: 'gallery', file: 'gallery.html', path: '/gallery.html', page: 'gallery', title: 'Project Gallery: 19 Projects as Maquettes | STORIES Realty', desc: 'A visual portfolio of 19 STORIES Realty projects drawn as architect’s maquettes: villas, plots, senior living, branded residences and hospitality.', url: 'https://buckleson.github.io/equinox-erp/gallery.html', sections: ['gallery'], h1: TITLES.gallery },
+  { id: 'index', file: 'index.html', path: '/', page: 'home', title: PAGE_TITLE, desc: PAGE_DESC, url: 'https://storiesrealty.com/', sections: SECTIONS, h1: HERO_H1 },
+  { id: 'cases', file: 'cases.html', path: '/cases.html', page: 'cases', title: 'Real Estate Sales Case Studies & Results | STORIES Realty', desc: 'Sales results by STORIES Realty: ₹360 Cr sold in 5 months at Amberstone, 221 villas at Natura Atavi, 20% sold at launch at Makuta, plus 7 live mandates.', url: 'https://storiesrealty.com/cases.html', sections: ['cases'], h1: TITLES.cases },
+  { id: 'gallery', file: 'gallery.html', path: '/gallery.html', page: 'gallery', title: 'Project Gallery: 19 Projects as Maquettes | STORIES Realty', desc: 'A visual portfolio of 19 STORIES Realty projects drawn as architect’s maquettes: villas, plots, senior living, branded residences and hospitality.', url: 'https://storiesrealty.com/gallery.html', sections: ['gallery'], h1: TITLES.gallery },
 ];
 // Per-page bundles (SEO-PLAN §§ 6.3, 6.4): core.css + one page stylesheet, one vendor script, one app script.
 const BUNDLE = {
@@ -123,7 +123,7 @@ const BUNDLE = {
 const ALL_CSS = ['css/core.css', 'css/home.css', 'css/cases.css'];
 const ALL_JS = ['js/vendor-home.js', 'js/vendor-cases.js', 'js/home.js', 'js/cases.js', 'js/gallery.js'];
 const OLD_BUNDLES = ['css/site.css', 'js/site.js', 'js/vendor.js'];
-const SITE_URL = 'https://buckleson.github.io/equinox-erp/';
+const SITE_URL = 'https://storiesrealty.com/';
 const UPDATED = '2026-12-02';
 const pagesSel = () => PAGES.filter((p) => !PAGE_FILTER || PAGE_FILTER.includes(p.id));
 const ALL_PAGES = ['index', 'cases', 'gallery'];
