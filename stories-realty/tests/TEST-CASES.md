@@ -336,6 +336,8 @@ All GAL and VIEW cases open `/cases.html` (`pages: ['cases']`, part `cases-page`
 | TICK-02 | Pause: the toggle (44 px, `aria-pressed`, label swap) pauses and plays; hover, focus and off-screen pause | §4.2 P7 | |
 | TICK-03 | Reduced motion (390): a static wrapping grid, 8 stats inside the viewport, nothing running, no copies, toggle hidden | §4.2 P7 | |
 | TICK-04 | No JS (1440): same static grid | §4.2 P7 | |
+| TICK-05 | Phone (390, motion allowed): the hero ticker is the same static grid, no loop, toggle hidden (V4: phones never run the ticker) | V4 | |
+| TICK-06 | Phone (320, motion allowed): static grid, all 8 stats inside the viewport, no overflow | V4 | |
 | HERO-BAND-01 | `html[data-hero-band="dark"]` at the top (transparent bar, gold logo, light links, gold CTA), removed after the hero (light glass, mark and wordmark), back at the top; at 390 the dock stays at the bottom and the More sheet opens | Client hero port | |
 | HERO-SKY-01 | Skyline draws over ~6 s with motion and ends at offset 0; fully drawn and static under reduced motion and without JS; the star never spins, is `aria-hidden`, 8 % opacity | Client hero port | |
 | HERO-COUNT-01 | The figure is authored as "₹1,000+ Cr" and reads that without JS and under reduced motion, counts up with motion (sampled from load: the count starts with the hero module) and ends at "₹1,000+ Cr" | SEO-PLAN §4.1 | |
@@ -405,7 +407,7 @@ Mobile emulation is `{ mobile: true, touch: true }` at DPR 1 (every viewport und
 | V4-MAND-06 | 360: scrolling the steps in 25 % steps, and by a 2-viewport fling, the strip between the header bottom and the stage top is a flat colour (pixel spread ≤ 8): no caption shows through | Fast fling |
 | V4-MAND-07 | 360: step 0's `.story__num` has opacity 1 before the first step change | Load on `#mandate` |
 | V4-PERF-01 | 360 at 4x CPU on Slow 4G, home, a full-page wheel scroll at 1,200 px/s: no long task > 100 ms, ≤ 5 frames > 50 ms, main thread busy ≤ 45 % of the scroll time | Two fresh runs, the better one counts; *isolate*; `--no-perf` |
-| V4-PERF-02 | 360, 4x: idle 4 s with `.ticker` in view ≤ 120 ms/s of main-thread task time (`Performance.getMetrics` `TaskDuration`) | Marquee paused by the toggle: ≤ 60 |
+| V4-PERF-02 | Home at 360 (4x CPU): the ticker is static on phones (no running animation, no data-running) and steady-state idle cost (after the one-shot entrance animations end) with it in view ≤ 60 ms/s | V4 | |
 | V4-PERF-03 | 360, 4x: idle 4 s with the `#mandate` steps in view ≤ 120 ms/s; no running `iso-flow` animation under 48rem | Desktop: every `iso-flow` iteration count is finite |
 | V4-PERF-04 | cases.html, 360, 4x: tap Signature, Results, Current, All: Event Timing worst duration ≤ 200 ms (target 150), the count text updates | Rapid double tap settles on the last filter; reduced motion; best of up to 3 taps per filter |
 | V4-PERF-05 | 360, 4x: dock More: the sheet open event ≤ 150 ms; no `backdrop-filter` on `.sheet` or its backdrop under 64rem | Escape closes; focus returns to More |
