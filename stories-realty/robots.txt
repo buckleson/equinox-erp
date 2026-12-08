@@ -1,6 +1,6 @@
 # STORIES Realty: https://storiesrealty.com/
 # Search engines and AI assistants are welcome to crawl the whole site.
-# (/erp/ is a demo app; it carries a noindex meta tag, so it is left crawlable for that tag to be seen.)
+
 User-agent: *
 Allow: /
 
